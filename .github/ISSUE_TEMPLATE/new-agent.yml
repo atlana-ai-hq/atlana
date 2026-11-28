@@ -1,0 +1,23 @@
+name: New agent or module
+description: Ask for (or offer to write) support for an agent or a module in an agent.
+labels: [adapter]
+body:
+  - type: input
+    id: agent
+    attributes:
+      label: Agent and version
+    validations:
+      required: true
+  - type: textarea
+    id: format
+    attributes:
+      label: Where and how the agent reads it
+      description: Paths (user and project), file format, and a link to the agent's official docs.
+    validations:
+      required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contribution
+      options:
+        - label: I'd like to write the adapter

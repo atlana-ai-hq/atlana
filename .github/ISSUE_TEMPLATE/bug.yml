@@ -1,0 +1,26 @@
+name: Bug report
+description: Something in the CLI or the format doesn't work as documented.
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: atlana version
+      description: Output of `atlana version`.
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: OS and agent
+      placeholder: macOS 26, Claude Code 3.1
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The command you ran, what you expected and what you got. Paste the plan (`--dry-run`) if it's an install problem. Remove any private paths, names or secrets.
+      render: text
+    validations:
+      required: true

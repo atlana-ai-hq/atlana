@@ -1,63 +1,63 @@
 # Atlana
 
-**Um formato, todos os agentes.** Escreva skills, subagents, hooks e servidores MCP uma vez, no formato Atlana, e instale só o que quiser no Cursor, no Claude Code, no Codex, no Gemini CLI, no Antigravity e em outros agentes.
+**One format, every agent.** Write skills, subagents, hooks and MCP servers once, in the Atlana format, and install only what you want into Cursor, Claude Code, Codex, Gemini CLI, Antigravity, OpenCode and other AI coding agents.
 
-> Status: **v0.1, em construção.** Hoje a CLI valida packs e instala **skills**, **rules** e **servidores MCP** no Cursor, no Claude Code, no Codex e no Gemini CLI (e exporta skills para o Grok Bot), **skills** no Crush e no OpenCode, e **rules**, **MCP**, **subagents** e **hooks** no OpenCode, além de **subagents** e **hooks** no Claude Code e no Gemini CLI e **subagents** no Cursor e no Codex. No Antigravity: **skills**, **rules**, **MCP**, **subagents**, **hooks** e **commands** (como skills). Os outros módulos e agentes estão no [roadmap](#roadmap).
+> Status: **v0.1**, format `atlana/v1`. See what each agent gets in [Supported agents](#supported-agents).
 
-[English below](#english)
+[Português](README.pt-BR.md)
 
-## Por que
+## Why
 
-Cada agente de IA guarda as mesmas coisas em lugares e formatos diferentes (`.cursor/`, `.claude/`, `.codex/`, `.gemini/`…). Quem mantém um conjunto de skills acaba copiando arquivo à mão, sem saber o que instalou onde e sem um jeito seguro de desinstalar.
+Every AI agent keeps the same things in different places and formats (`.cursor/`, `.claude/`, `.codex/`, `.gemini/`…). If you maintain a set of skills, you end up copying files by hand, with no record of what you installed where and no safe way to remove it.
 
-O Atlana resolve isso com três peças:
+Atlana fixes that with three pieces:
 
-1. **Formato aberto.** Usa os padrões que já existem ([Agent Skills](https://agentskills.io), `AGENTS.md`, `mcp.json` de Agent Plugins) e só define o que falta (hooks e subagents genéricos) num `atlana.yaml` pequeno por pack. Veja a [spec v0.1](spec/README.md).
-2. **Adaptadores por agente.** Cada agente é um arquivo em Go que sabe detectar o agente e traduzir o pack para os caminhos dele. Suportar um agente novo é escrever um adaptador.
-3. **Instalação segura.** Mostra o plano antes de aplicar, nunca sobrescreve arquivo que não é dele e registra tudo num `atlana.lock`, então `status` e `uninstall` são exatos.
+1. **Open format.** It uses the standards that already exist ([Agent Skills](https://agentskills.io), `AGENTS.md`, Agent Plugins `mcp.json`) and only defines what's missing (portable hooks and subagents) in a small `atlana.yaml` per pack. See the [spec](spec/README.md) (in Portuguese).
+2. **One adapter per agent.** Each agent is a Go file that knows how to detect the agent and translate a pack into its paths and formats. Supporting a new agent means writing one adapter.
+3. **Safe installs.** Every install shows a plan before applying it, never overwrites a file it didn't write, and records everything in an `atlana.lock`, so `status` and `uninstall` are exact.
 
-## Instalação
+## Install
 
-| Sistema | Como instalar |
+| System | How |
 |---|---|
-| macOS | `go install` (abaixo). O binário do release ainda não é assinado pela Apple, e o Gatekeeper bloqueia a execução. Não remova a quarentena para contornar. |
-| Linux e Windows | `go install` ou o binário do [release](https://github.com/atlana-ai-hq/atlana/releases/latest) (confira com `checksums.txt`) |
+| macOS | `go install` (below). The release binary isn't signed by Apple yet, so Gatekeeper blocks it. Don't remove the quarantine flag to work around it. |
+| Linux and Windows | `go install`, or the binary from the [latest release](https://github.com/atlana-ai-hq/atlana/releases/latest) (check it against `checksums.txt`) |
 
-Com Go 1.24+:
+With Go 1.24+:
 
 ```bash
 go install github.com/atlana-ai-hq/atlana/cmd/atlana@latest
 ```
 
-O `brew install --cask atlana-ai-hq/tap/atlana` volta a ser recomendado quando o binário de macOS for assinado e notarizado ([docs/release.md](docs/release.md#secrets)).
+`brew install --cask atlana-ai-hq/tap/atlana` will be the recommended way on macOS once the binary is signed and notarized.
 
-## Uso
+## Usage
 
 ```bash
-atlana doctor                         # quais agentes estão instalados e o que cada adaptador suporta
-atlana validate packs                 # valida atlana.yaml + SKILL.md de todos os packs
+atlana doctor                         # which agents are installed and what each adapter supports
+atlana validate packs                 # validate atlana.yaml + SKILL.md for every pack
 
-# ver o plano sem mexer em nada
+# see the plan without touching anything
 atlana install packs/hello --only skills --agent cursor,claude --dry-run
 
-# aplicar (pergunta antes; em CI use --yes)
+# apply it (asks first; use --yes in CI)
 atlana install packs/hello --only skills --agent cursor,claude
 
-atlana status                         # o que está instalado e se alguém editou
-atlana uninstall hello                # remove exatamente o que o lock registrou
+atlana status                         # what is installed and whether someone edited it
+atlana uninstall hello                # remove exactly what the lock recorded
 ```
 
-Flags de `install` e `uninstall`:
+`install` and `uninstall` flags:
 
-| Flag | O que faz |
+| Flag | What it does |
 |---|---|
-| `--agent cursor,claude` | agentes alvo (padrão: os detectados pelo `doctor`) |
-| `--only skills` | módulos: `rules`, `skills`, `agents`, `hooks`, `commands`, `mcp` |
-| `--scope user\|project` | `~` (padrão) ou o diretório atual |
-| `--dry-run` | só mostra o plano |
-| `--yes` | aplica sem perguntar |
+| `--agent cursor,claude` | target agents (default: the ones `doctor` detects) |
+| `--only skills` | modules: `rules`, `skills`, `agents`, `hooks`, `commands`, `mcp` |
+| `--scope user\|project` | `~` (default) or the current directory |
+| `--dry-run` | only show the plan |
+| `--yes` | apply without asking |
 
-Exemplo de plano:
+Example plan (the CLI's messages are in Portuguese for now):
 
 ```text
 Plano: Instalar hello@0.1.0 (escopo user)
@@ -66,7 +66,7 @@ Plano: Instalar hello@0.1.0 (escopo user)
 Resumo: 2 criar · lock: ~/.config/atlana/atlana.lock
 ```
 
-## Escrevendo um pack
+## Writing a pack
 
 ```
 packs/hello/
@@ -79,92 +79,45 @@ apiVersion: atlana/v1
 kind: Pack
 name: hello
 version: 0.1.0
-description: Pack de exemplo com uma skill genérica.
+description: Example pack with one generic skill.
 license: MIT
 modules:
   skills: [conventional-commit-message]
 ```
 
-Para criar o seu, parta de [`templates/pack`](templates/pack) e siga o [guia de autoria](docs/autoria.md). Já tem skills e regras soltas nos agentes? Veja o [guia de migração](docs/migracao.md).
+To create your own, start from [`templates/pack`](templates/pack) and follow the [authoring guide](docs/autoria.md). Already have skills and rules scattered across agents? See the [migration guide](docs/migracao.md). Both guides are in Portuguese.
 
-Rode `atlana validate packs/hello` antes de abrir um PR. O schema completo está em [`spec/schemas/atlana.schema.json`](spec/schemas/atlana.schema.json).
+Run `atlana validate packs/hello` before opening a PR. The full schema is in [`spec/schemas/atlana.schema.json`](spec/schemas/atlana.schema.json).
 
-## Suporte atual
+## Supported agents
 
-| Agente | Detecção | Skills | Rules | Subagents | Hooks | MCP | Commands |
+| Agent | Detection | Skills | Rules | Subagents | Hooks | MCP | Commands |
 |---|---|---|---|---|---|---|---|
 | Cursor | ✅ | ✅ | ✅ (project) | ✅ | fallback | ✅ | ✅ |
 | Claude Code | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Codex CLI | ✅ | ✅ | ✅ (manual) | ✅ (TOML) | fallback | ✅ | ➖ (use skills) |
 | Gemini CLI | ✅ | ✅ | ✅ (`@import`) | ✅ | ✅ | ✅ | ✅ (TOML) |
-| Antigravity (`agy`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (user) | ✅ (vira skill) |
-| Grok Bot | ✅ | ✅ (exporta) | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ |
-| Crush | ✅ | ✅ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ |
+| Antigravity (`agy`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (user) | ✅ (as a skill) |
 | OpenCode | ✅ | ✅ | ✅ (`instructions`) | ✅ | ✅ (plugin) | ✅ | ✅ |
+| Crush | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| Grok Bot | ✅ | ✅ (export) | ➖ | ➖ | ➖ | ➖ | ➖ |
 
-No Grok Bot, `install --agent grok` exporta as pastas `SKILL.md` (formato Agent Skills) para `~/.config/atlana/exports/grok/skills/` (ou `.atlana/exports/grok/skills/` com `--scope project`), e você envia cada pasta pelo Grok. Lock, `status` e `uninstall` funcionam igual. Sem MCP remoto nem sync automático no v1 ([ADR 0002](docs/adr/0002-grok-exporta-skills.md)).
+➖ means Atlana doesn't install that module for that agent; the plan says so when it skips one.
 
-Rules nunca mexem no seu `CLAUDE.md`, `GEMINI.md` ou `AGENTS.md`: o Atlana grava só arquivos próprios. No Claude Code e no Cursor eles são carregados sozinhos; no Gemini CLI a CLI mostra a linha `@...` para importar no `GEMINI.md`; no Codex você referencia o arquivo no seu `AGENTS.md` ([ADR 0003](docs/adr/0003-rules-em-arquivos-proprios.md)).
+- **Grok Bot:** `install --agent grok` exports the `SKILL.md` folders to `~/.config/atlana/exports/grok/skills/` (or `.atlana/exports/grok/skills/` with `--scope project`), and you upload each folder in Grok. Lock, `status` and `uninstall` work the same ([ADR 0002](docs/adr/0002-grok-exporta-skills.md)).
+- **Rules** never touch your `CLAUDE.md`, `GEMINI.md` or `AGENTS.md`: Atlana writes only its own files. Claude Code and Cursor load them automatically; for Gemini CLI the CLI prints the `@...` line to import in `GEMINI.md`; for Codex you reference the file from your `AGENTS.md` ([ADR 0003](docs/adr/0003-rules-em-arquivos-proprios.md)).
+- **MCP servers** are merged into the agent's config (`~/.claude.json`/`.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json`, `.codex/config.toml`): the rest of the file stays as it was, and the lock stores a hash per server, not per file. In `env` and `headers` a pack can only use `${VAR}` (or `Bearer ${VAR}`); literal values fail `validate`, so secrets never end up in a pack ([ADR 0004](docs/adr/0004-mcp-merge-com-posse-no-lock.md)).
+- **Hooks** are installed only with `--only hooks`. The scripts go to an Atlana folder, and the agent's config gets one entry per event that calls `atlana hook dispatch`. The dispatcher normalizes each agent's payload, applies `match` and passes `exit 2` (deny) through. Install the CLI with `go install`, because the binary's path is recorded in the config. Agents without hooks follow the hook's `fallback` (`rule`, `skip` or `fail`) ([ADR 0005](docs/adr/0005-subagents-e-hooks-com-dispatcher.md)).
 
-Servidores MCP entram por merge na config do agente (`~/.claude.json`/`.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json`, `.codex/config.toml`): o resto do arquivo fica como estava, e o lock guarda o hash de cada servidor, não do arquivo. Em `env` e `headers` o pack só pode usar `${VAR}` (ou `Bearer ${VAR}`); valores literais são erro no `validate` ([ADR 0004](docs/adr/0004-mcp-merge-com-posse-no-lock.md)).
+## Remote packs and native plugins
 
-Packs remotos: `atlana install github:owner/repo//caminho@ref` busca com o seu `git` (repos privados funcionam com `gh auth login` ou SSH), guarda em cache e grava no lock o commit exato. O registry local (`atlana registry add|list|remove`, em `~/.config/atlana/hub.yaml`) dá nomes curtos às origens (`atlana install meus-packs//packs/work`) e esconde os privados que você não acessa ([ADR 0006](docs/adr/0006-origens-remotas-e-registry.md)).
+- **Remote packs:** `atlana install github:owner/repo//path@ref` fetches with your own `git` (private repos work with `gh auth login` or SSH), caches it, and records the exact commit in the lock. The local registry (`atlana registry add|list|remove`, in `~/.config/atlana/hub.yaml`) gives short names to sources (`atlana install my-packs//packs/work`) and hides private ones you can't access ([ADR 0006](docs/adr/0006-origens-remotas-e-registry.md)).
+- **Native plugins:** if you don't want the CLI, `atlana build my-pack --target claude-plugin,gemini-extension,cursor-plugin,agent-plugin` generates each plugin in `dist/` ([ADR 0007](docs/adr/0007-build-de-plugins-nativos.md)).
 
-Quem não quer a CLI pode receber plugins nativos: `atlana build meu-pack --target claude-plugin,gemini-extension,cursor-plugin,agent-plugin` gera cada um em `dist/` ([ADR 0007](docs/adr/0007-build-de-plugins-nativos.md)).
+## Contributing
 
-Hooks só entram com `--only hooks`. Os scripts vão para uma pasta do Atlana, e a config do agente ganha um item por evento que chama `atlana hook dispatch`. O dispatcher normaliza o payload, aplica `match` e repassa `exit 2` (negar). Instale a CLI com `go install`, porque o caminho do binário fica gravado na config. Agentes sem hooks seguem o `fallback` do hook (`rule`, `skip` ou `fail`) ([ADR 0005](docs/adr/0005-subagents-e-hooks-com-dispatcher.md)).
+See [CONTRIBUTING.md](CONTRIBUTING.md). Architecture decisions live in [`docs/adr/`](docs/adr/), and instructions for coding agents in [`AGENTS.md`](AGENTS.md). To report a vulnerability, see [SECURITY.md](SECURITY.md). Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-## Roadmap
-
-- [x] Spec v0.1 + JSON Schema, `validate`, `doctor`
-- [x] Planner, lockfile, `install`/`status`/`uninstall` de skills (Cursor, Claude Code)
-- [x] Exportação de skills para o Grok Bot
-- [x] Skills no Crush e no OpenCode ([ADR 0009](docs/adr/0009-crush-e-opencode.md))
-- [x] MCP e subagents no OpenCode ([ADR 0010](docs/adr/0010-opencode-mcp-e-subagents.md))
-- [x] Rules e hooks no OpenCode ([ADR 0011](docs/adr/0011-opencode-rules-e-hooks.md))
-- [ ] Rules, MCP, subagents e hooks no Crush
-- [x] Skills no Gemini CLI
-- [x] Antigravity: skills, rules, MCP, subagents, hooks e commands
-- [x] Skills no Codex
-- [x] Rules em arquivos próprios (Claude Code, Cursor, Gemini CLI, Codex)
-- [x] MCP com merge não destrutivo de JSON/TOML (sem gravar segredos)
-- [x] Hooks com dispatcher de eventos genéricos e subagents (Claude Code, Gemini CLI)
-- [x] `atlana build --target claude-plugin|cursor-plugin|gemini-extension|agent-plugin`
-- [x] Origens `github:owner/repo//caminho@ref` e registry local (`atlana registry`)
-- [x] `atlana scan`, configuração de release (GoReleaser + Homebrew), template e guias de autoria/migração
-- [x] Primeiro release publicado (workflow, binários, tap)
-- [ ] Assinatura e notarização no macOS (Apple Developer Program)
-
-## Desenvolvimento
-
-```bash
-go test ./...
-go vet ./...
-go run ./cmd/atlana validate packs
-```
-
-Decisões de arquitetura ficam em [`docs/adr/`](docs/adr/). Instruções para agentes de código estão em [`AGENTS.md`](AGENTS.md).
-
-## Licença
+## License
 
 [MIT](LICENSE)
-
----
-
-## English
-
-**One format, every agent.** Atlana lets you write skills, subagents, hooks and MCP servers once and install only what you want into Cursor, Claude Code, Codex, Gemini CLI and others.
-
-- **Open standards first:** [Agent Skills](https://agentskills.io) `SKILL.md`, `AGENTS.md` and Agent Plugins `mcp.json`, plus a small `atlana.yaml` per pack for what has no common standard yet. See the [v0.1 spec](spec/README.md) (in Portuguese).
-- **Per-agent adapters** written in Go: adding an agent means adding one adapter.
-- **Safe installs:** every `install`/`uninstall` shows a plan first, never overwrites files it doesn't own, and records everything in `atlana.lock` so `status` and `uninstall` are exact.
-
-```bash
-go install github.com/atlana-ai-hq/atlana/cmd/atlana@latest
-atlana doctor
-atlana install packs/hello --only skills --agent cursor,claude --dry-run
-```
-
-On macOS, install with `go install`: the release binary isn't signed by Apple yet, so Gatekeeper blocks it (don't remove the quarantine flag to work around it). On Linux and Windows, `go install` or the [release binaries](https://github.com/atlana-ai-hq/atlana/releases/latest) both work. Homebrew will be recommended once the macOS binary is signed and notarized.
-
-Status: v0.1. Skills, rules and MCP servers install into Cursor, Claude Code, Codex, Gemini CLI, OpenCode and Antigravity (and skills export for Grok Bot); subagents install into Claude Code, Gemini CLI, OpenCode, Antigravity, Cursor and Codex, and hooks into the first four; slash commands into Claude Code, Gemini CLI, Cursor, OpenCode and Antigravity. MIT licensed.
