@@ -1,6 +1,6 @@
 # Atlana
 
-**One format, every agent.** Write skills, subagents, hooks and MCP servers once, in the Atlana format, and install only what you want into Cursor, Claude Code, Codex, Gemini CLI, Antigravity, OpenCode and other AI coding agents.
+**One format, every agent.** Write skills, subagents, hooks and MCP servers once, in the Atlana format, and install only what you want into Cursor, Claude Code, Codex, Antigravity, OpenCode and other AI coding agents.
 
 > Status: **v0.1**, format `atlana/v1`. See what each agent gets in [Supported agents](#supported-agents).
 
@@ -8,7 +8,7 @@
 
 ## Why
 
-Every AI agent keeps the same things in different places and formats (`.cursor/`, `.claude/`, `.codex/`, `.gemini/`…). If you maintain a set of skills, you end up copying files by hand, with no record of what you installed where and no safe way to remove it.
+Every AI agent keeps the same things in different places and formats (`.cursor/`, `.claude/`, `.codex/`, `.opencode/`…). If you maintain a set of skills, you end up copying files by hand, with no record of what you installed where and no safe way to remove it.
 
 Atlana fixes that with three pieces:
 
@@ -96,7 +96,6 @@ Run `atlana validate packs/hello` before opening a PR. The full schema is in [`s
 | Cursor | ✅ | ✅ | ✅ (project) | ✅ | fallback | ✅ | ✅ |
 | Claude Code | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Codex CLI | ✅ | ✅ | ✅ (manual) | ✅ (TOML) | fallback | ✅ | ➖ (use skills) |
-| Gemini CLI | ✅ | ✅ | ✅ (`@import`) | ✅ | ✅ | ✅ | ✅ (TOML) |
 | Antigravity (`agy`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (user) | ✅ (as a skill) |
 | OpenCode | ✅ | ✅ | ✅ (`instructions`) | ✅ | ✅ (plugin) | ✅ | ✅ |
 | Crush | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ |
@@ -105,14 +104,14 @@ Run `atlana validate packs/hello` before opening a PR. The full schema is in [`s
 ➖ means Atlana doesn't install that module for that agent; the plan says so when it skips one.
 
 - **Grok Bot:** `install --agent grok` exports the `SKILL.md` folders to `~/.config/atlana/exports/grok/skills/` (or `.atlana/exports/grok/skills/` with `--scope project`), and you upload each folder in Grok. Lock, `status` and `uninstall` work the same ([ADR 0002](docs/adr/0002-grok-exporta-skills.md)).
-- **Rules** never touch your `CLAUDE.md`, `GEMINI.md` or `AGENTS.md`: Atlana writes only its own files. Claude Code and Cursor load them automatically; for Gemini CLI the CLI prints the `@...` line to import in `GEMINI.md`; for Codex you reference the file from your `AGENTS.md` ([ADR 0003](docs/adr/0003-rules-em-arquivos-proprios.md)).
-- **MCP servers** are merged into the agent's config (`~/.claude.json`/`.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json`, `.codex/config.toml`): the rest of the file stays as it was, and the lock stores a hash per server, not per file. In `env` and `headers` a pack can only use `${VAR}` (or `Bearer ${VAR}`); literal values fail `validate`, so secrets never end up in a pack ([ADR 0004](docs/adr/0004-mcp-merge-com-posse-no-lock.md)).
+- **Rules** never touch your `CLAUDE.md` or `AGENTS.md`: Atlana writes only its own files. Claude Code, Cursor, Antigravity and OpenCode load them automatically; for Codex you reference the file from your `AGENTS.md` ([ADR 0003](docs/adr/0003-rules-em-arquivos-proprios.md)).
+- **MCP servers** are merged into the agent's config (`~/.claude.json`/`.mcp.json`, `.cursor/mcp.json`, `.codex/config.toml`, `opencode.json`, `~/.gemini/config/mcp_config.json`): the rest of the file stays as it was, and the lock stores a hash per server, not per file. In `env` and `headers` a pack can only use `${VAR}` (or `Bearer ${VAR}`); literal values fail `validate`, so secrets never end up in a pack ([ADR 0004](docs/adr/0004-mcp-merge-com-posse-no-lock.md)).
 - **Hooks** are installed only with `--only hooks`. The scripts go to an Atlana folder, and the agent's config gets one entry per event that calls `atlana hook dispatch`. The dispatcher normalizes each agent's payload, applies `match` and passes `exit 2` (deny) through. Install the CLI with `go install`, because the binary's path is recorded in the config. Agents without hooks follow the hook's `fallback` (`rule`, `skip` or `fail`) ([ADR 0005](docs/adr/0005-subagents-e-hooks-com-dispatcher.md)).
 
 ## Remote packs and native plugins
 
 - **Remote packs:** `atlana install github:owner/repo//path@ref` fetches with your own `git` (private repos work with `gh auth login` or SSH), caches it, and records the exact commit in the lock. The local registry (`atlana registry add|list|remove`, in `~/.config/atlana/hub.yaml`) gives short names to sources (`atlana install my-packs//packs/work`) and hides private ones you can't access ([ADR 0006](docs/adr/0006-origens-remotas-e-registry.md)).
-- **Native plugins:** if you don't want the CLI, `atlana build my-pack --target claude-plugin,gemini-extension,cursor-plugin,agent-plugin` generates each plugin in `dist/` ([ADR 0007](docs/adr/0007-build-de-plugins-nativos.md)).
+- **Native plugins:** if you don't want the CLI, `atlana build my-pack --target claude-plugin,cursor-plugin,agent-plugin` generates each plugin in `dist/` ([ADR 0007](docs/adr/0007-build-de-plugins-nativos.md)).
 
 ## Contributing
 

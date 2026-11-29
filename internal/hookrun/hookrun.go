@@ -3,7 +3,7 @@
 // Ele lê o payload nativo do agente, normaliza para um JSON único
 // ({"event","agent","tool","path","command","prompt","cwd"}), escolhe os hooks
 // instalados que casam e roda cada script. Exit 2 de um script nega a ação e é
-// repassado ao agente (Claude Code e Gemini CLI tratam exit 2 como bloqueio).
+// repassado ao agente (o Claude Code trata exit 2 como bloqueio).
 package hookrun
 
 import (
@@ -181,7 +181,7 @@ func Dispatch(dir string, ev Event, stderr io.Writer, packs ...string) int {
 		cmd.Stdin = bytes.NewReader(input)
 		var errb bytes.Buffer
 		cmd.Stderr = &errb
-		cmd.Stdout = io.Discard // o Gemini interpreta o stdout como JSON; não repassamos
+		cmd.Stdout = io.Discard // alguns agentes leem o stdout como JSON; não repassamos
 		if st, err := os.Stat(ev.Cwd); ev.Cwd != "" && err == nil && st.IsDir() {
 			cmd.Dir = ev.Cwd
 		}

@@ -84,7 +84,7 @@ Comandos:
   registry add <nome> <origem> [--private]
   registry remove <nome>
   build <pack> --target <t>     gera plugin nativo em dist/: claude-plugin, cursor-plugin,
-                                gemini-extension, agent-plugin (--out, --only)
+                                agent-plugin (--out, --only)
   scan [caminho] [--show]       procura nomes privados (lista local) e packs privados antes de publicar
   hook dispatch [flags]         uso interno: chamado pelos agentes quando um hook dispara
 
@@ -747,7 +747,7 @@ func (a *App) scan(args []string) error {
 }
 
 func (a *App) build(args []string) error {
-	const use = "use `atlana build <pack> --target claude-plugin,gemini-extension [--out dist] [--only skills,hooks]`"
+	const use = "use `atlana build <pack> --target claude-plugin,cursor-plugin [--out dist] [--only skills,hooks]`"
 	fs := flag.NewFlagSet("build", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	targets := fs.String("target", "", "targets separados por vírgula")

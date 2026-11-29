@@ -29,7 +29,7 @@ A spec completa está em [`spec/README.md`](../spec/README.md).
 
 **Skills** (`skills/<nome>/SKILL.md`): padrão [Agent Skills](https://agentskills.io), sem extensões. O `name` do frontmatter é igual ao nome da pasta. A `description` diz *quando* usar a skill, porque é ela que o agente lê para decidir. Arquivos de apoio (`references/`, scripts) ficam na mesma pasta.
 
-**Rules** (`AGENTS.md` ou outros `.md`): instruções gerais. O Atlana grava em arquivos próprios e nunca mexe no seu `CLAUDE.md`, `GEMINI.md` ou `AGENTS.md`. No Gemini e no Codex, a CLI diz como ativar.
+**Rules** (`AGENTS.md` ou outros `.md`): instruções gerais. O Atlana grava em arquivos próprios e nunca mexe no seu `CLAUDE.md` ou `AGENTS.md`. No Codex, a CLI diz como ativar.
 
 **Subagents** (`agents/<nome>.md`): use as ferramentas abstratas (`read`, `search`, `edit`, `write`, `shell`, `shell:readonly`, `web`, `mcp`) e `model: inherit | fast | smart`. Uma ferramenta sem equivalente seguro no agente fica de fora, com aviso.
 

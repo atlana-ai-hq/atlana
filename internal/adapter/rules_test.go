@@ -22,9 +22,6 @@ func TestRulesOutputs(t *testing.T) {
 		{"cursor", ScopeProject, []string{
 			filepath.Join(env.WorkDir, ".cursor", "rules", "atlana-demo-AGENTS.mdc"),
 			filepath.Join(env.WorkDir, ".cursor", "rules", "atlana-demo-rules-go.mdc")}, 0},
-		{"gemini", ScopeProject, []string{
-			filepath.Join(env.WorkDir, ".gemini", "atlana", "atlana-demo", "AGENTS.md"),
-			filepath.Join(env.WorkDir, ".gemini", "atlana", "atlana-demo", "rules", "go.md")}, 2},
 		{"codex", ScopeUser, []string{
 			filepath.Join(env.Home, ".codex", "atlana", "atlana-demo", "AGENTS.md"),
 			filepath.Join(env.Home, ".codex", "atlana", "atlana-demo", "rules", "go.md")}, 1},
@@ -55,12 +52,8 @@ func TestCursorRulesMDC(t *testing.T) {
 	}
 }
 
-func TestGeminiUserNoteAndCodexHome(t *testing.T) {
+func TestCodexHomeRules(t *testing.T) {
 	env := fakeEnv(t)
-	_, notes, _ := gemini{}.Rules("demo", []RuleFile{{Rel: "AGENTS.md"}}, ScopeUser, env)
-	if !strings.Contains(notes[0], "`@atlana/atlana-demo/AGENTS.md`") || !strings.Contains(notes[0], "~/.gemini/GEMINI.md") {
-		t.Fatalf("nota inesperada: %s", notes[0])
-	}
 	custom := t.TempDir()
 	env.Getenv = func(k string) string {
 		if k == "CODEX_HOME" {

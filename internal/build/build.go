@@ -1,6 +1,6 @@
 // Package build gera plugins nativos a partir de um pack, para quem não quer
-// instalar a CLI: plugin do Claude Code, plugin do Cursor, extensão do Gemini
-// CLI e plugin no padrão aberto Agent Plugins. Build calcula tudo em memória;
+// instalar a CLI: plugin do Claude Code, plugin do Cursor e plugin no
+// padrão aberto Agent Plugins. Build calcula tudo em memória;
 // só Write grava, e só em diretórios de build do próprio atlana (ADR 0007).
 package build
 
@@ -22,14 +22,13 @@ import (
 type Target string
 
 const (
-	ClaudePlugin    Target = "claude-plugin"
-	CursorPlugin    Target = "cursor-plugin"
-	GeminiExtension Target = "gemini-extension"
-	AgentPlugin     Target = "agent-plugin"
+	ClaudePlugin Target = "claude-plugin"
+	CursorPlugin Target = "cursor-plugin"
+	AgentPlugin  Target = "agent-plugin"
 )
 
 // Targets lista os formatos suportados.
-var Targets = []Target{ClaudePlugin, CursorPlugin, GeminiExtension, AgentPlugin}
+var Targets = []Target{ClaudePlugin, CursorPlugin, AgentPlugin}
 
 // ParseTarget valida um nome de target.
 func ParseTarget(s string) (Target, error) {
@@ -38,7 +37,7 @@ func ParseTarget(s string) (Target, error) {
 			return t, nil
 		}
 	}
-	return "", fmt.Errorf("target desconhecido %q (válidos: claude-plugin, cursor-plugin, gemini-extension, agent-plugin)", s)
+	return "", fmt.Errorf("target desconhecido %q (válidos: claude-plugin, cursor-plugin, agent-plugin)", s)
 }
 
 // AgentPluginsSchema e AgentPluginsMCPSchema são os $schema exigidos pela spec Agent Plugins 1.0.0.
@@ -90,8 +89,6 @@ func Build(p *manifest.Pack, t Target, modules []manifest.Module) (*Result, erro
 		err = b.claude()
 	case CursorPlugin:
 		err = b.cursor()
-	case GeminiExtension:
-		err = b.gemini()
 	case AgentPlugin:
 		err = b.agentPlugin()
 	default:
@@ -186,7 +183,7 @@ func (b *builder) subagents(id string) error {
 	return nil
 }
 
-// commands gera commands/<nome>.<ext> com o tradutor do agente (claude, gemini).
+// commands gera commands/<nome>.<ext> com o tradutor do agente (claude).
 func (b *builder) commands(id string) error {
 	if !b.mods[manifest.ModuleCommands] {
 		return nil
@@ -358,46 +355,6 @@ func (b *builder) claude() error {
 		}
 	}
 	return b.hooks("claude", "${CLAUDE_PLUGIN_ROOT}")
-}
-
-func (b *builder) gemini() error {
-	rules, err := b.rules()
-	if err != nil {
-		return err
-	}
-	extra := map[string]any{}
-	if len(rules) > 0 {
-		var ctx strings.Builder
-		fmt.Fprintf(&ctx, "<!-- Gerado pelo atlana a partir de %s. -->\n", b.p.Name)
-		for _, r := range rules {
-			fmt.Fprintf(&ctx, "\n<!-- %s -->\n\n%s", r.Rel, strings.TrimRight(string(r.Content), "\n")+"\n")
-		}
-		b.add("GEMINI.md", []byte(ctx.String()))
-		extra["contextFileName"] = "GEMINI.md"
-	}
-	servers, err := b.mcp("gemini", "${extensionPath}")
-	if err != nil {
-		return err
-	}
-	if len(servers) > 0 {
-		extra["mcpServers"] = servers
-	}
-	m := b.manifest(extra)
-	delete(m, "author") // a extensão do Gemini não tem esses campos
-	delete(m, "license")
-	if err := b.addJSON("gemini-extension.json", m); err != nil {
-		return err
-	}
-	if err := b.skills(); err != nil {
-		return err
-	}
-	if err := b.subagents("gemini"); err != nil {
-		return err
-	}
-	if err := b.commands("gemini"); err != nil {
-		return err
-	}
-	return b.hooks("gemini", "${extensionPath}")
 }
 
 func (b *builder) cursor() error {

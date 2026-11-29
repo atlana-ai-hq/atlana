@@ -1,6 +1,6 @@
 # Como migrar o que você já tem para o formato Atlana
 
-Se você já tem skills, regras ou servidores MCP espalhados em `.claude/`, `.cursor/`, `.gemini/` ou `.codex/`, dá para juntar tudo num pack e instalar de um lugar só.
+Se você já tem skills, regras ou servidores MCP espalhados em `.claude/`, `.cursor/`, `.gemini/config/` (Antigravity) ou `.codex/`, dá para juntar tudo num pack e instalar de um lugar só.
 
 ## 1. Crie o pack
 
@@ -22,7 +22,7 @@ Liste `minha-skill` em `modules.skills`. Confira se o `name` do frontmatter é i
 
 ## 3. Rules
 
-Junte o conteúdo que hoje está em `CLAUDE.md`, `GEMINI.md`, `.cursor/rules/*.mdc` ou `AGENTS.md` num `AGENTS.md` do pack (ou em vários `.md`) e liste-os em `modules.rules`.
+Junte o conteúdo que hoje está em `CLAUDE.md`, `.cursor/rules/*.mdc` ou `AGENTS.md` num `AGENTS.md` do pack (ou em vários `.md`) e liste-os em `modules.rules`.
 
 - Tire o frontmatter dos `.mdc`; o Atlana gera um novo para o Cursor.
 - Tire referências a caminhos da sua máquina.
@@ -31,16 +31,16 @@ Depois de instalar com o Atlana, apague a cópia antiga do seu `CLAUDE.md`, para
 
 ## 4. Subagents
 
-De `.claude/agents/<nome>.md`, `.gemini/agents/<nome>.md`, `.cursor/agents/<nome>.md` ou `.codex/agents/<nome>.toml` (o `developer_instructions` vira o corpo) para `agents/<nome>.md`:
+De `.claude/agents/<nome>.md`, `.gemini/config/agents/<nome>/agent.md` (Antigravity), `.cursor/agents/<nome>.md` ou `.codex/agents/<nome>.toml` (o `developer_instructions` vira o corpo) para `agents/<nome>.md`:
 
-| Antes (Claude) | Antes (Gemini) | No pack |
+| Antes (Claude) | Antes (Antigravity) | No pack |
 |---|---|---|
 | `Read` | `read_file` | `read` |
-| `Grep`, `Glob` | `glob`, `search_file_content` | `search` |
-| `Edit` | `replace` | `edit` |
+| `Grep`, `Glob` | `read_file` | `search` |
+| `Edit` | `edit_file` | `edit` |
 | `Write` | `write_file` | `write` |
-| `Bash` | `run_shell_command` | `shell` |
-| `WebFetch`, `WebSearch` | `web_fetch`, `google_web_search` | `web` |
+| `Bash` | `run_command` | `shell` |
+| `WebFetch`, `WebSearch` | `search_web` | `web` |
 | `model: haiku` / `opus` | nome do modelo | `model: fast` / `smart` |
 
 O corpo (o prompt) fica igual.
@@ -59,11 +59,11 @@ Na primeira instalação, o servidor que já está na sua config com o mesmo nom
 
 ## 6. Hooks
 
-Um hook de `settings.json` vira `hooks/<nome>/hook.yaml` + script. O script passa a receber o JSON normalizado (`tool`, `path`, `command`…), em vez do payload de cada agente. Assim o mesmo hook funciona no Claude Code e no Gemini CLI. Mantenha `exit 2` para negar.
+Um hook de `settings.json` vira `hooks/<nome>/hook.yaml` + script. O script passa a receber o JSON normalizado (`tool`, `path`, `command`…), em vez do payload de cada agente. Assim o mesmo hook funciona no Claude Code, no Antigravity e no OpenCode. Mantenha `exit 2` para negar.
 
 ## 7. Commands
 
-De `.claude/commands/<nome>.md` (ou `.cursor/commands/`) para `commands/<nome>.md`. Mantenha `description`, troque `$1`… por `$ARGUMENTS` e tire `allowed-tools`/`model`, que não são portáveis. Um `.gemini/commands/<nome>.toml` vira `description` no frontmatter e o `prompt` no corpo, com `{{args}}` trocado por `$ARGUMENTS`. Custom prompts do Codex viram skills.
+De `.claude/commands/<nome>.md` (ou `.cursor/commands/`) para `commands/<nome>.md`. Mantenha `description`, troque `$1`… por `$ARGUMENTS` e tire `allowed-tools`/`model`, que não são portáveis. Custom prompts do Codex viram skills.
 
 ## 8. Instale e confira
 

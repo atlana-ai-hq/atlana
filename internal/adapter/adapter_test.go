@@ -34,16 +34,15 @@ func TestDetect(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(env.Home, ".gemini"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	// Só ~/.gemini: é do Antigravity e do Gemini CLI, não prova nenhum dos dois.
+	// Só ~/.gemini não prova o Antigravity (a pasta é compartilhada com outras ferramentas do Google).
 	want := map[string]bool{"claude": true}
 	for _, ad := range All() {
 		if got := ad.Detect(env).Installed; got != want[ad.ID()] {
 			t.Errorf("%s: Installed = %v, esperado %v", ad.ID(), got, want[ad.ID()])
 		}
 	}
-	os.WriteFile(filepath.Join(env.Home, ".gemini", "settings.json"), []byte("{}"), 0o644)
 	os.Mkdir(filepath.Join(env.Home, ".gemini", "antigravity-cli"), 0o755)
-	for _, id := range []string{"gemini", "antigravity"} {
+	for _, id := range []string{"antigravity"} {
 		ad, _ := Get(id)
 		if !ad.Detect(env).Installed {
 			t.Errorf("%s deveria ser detectado", id)
@@ -83,8 +82,6 @@ func TestSkillsRoot(t *testing.T) {
 		{"claude", ScopeProject, filepath.Join(env.WorkDir, ".claude", "skills")},
 		{"codex", ScopeUser, filepath.Join(env.Home, ".agents", "skills")},
 		{"codex", ScopeProject, filepath.Join(env.WorkDir, ".agents", "skills")},
-		{"gemini", ScopeUser, filepath.Join(env.Home, ".gemini", "skills")},
-		{"gemini", ScopeProject, filepath.Join(env.WorkDir, ".gemini", "skills")},
 		{"grok", ScopeUser, filepath.Join(env.Home, ".config", "atlana", "exports", "grok", "skills")},
 		{"grok", ScopeProject, filepath.Join(env.WorkDir, ".atlana", "exports", "grok", "skills")},
 		{"crush", ScopeUser, filepath.Join(env.Home, ".config", "crush", "skills")},
@@ -296,7 +293,6 @@ func TestCommands(t *testing.T) {
 		{"claude", filepath.Join(env.WorkDir, ".claude", "commands"), "commit.md", []string{"description: Escreve a mensagem de commit.", "argument-hint: '[escopo]'", "para $ARGUMENTS."}},
 		{"opencode", filepath.Join(env.WorkDir, ".opencode", "commands"), "commit.md", []string{"description: Escreve a mensagem de commit.", "para $ARGUMENTS."}},
 		{"cursor", filepath.Join(env.WorkDir, ".cursor", "commands"), "commit.md", []string{"Escreva um commit"}},
-		{"gemini", filepath.Join(env.WorkDir, ".gemini", "commands"), "commit.toml", []string{`description = "Escreve a mensagem de commit."`, `para {{args}}.\nUse \"aspas\" e <tags> & \\barras.\n"`}},
 	}
 	for _, tc := range cases {
 		ad, _ := Get(tc.id)

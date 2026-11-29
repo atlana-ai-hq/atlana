@@ -12,8 +12,7 @@ import (
 
 // antigravity: Google Antigravity (CLI `agy`). A raiz de customização é
 // ~/.gemini/config (user) ou <projeto>/.agents (project), com skills/<n>/SKILL.md,
-// rules/*.md e mcp_config.json (ADR 0013). Não confundir com o Gemini CLI, que
-// usa ~/.gemini/settings.json.
+// rules/*.md e mcp_config.json (ADR 0013).
 type antigravity struct{}
 
 func (antigravity) ID() string   { return "antigravity" }

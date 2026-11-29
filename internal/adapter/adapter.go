@@ -80,7 +80,7 @@ type Adapter interface {
 
 // All devolve todos os adaptadores conhecidos, ordenados por ID.
 func All() []Adapter {
-	list := []Adapter{antigravity{}, cursor{}, claude{}, codex{}, crush{}, gemini{}, grok{}, opencode{}}
+	list := []Adapter{antigravity{}, cursor{}, claude{}, codex{}, crush{}, grok{}, opencode{}}
 	sort.Slice(list, func(i, j int) bool { return list[i].ID() < list[j].ID() })
 	return list
 }

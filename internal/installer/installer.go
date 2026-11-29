@@ -620,6 +620,14 @@ func planKeyRemovals(plan *Plan, lock *lockfile.Lock, e lockfile.Entry, scope ad
 	if len(e.Keys) == 0 {
 		return nil
 	}
+	if _, err := adapter.Get(e.Agent); err != nil {
+		// Agente que o atlana não suporta mais (ex.: gemini): não dá para editar a
+		// config com segurança, então a pessoa tira à mão.
+		for _, k := range e.Keys {
+			plan.Notes = append(plan.Notes, fmt.Sprintf("%s: o atlana não suporta mais este agente; tire %q de %s à mão", e.Agent, k.Name, k.Path))
+		}
+		return nil
+	}
 	kc, err := configFor(e.Agent, manifest.Module(e.Module), scope, env)
 	if err != nil {
 		return err

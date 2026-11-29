@@ -1,6 +1,6 @@
 # Atlana
 
-**Um formato, todos os agentes.** Escreva skills, subagents, hooks e servidores MCP uma vez, no formato Atlana, e instale só o que quiser no Cursor, no Claude Code, no Codex, no Gemini CLI, no Antigravity e em outros agentes.
+**Um formato, todos os agentes.** Escreva skills, subagents, hooks e servidores MCP uma vez, no formato Atlana, e instale só o que quiser no Cursor, no Claude Code, no Codex, no Antigravity, no OpenCode e em outros agentes.
 
 > Status: **v0.1**, formato `atlana/v1`. Veja o que cada agente recebe em [Suporte atual](#suporte-atual).
 
@@ -8,7 +8,7 @@
 
 ## Por que
 
-Cada agente de IA guarda as mesmas coisas em lugares e formatos diferentes (`.cursor/`, `.claude/`, `.codex/`, `.gemini/`…). Quem mantém um conjunto de skills acaba copiando arquivo à mão, sem saber o que instalou onde e sem um jeito seguro de desinstalar.
+Cada agente de IA guarda as mesmas coisas em lugares e formatos diferentes (`.cursor/`, `.claude/`, `.codex/`, `.opencode/`…). Quem mantém um conjunto de skills acaba copiando arquivo à mão, sem saber o que instalou onde e sem um jeito seguro de desinstalar.
 
 O Atlana resolve isso com três peças:
 
@@ -96,7 +96,6 @@ Rode `atlana validate packs/hello` antes de abrir um PR. O schema completo está
 | Cursor | ✅ | ✅ | ✅ (project) | ✅ | fallback | ✅ | ✅ |
 | Claude Code | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Codex CLI | ✅ | ✅ | ✅ (manual) | ✅ (TOML) | fallback | ✅ | ➖ (use skills) |
-| Gemini CLI | ✅ | ✅ | ✅ (`@import`) | ✅ | ✅ | ✅ | ✅ (TOML) |
 | Antigravity (`agy`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (user) | ✅ (vira skill) |
 | Grok Bot | ✅ | ✅ (exporta) | ➖ | ➖ | ➖ | ➖ | ➖ |
 | Crush | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ |
@@ -106,13 +105,13 @@ Rode `atlana validate packs/hello` antes de abrir um PR. O schema completo está
 
 No Grok Bot, `install --agent grok` exporta as pastas `SKILL.md` (formato Agent Skills) para `~/.config/atlana/exports/grok/skills/` (ou `.atlana/exports/grok/skills/` com `--scope project`), e você envia cada pasta pelo Grok. Lock, `status` e `uninstall` funcionam igual. Sem MCP remoto nem sync automático no v1 ([ADR 0002](docs/adr/0002-grok-exporta-skills.md)).
 
-Rules nunca mexem no seu `CLAUDE.md`, `GEMINI.md` ou `AGENTS.md`: o Atlana grava só arquivos próprios. No Claude Code e no Cursor eles são carregados sozinhos; no Gemini CLI a CLI mostra a linha `@...` para importar no `GEMINI.md`; no Codex você referencia o arquivo no seu `AGENTS.md` ([ADR 0003](docs/adr/0003-rules-em-arquivos-proprios.md)).
+Rules nunca mexem no seu `CLAUDE.md` ou `AGENTS.md`: o Atlana grava só arquivos próprios. No Claude Code, no Cursor, no Antigravity e no OpenCode eles são carregados sozinhos; no Codex você referencia o arquivo no seu `AGENTS.md` ([ADR 0003](docs/adr/0003-rules-em-arquivos-proprios.md)).
 
-Servidores MCP entram por merge na config do agente (`~/.claude.json`/`.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json`, `.codex/config.toml`): o resto do arquivo fica como estava, e o lock guarda o hash de cada servidor, não do arquivo. Em `env` e `headers` o pack só pode usar `${VAR}` (ou `Bearer ${VAR}`); valores literais são erro no `validate` ([ADR 0004](docs/adr/0004-mcp-merge-com-posse-no-lock.md)).
+Servidores MCP entram por merge na config do agente (`~/.claude.json`/`.mcp.json`, `.cursor/mcp.json`, `.codex/config.toml`, `opencode.json`, `~/.gemini/config/mcp_config.json`): o resto do arquivo fica como estava, e o lock guarda o hash de cada servidor, não do arquivo. Em `env` e `headers` o pack só pode usar `${VAR}` (ou `Bearer ${VAR}`); valores literais são erro no `validate` ([ADR 0004](docs/adr/0004-mcp-merge-com-posse-no-lock.md)).
 
 Packs remotos: `atlana install github:owner/repo//caminho@ref` busca com o seu `git` (repos privados funcionam com `gh auth login` ou SSH), guarda em cache e grava no lock o commit exato. O registry local (`atlana registry add|list|remove`, em `~/.config/atlana/hub.yaml`) dá nomes curtos às origens (`atlana install meus-packs//packs/work`) e esconde os privados que você não acessa ([ADR 0006](docs/adr/0006-origens-remotas-e-registry.md)).
 
-Quem não quer a CLI pode receber plugins nativos: `atlana build meu-pack --target claude-plugin,gemini-extension,cursor-plugin,agent-plugin` gera cada um em `dist/` ([ADR 0007](docs/adr/0007-build-de-plugins-nativos.md)).
+Quem não quer a CLI pode receber plugins nativos: `atlana build meu-pack --target claude-plugin,cursor-plugin,agent-plugin` gera cada um em `dist/` ([ADR 0007](docs/adr/0007-build-de-plugins-nativos.md)).
 
 Hooks só entram com `--only hooks`. Os scripts vão para uma pasta do Atlana, e a config do agente ganha um item por evento que chama `atlana hook dispatch`. O dispatcher normaliza o payload, aplica `match` e repassa `exit 2` (negar). Instale a CLI com `go install`, porque o caminho do binário fica gravado na config. Agentes sem hooks seguem o `fallback` do hook (`rule`, `skip` ou `fail`) ([ADR 0005](docs/adr/0005-subagents-e-hooks-com-dispatcher.md)).
 

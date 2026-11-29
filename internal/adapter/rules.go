@@ -78,27 +78,6 @@ func CursorRule(pack string, f RuleFile) (string, []byte) {
 	return "atlana-" + pack + "-" + slug + ".mdc", []byte(body)
 }
 
-// gemini: <base>/.gemini/atlana/<pack>/; a pessoa importa com @ no GEMINI.md.
-func (gemini) RulesRoot(scope Scope, env Env) (string, error) {
-	return scopedDir(scope, env, ".gemini", "atlana")
-}
-func (g gemini) Rules(pack string, files []RuleFile, scope Scope, env Env) ([]RuleOutput, []string, error) {
-	root, err := g.RulesRoot(scope, env)
-	if err != nil {
-		return nil, nil, err
-	}
-	out := copyRules(root, pack, files)
-	gem, prefix := "GEMINI.md na raiz do projeto", ".gemini/atlana/"
-	if scope == ScopeUser {
-		gem, prefix = "~/.gemini/GEMINI.md", "atlana/"
-	}
-	var notes []string
-	for _, f := range files {
-		notes = append(notes, fmt.Sprintf("gemini: para ativar, adicione `@%satlana-%s/%s` ao %s", prefix, pack, f.Rel, gem))
-	}
-	return out, notes, nil
-}
-
 // codex: <CODEX_HOME|~/.codex>/atlana ou <projeto>/.codex/atlana. O AGENTS.md do
 // Codex não importa outros arquivos, então a pessoa referencia à mão.
 func (codex) RulesRoot(scope Scope, env Env) (string, error) {

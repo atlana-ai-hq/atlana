@@ -64,23 +64,6 @@ func (cursor) Command(c manifest.Command) (string, []byte, []string, error) {
 	return c.Name + ".md", []byte(c.Body), notes, nil
 }
 
-// gemini: .gemini/commands/<nome>.toml com description e prompt; $ARGUMENTS vira {{args}}.
-func (gemini) CommandsRoot(scope Scope, env Env) (string, error) {
-	return scopedDir(scope, env, ".gemini", "commands")
-}
-func (gemini) Command(c manifest.Command) (string, []byte, []string, error) {
-	var notes []string
-	if manifest.Positional.MatchString(c.Body) {
-		notes = append(notes, fmt.Sprintf("gemini: o command %s usa $1…$9, que o Gemini CLI não expande; use $ARGUMENTS", c.Name))
-	}
-	prompt := strings.ReplaceAll(c.Body, "$ARGUMENTS", "{{args}}")
-	var b strings.Builder
-	fmt.Fprintf(&b, "# Gerado pelo atlana a partir de commands/%s.md.\n", c.Name)
-	fmt.Fprintf(&b, "description = %s\n", tomlString(c.Description))
-	fmt.Fprintf(&b, "prompt = %s\n", tomlString(prompt))
-	return c.Name + ".toml", []byte(b.String()), notes, nil
-}
-
 // tomlString: string básica do TOML. Os escapes do JSON (\" \\ \n \t \uXXXX)
 // valem também no TOML, sem escapar <, > e &.
 func tomlString(s string) string {

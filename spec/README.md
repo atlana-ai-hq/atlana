@@ -6,12 +6,12 @@ O formato Atlana é uma camada **fina** por cima de padrões abertos. A regra pr
 
 | Conteúdo | Padrão usado | Status na v0.1 |
 |---|---|---|
-| Skills | [Agent Skills](https://agentskills.io/specification) (`SKILL.md`), sem mudanças | validado e instalado (Cursor, Claude Code, Codex, Gemini CLI, Antigravity; exportado para o Grok Bot) |
-| Rules | `AGENTS.md` e outros `.md` (fonte), em arquivos próprios por agente | validado e instalado (Claude Code, Cursor, Gemini CLI, Codex, OpenCode, Antigravity) |
-| MCP | `mcp.json` no formato de Agent Plugins (`mcpServers`) | validado (chaves e segredos) e instalado por merge (Claude Code, Cursor, Gemini CLI, Codex, OpenCode, Antigravity) |
-| Subagents | formato Atlana (`agents/<nome>.md`) | validado e instalado (Claude Code, Gemini CLI, OpenCode, Antigravity, Cursor, Codex) |
-| Hooks | formato Atlana (`hooks/<nome>/hook.yaml`) | validado e instalado (Claude Code, Gemini CLI, OpenCode, Antigravity); fallback nos outros |
-| Commands | formato Atlana (`commands/<nome>.md`) | validado e instalado (Claude Code, Gemini CLI, Cursor, OpenCode, Antigravity) |
+| Skills | [Agent Skills](https://agentskills.io/specification) (`SKILL.md`), sem mudanças | validado e instalado (Cursor, Claude Code, Codex, Antigravity, Crush, OpenCode; exportado para o Grok Bot) |
+| Rules | `AGENTS.md` e outros `.md` (fonte), em arquivos próprios por agente | validado e instalado (Claude Code, Cursor, Codex, OpenCode, Antigravity) |
+| MCP | `mcp.json` no formato de Agent Plugins (`mcpServers`) | validado (chaves e segredos) e instalado por merge (Claude Code, Cursor, Codex, OpenCode, Antigravity) |
+| Subagents | formato Atlana (`agents/<nome>.md`) | validado e instalado (Claude Code, OpenCode, Antigravity, Cursor, Codex) |
+| Hooks | formato Atlana (`hooks/<nome>/hook.yaml`) | validado e instalado (Claude Code, OpenCode, Antigravity); fallback nos outros |
+| Commands | formato Atlana (`commands/<nome>.md`) | validado e instalado (Claude Code, Cursor, OpenCode, Antigravity) |
 
 ## 1. Pack
 
@@ -57,7 +57,7 @@ requires:
 
 targets:
   include: []                  # vazio = todos os agentes
-  exclude: [gemini]
+  exclude: [grok]
   overrides: {}                # ajustes por agente (reservado)
 ```
 
@@ -127,7 +127,6 @@ Toda implementação da CLI precisa respeitar:
 | Cursor (`cursor`) | `~/.cursor/skills/<skill>/` | `.cursor/skills/<skill>/` |
 | Claude Code (`claude`) | `~/.claude/skills/<skill>/` | `.claude/skills/<skill>/` |
 | Codex CLI (`codex`) | `~/.agents/skills/<skill>/` | `.agents/skills/<skill>/` |
-| Gemini CLI (`gemini`) | `~/.gemini/skills/<skill>/` | `.gemini/skills/<skill>/` |
 | Antigravity (`antigravity`) | `~/.gemini/config/skills/<skill>/` | `.agents/skills/<skill>/` (a mesma pasta do Codex) |
 | Grok Bot (`grok`), só exporta | `$XDG_CONFIG_HOME/atlana/exports/grok/skills/<skill>/` (padrão `~/.config/...`) | `.atlana/exports/grok/skills/<skill>/` |
 | Crush (`crush`) | `$CRUSH_SKILLS_DIR` ou `$XDG_CONFIG_HOME/crush/skills/<skill>/` | `.crush/skills/<skill>/` |
@@ -139,13 +138,12 @@ O Grok Bot não tem pasta local de skills: o adaptador exporta as skills sem mud
 
 ## 8. Onde cada agente recebe rules (v0.1)
 
-Cada arquivo de `modules.rules` é instalado como arquivo próprio do Atlana. O `CLAUDE.md`, o `GEMINI.md` e o `AGENTS.md` da pessoa nunca são tocados (ADR 0003).
+Cada arquivo de `modules.rules` é instalado como arquivo próprio do Atlana. O `CLAUDE.md` e o `AGENTS.md` da pessoa nunca são tocados (ADR 0003).
 
 | Agente | `--scope user` | `--scope project` | Ativação |
 |---|---|---|---|
 | Claude Code (`claude`) | `~/.claude/rules/atlana-<pack>/<arquivo>` | `.claude/rules/atlana-<pack>/<arquivo>` | automática |
 | Cursor (`cursor`) | não suportado (rules de usuário ficam no app) | `.cursor/rules/atlana-<pack>-<slug>.mdc` | automática (`alwaysApply: true`) |
-| Gemini CLI (`gemini`) | `~/.gemini/atlana/atlana-<pack>/<arquivo>` | `.gemini/atlana/atlana-<pack>/<arquivo>` | a CLI mostra a linha `@...` para o `GEMINI.md` |
 | Antigravity (`antigravity`) | `~/.gemini/config/rules/atlana-<pack>-<arquivo>.md` | `.agents/rules/atlana-<pack>-<arquivo>.md` | arquivo plano com `trigger: always_on`; carregado sozinho |
 | OpenCode (`opencode`) | `$XDG_CONFIG_HOME/opencode/atlana/atlana-<pack>/<arquivo>.md` (plano: `docs/x.md` vira `docs-x.md`) | `.opencode/atlana/atlana-<pack>/<arquivo>.md` | um item por pack em `instructions` do `opencode.json(c)`: caminho absoluto `…/atlana-<pack>/*.md` (user) ou `.opencode/atlana/atlana-<pack>/*.md` (project) |
 | Codex CLI (`codex`) | `$CODEX_HOME/atlana/atlana-<pack>/<arquivo>` (padrão `~/.codex`) | `.codex/atlana/atlana-<pack>/<arquivo>` | manual, no `AGENTS.md` |
@@ -160,7 +158,6 @@ Cada servidor de `modules.mcp` entra por merge (ADR 0004). `${PLUGIN_ROOT}` vira
 |---|---|---|---|
 | Claude Code (`claude`) | `~/.claude.json` → `mcpServers` | `.mcp.json` → `mcpServers` | igual; `url` sem `type` ganha `type: http` |
 | Cursor (`cursor`) | `~/.cursor/mcp.json` → `mcpServers` | `.cursor/mcp.json` → `mcpServers` | `${VAR}` vira `${env:VAR}` |
-| Gemini CLI (`gemini`) | `~/.gemini/settings.json` → `mcpServers` | `.gemini/settings.json` → `mcpServers` | `url` vira `httpUrl` (exceto `type: sse`) |
 | Antigravity (`antigravity`) | `~/.gemini/config/mcp_config.json` → `mcpServers` | não suportado | não expande `${VAR}`: `"NOME": "${NOME}"` em `env` sai da entrada (o servidor herda a variável do `agy`); outro `${VAR}` (ex.: `Bearer ${TOKEN}` em `headers`) recusa o servidor; `sse` é recusado |
 | OpenCode (`opencode`) | `$XDG_CONFIG_HOME/opencode/opencode.json` (ou `.jsonc`, se existir) → `mcp` | `opencode.json` na raiz → `mcp` | stdio vira `type: local` com `command` em array e `environment`; HTTP/SSE vira `type: remote`; `${VAR}` vira `{env:VAR}`; `cwd` é recusado |
 | Codex CLI (`codex`) | `$CODEX_HOME/config.toml` (padrão `~/.codex`) → `[mcp_servers.<nome>]` | `.codex/config.toml` | `env` vira `env_vars` (a variável precisa ter o mesmo nome); `Authorization: Bearer ${X}` vira `bearer_token_env_var`; outros headers, `env_http_headers` |
@@ -172,7 +169,6 @@ No Codex, se o `config.toml` declara `mcp_servers` de outro jeito (tabela `[mcp_
 | Agente | Subagents | Hooks |
 |---|---|---|
 | Claude Code (`claude`) | `.claude/agents/<nome>.md` (tools `Read, Grep…`; model `inherit/haiku/opus`) | `.claude/settings.json` → `hooks` (`PreToolUse`, `PostToolUse`, `UserPromptSubmit`, `SessionStart`, `Stop`) |
-| Gemini CLI (`gemini`) | `.gemini/agents/<nome>.md` (`kind: local`; tools `read_file…`; `fast`/`smart` usam o modelo da sessão, com aviso) | `.gemini/settings.json` → `hooks` (`BeforeTool`, `AfterTool`, `BeforeAgent`, `SessionStart`, `AfterAgent`) |
 | Antigravity (`antigravity`) | `~/.gemini/config/agents/<nome>/agent.md` ou `.agents/agents/<nome>/agent.md` (`subagent: true`, `mainAgent: false`; tools `read_file`, `edit_file`, `write_file`, `run_command`, `search_web`; sem `tools` no pack = lista completa; `model` fica o da sessão, com aviso) | `hooks.json` da mesma raiz, hook nomeado `atlana` (`PreToolUse`, `PostToolUse`, `SessionStart`, `Stop`; sem `prompt_submit`). O `matcher` de `PreToolUse`/`PostToolUse` é a união das ferramentas que os hooks instalados filtram (ex.: `run_command` para `tool: [shell]`), ou `*` se algum hook não filtra; as outras ferramentas nem chamam o dispatcher. O dispatcher responde em JSON no stdout: `{"decision":"deny"}` quando um hook nega em `pre_tool`, `{"decision":"ask"}` quando nenhum nega (o Antigravity trata a falta de decisão como negação; `ask` devolve ao fluxo normal de permissões) e `{}` nos outros eventos; nunca `allow` |
 | OpenCode (`opencode`) | `$XDG_CONFIG_HOME/opencode/agents/<nome>.md` ou `.opencode/agents/<nome>.md` (`mode: subagent`; `permission` com `edit`, `bash`, `webfetch`; `shell:readonly` vira `bash: ask`; leitura e busca sempre liberadas; `fast`/`smart` usam o modelo da sessão) | plugin gerado por pack em `$XDG_CONFIG_HOME/opencode/plugins/atlana-<pack>.js` (ou `.opencode/plugins/`), que chama `atlana hook dispatch --pack <pack>`: `tool.execute.before` (nega com exit 2), `tool.execute.after`, `session.created`, `session.idle`; sem `prompt_submit` |
 | Cursor (`cursor`) | `.cursor/agents/<nome>.md` (`model: inherit`; sem lista de ferramentas: `readonly: true` quando o pack não pede `edit`, `write` nem `shell`, senão todas as da sessão, com aviso). O Cursor também lê `.claude/agents`: se o pack vai para o Claude Code no mesmo escopo, nada é gravado em `.cursor/agents` | sem hooks (`fallback`) |
@@ -182,7 +178,7 @@ No Codex, se o `config.toml` declara `mcp_servers` de outro jeito (tabela `[mcp_
 
 Os caminhos valem para `--scope user` (em `~`) e `--scope project` (no projeto). Os scripts são copiados para `$XDG_CONFIG_HOME/atlana/hooks/<agente>/<pack>/<hook>/` (user) ou `.atlana/hooks/<agente>/<pack>/<hook>/` (project). Na config do agente entra **um item por evento**, compartilhado entre packs, que chama `atlana hook dispatch`. O binário precisa continuar no caminho em que estava no `install` (use `go install`, não `go run`).
 
-Shell `shell:readonly` não tem equivalente nos dois agentes e fica de fora. No Claude Code, `mcp` também fica de fora (não há curinga portável); no Gemini vira `mcp_*`.
+No Claude Code e no Antigravity, `shell:readonly` e `mcp` não têm equivalente e ficam de fora (não há curinga portável).
 
 ## 11. Origens remotas e registry (v0.1)
 
@@ -214,7 +210,6 @@ projects:
 | Target | Manifesto | Skills | Rules | Subagents | Hooks | MCP |
 |---|---|---|---|---|---|---|
 | `claude-plugin` | `.claude-plugin/plugin.json` | `skills/` | não (plugins não carregam `CLAUDE.md`) | `agents/` | `hooks/hooks.json` | `.mcp.json` (`${CLAUDE_PLUGIN_ROOT}`) |
-| `gemini-extension` | `gemini-extension.json` | `skills/` | `GEMINI.md` (`contextFileName`) | `agents/` | `hooks/hooks.json` | no manifesto (`${extensionPath}`) |
 | `cursor-plugin` | `.cursor-plugin/plugin.json` | `skills/` | `rules/*.mdc` | não | `fallback` (`rule` vira `.mdc`) | `mcp.json` (sem servidores que usam `${PLUGIN_ROOT}`) |
 | `agent-plugin` | `plugin.json` (Agent Plugins 1.0.0) | `skills/` | não | não | não | `mcp.json` (só servidores sem `${VAR}`) |
 
@@ -230,10 +225,9 @@ projects:
 | Agente | Destino (user / project) | Tradução |
 |---|---|---|
 | Claude Code | `~/.claude/commands/` / `.claude/commands/` | igual |
-| Gemini CLI | `~/.gemini/commands/<nome>.toml` / `.gemini/commands/` | `description` + `prompt`; `$ARGUMENTS` vira `{{args}}` |
 | Antigravity | `~/.gemini/config/skills/<nome>/SKILL.md` / `.agents/skills/` | vira skill (no Antigravity a skill é o `/<nome>`; workflows estão descontinuados); `$ARGUMENTS` vira uma instrução |
 | Cursor | `~/.cursor/commands/` / `.cursor/commands/` | Markdown puro; o Cursor anexa o texto digitado (aviso se o corpo usa `$ARGUMENTS`) |
 | OpenCode | `$XDG_CONFIG_HOME/opencode/commands/` / `.opencode/commands/` | `description` + corpo; sem `argument-hint` |
 | Codex, Crush, Grok | não instalado | os custom prompts do Codex foram descontinuados: use uma skill |
 
-`$1`…`$9` só funcionam no Claude Code e no OpenCode; o `validate` avisa. No `atlana build`, commands entram no plugin do Claude e na extensão do Gemini.
+`$1`…`$9` só funcionam no Claude Code e no OpenCode; o `validate` avisa. No `atlana build`, commands entram no plugin do Claude.

@@ -64,20 +64,3 @@ func (codex) Supports(m manifest.Module) bool {
 func (codex) SkillsRoot(scope Scope, env Env) (string, error) {
 	return scopedDir(scope, env, ".agents", "skills")
 }
-
-// gemini: skills em ~/.gemini/skills ou <projeto>/.gemini/skills (Agent Skills nativo).
-type gemini struct{}
-
-func (gemini) ID() string   { return "gemini" }
-func (gemini) Name() string { return "Gemini CLI" }
-func (gemini) Detect(env Env) Detection {
-	// ~/.gemini também é do Antigravity; só settings.json é do Gemini CLI.
-	return detectBy(env, []string{"gemini"}, []string{filepath.Join(env.Home, ".gemini", "settings.json")})
-}
-func (gemini) Supports(m manifest.Module) bool {
-	return m == manifest.ModuleSkills || m == manifest.ModuleRules || m == manifest.ModuleMCP ||
-		m == manifest.ModuleAgents || m == manifest.ModuleHooks || m == manifest.ModuleCommands
-}
-func (gemini) SkillsRoot(scope Scope, env Env) (string, error) {
-	return scopedDir(scope, env, ".gemini", "skills")
-}

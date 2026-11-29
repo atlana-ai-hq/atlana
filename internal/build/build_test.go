@@ -114,27 +114,6 @@ func TestClaudePlugin(t *testing.T) {
 	}
 }
 
-func TestGeminiExtension(t *testing.T) {
-	r, err := Build(pack(t), GeminiExtension, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	fs := files(r)
-	m := jsonOf(t, fs["gemini-extension.json"])
-	if m["contextFileName"] != "GEMINI.md" || m["author"] != nil {
-		t.Errorf("manifest: %v", m)
-	}
-	if srv := m["mcpServers"].(map[string]any)["local"].(map[string]any); srv["command"] != "${extensionPath}/bin/srv" {
-		t.Errorf("extensionPath: %v", srv)
-	}
-	if !strings.Contains(string(fs["GEMINI.md"].Content), "# Regras") {
-		t.Error("GEMINI.md sem as rules")
-	}
-	if !strings.Contains(string(fs["agents/planner.md"].Content), "kind: local") {
-		t.Error("subagent do Gemini")
-	}
-}
-
 func TestCursorPlugin(t *testing.T) {
 	r, err := Build(pack(t), CursorPlugin, []manifest.Module{manifest.ModuleRules, manifest.ModuleHooks, manifest.ModuleMCP, manifest.ModuleAgents})
 	if err != nil {
@@ -263,10 +242,6 @@ func TestBuildCommands(t *testing.T) {
 	r, _ := Build(pack(t), ClaudePlugin, nil)
 	if c := string(files(r)["commands/oi.md"].Content); !strings.Contains(c, "description: Diz oi.") || !strings.Contains(c, "$ARGUMENTS") {
 		t.Fatalf("claude:\n%s", c)
-	}
-	r, _ = Build(pack(t), GeminiExtension, nil)
-	if c := string(files(r)["commands/oi.toml"].Content); !strings.Contains(c, "{{args}}") {
-		t.Fatalf("gemini:\n%s", c)
 	}
 	r, _ = Build(pack(t), AgentPlugin, nil)
 	if _, ok := files(r)["commands/oi.md"]; ok || !strings.Contains(notes(r), "commands: a spec Agent Plugins") {

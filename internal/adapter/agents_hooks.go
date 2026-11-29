@@ -110,32 +110,6 @@ func (claude) Subagent(s manifest.Subagent) (string, []byte, []string, error) {
 	return s.Name + ".md", b, notes, err
 }
 
-var geminiTools = map[string][]string{
-	"read":   {"read_file", "read_many_files", "list_directory"},
-	"search": {"glob", "search_file_content"},
-	"edit":   {"replace"}, "write": {"write_file"}, "shell": {"run_shell_command"},
-	"web": {"web_fetch", "google_web_search"}, "mcp": {"mcp_*"},
-	"shell:readonly": nil,
-}
-
-// gemini: subagents em .gemini/agents/<nome>.md (kind: local).
-func (gemini) AgentsRoot(scope Scope, env Env) (string, error) {
-	return scopedDir(scope, env, ".gemini", "agents")
-}
-func (gemini) Subagent(s manifest.Subagent) (string, []byte, []string, error) {
-	front, notes, err := subagentWithTools("gemini", s, geminiTools)
-	if err != nil {
-		return "", nil, notes, err
-	}
-	front["kind"] = "local"
-	if s.Model != "inherit" {
-		// O Gemini pede nome de modelo; sem um alias estável, fica o da sessão.
-		notes = append(notes, fmt.Sprintf("gemini: model %q não tem alias estável; o subagent %s usa o modelo da sessão", s.Model, s.Name))
-	}
-	b, err := renderAgent(front, []string{"name", "description", "kind", "tools"}, s.Body)
-	return s.Name + ".md", b, notes, err
-}
-
 // toolEntry monta o item que chama o dispatcher; eventos de ferramenta casam com tudo ("*").
 func toolEntry(nativeEvent, command string, toolEvents ...string) map[string]any {
 	item := map[string]any{"hooks": []any{map[string]any{"type": "command", "command": command}}}
@@ -175,34 +149,6 @@ func (claude) ToolCategory(native string) string {
 }
 func (claude) HookEntry(nativeEvent, command string) map[string]any {
 	return toolEntry(nativeEvent, command, "PreToolUse", "PostToolUse")
-}
-
-var geminiEvents = map[string]string{
-	"pre_tool": "BeforeTool", "post_tool": "AfterTool", "prompt_submit": "BeforeAgent",
-	"session_start": "SessionStart", "stop": "AfterAgent",
-}
-
-// gemini: hooks no mesmo settings.json do MCP.
-func (gemini) HooksConfig(scope Scope, env Env) (ConfigFile, error) {
-	path, err := scopedDir(scope, env, ".gemini", "settings.json")
-	return ConfigFile{Path: path, Format: FormatJSON, Section: "hooks"}, err
-}
-func (gemini) HookEvent(e string) (string, bool) { n, ok := geminiEvents[e]; return n, ok }
-func (gemini) ToolCategory(native string) string {
-	switch native {
-	case "run_shell_command":
-		return "shell"
-	case "replace":
-		return "edit"
-	case "write_file":
-		return "write"
-	case "read_file", "read_many_files", "glob", "search_file_content", "list_directory":
-		return "read"
-	}
-	return ""
-}
-func (gemini) HookEntry(nativeEvent, command string) map[string]any {
-	return toolEntry(nativeEvent, command, "BeforeTool", "AfterTool")
 }
 
 // ShellQuote protege um argumento para o shell que os agentes usam nos hooks.

@@ -33,35 +33,18 @@ func TestClaudeSubagent(t *testing.T) {
 	}
 }
 
-func TestGeminiSubagent(t *testing.T) {
-	_, b, notes, err := gemini{}.Subagent(sub([]string{"read", "mcp"}, "smart"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	got := string(b)
-	for _, want := range []string{"kind: local\n", "- read_file\n", "- mcp_*\n"} {
-		if !strings.Contains(got, want) {
-			t.Errorf("faltou %q:\n%s", want, got)
-		}
-	}
-	if strings.Contains(got, "model:") || len(notes) != 1 {
-		t.Errorf("model smart vira aviso, não um nome inventado: %v\n%s", notes, got)
-	}
-}
-
 func TestHookEventsAndTools(t *testing.T) {
 	for _, c := range []struct {
 		ad          HooksAdapter
 		event, want string
 	}{
 		{claude{}, "pre_tool", "PreToolUse"}, {claude{}, "prompt_submit", "UserPromptSubmit"},
-		{gemini{}, "pre_tool", "BeforeTool"}, {gemini{}, "stop", "AfterAgent"},
 	} {
 		if got, ok := c.ad.HookEvent(c.event); !ok || got != c.want {
 			t.Errorf("%T %s = %s", c.ad, c.event, got)
 		}
 	}
-	if (claude{}).ToolCategory("MultiEdit") != "edit" || (claude{}).ToolCategory("mcp__x__y") != "mcp" || (gemini{}).ToolCategory("run_shell_command") != "shell" {
+	if (claude{}).ToolCategory("MultiEdit") != "edit" || (claude{}).ToolCategory("mcp__x__y") != "mcp" || (antigravity{}).ToolCategory("run_command") != "shell" {
 		t.Error("categorias")
 	}
 	if _, ok := Adapter(cursor{}).(HooksAdapter); ok {

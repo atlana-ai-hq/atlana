@@ -56,7 +56,7 @@ func TestDoctor(t *testing.T) {
 	if code := app.Run([]string{"doctor"}); code != 0 {
 		t.Fatal(code)
 	}
-	for _, want := range []string{"Cursor", "Claude Code", "Codex CLI", "Gemini CLI", "Grok Bot", "não (só exporta)", "/usr/bin/cursor-agent"} {
+	for _, want := range []string{"Cursor", "Claude Code", "Codex CLI", "Antigravity", "Grok Bot", "não (só exporta)", "/usr/bin/cursor-agent"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("doctor sem %q:\n%s", want, out)
 		}

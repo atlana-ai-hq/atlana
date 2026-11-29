@@ -41,8 +41,6 @@ func TestMCPConfigPaths(t *testing.T) {
 		{"claude", ScopeProject, filepath.Join(env.WorkDir, ".mcp.json"), FormatJSON},
 		{"cursor", ScopeUser, filepath.Join(env.Home, ".cursor", "mcp.json"), FormatJSON},
 		{"cursor", ScopeProject, filepath.Join(env.WorkDir, ".cursor", "mcp.json"), FormatJSON},
-		{"gemini", ScopeUser, filepath.Join(env.Home, ".gemini", "settings.json"), FormatJSON},
-		{"gemini", ScopeProject, filepath.Join(env.WorkDir, ".gemini", "settings.json"), FormatJSON},
 		{"codex", ScopeUser, filepath.Join(env.Home, ".codex", "config.toml"), FormatTOML},
 		{"codex", ScopeProject, filepath.Join(env.WorkDir, ".codex", "config.toml"), FormatTOML},
 	}
@@ -68,15 +66,6 @@ func TestMCPTranslations(t *testing.T) {
 	}
 	if cu := server(t, "cursor", local()); cu["env"].(map[string]any)["TOKEN"] != "${env:TOKEN}" {
 		t.Errorf("cursor env: %v", cu)
-	}
-	g := server(t, "gemini", remote())
-	if g["httpUrl"] != "https://mcp.example" || g["url"] != nil {
-		t.Errorf("gemini remoto: %v", g)
-	}
-	sse := remote()
-	sse["type"] = "sse"
-	if g := server(t, "gemini", sse); g["url"] == nil || g["type"] != nil {
-		t.Errorf("gemini sse: %v", g)
 	}
 	x := server(t, "codex", local())
 	if !reflect.DeepEqual(x["env_vars"], []any{"TOKEN"}) || x["env"] != nil {

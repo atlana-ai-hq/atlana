@@ -100,21 +100,6 @@ func (cursor) MCPServer(def map[string]any, packDir string) (map[string]any, err
 	return prepare(def, packDir, func(n string) string { return "${env:" + n + "}" }), nil
 }
 
-// gemini: settings.json do usuário ou do projeto. HTTP remoto usa httpUrl; SSE, url.
-func (gemini) MCPConfig(scope Scope, env Env) (ConfigFile, error) {
-	path, err := scopedDir(scope, env, ".gemini", "settings.json")
-	return ConfigFile{Path: path, Format: FormatJSON, Section: "mcpServers"}, err
-}
-func (gemini) MCPServer(def map[string]any, packDir string) (map[string]any, error) {
-	s := prepare(def, packDir, nil)
-	if u, ok := s["url"]; ok && s["type"] != "sse" {
-		delete(s, "url")
-		s["httpUrl"] = u
-	}
-	delete(s, "type")
-	return s, nil
-}
-
 // codex: config.toml em $CODEX_HOME (ou ~/.codex) ou em <projeto>/.codex. O Codex
 // não expande ${VAR}: env vira env_vars (repassa a variável do ambiente) e
 // headers viram bearer_token_env_var / env_http_headers.
