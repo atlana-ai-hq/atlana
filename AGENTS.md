@@ -16,6 +16,7 @@ A Go CLI (`cmd/atlana`) that validates packs in the Atlana format and installs t
 - `internal/installer/`: the planner (`PlanInstall`, `PlanUninstall`), `Apply` and `Status`.
 - `internal/lockfile/`: the `atlana.lock` format, reading and writing.
 - `internal/configmerge/`: non-destructive merge of agent configs (JSON, TOML and array items).
+- `internal/mcpserver/`: `atlana mcp`, a read-only MCP server over stdio that runs CLI commands (plans only, never applies).
 - `internal/hookrun/`: the dispatcher agents call from hooks (`atlana hook dispatch`).
 - `internal/source/`: `github:owner/repo//path@ref` sources, fetched into a cache with the user's own git.
 - `internal/registry/`: the Hub's local registry (`hub.yaml`).

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "atlana": {
+      "command": "atlana",
+      "args": ["mcp"]
+    }
+  }
+}

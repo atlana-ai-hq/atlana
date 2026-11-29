@@ -68,6 +68,16 @@ Plan: install hello@0.1.0 (scope user)
 Summary: 2 create · lock: ~/.config/atlana/atlana.lock
 ```
 
+### As an MCP server
+
+`atlana mcp` is an MCP server over stdio, so an agent can call atlana itself. Its tools are read-only: `doctor`, `validate`, `status`, `plan_install`, `plan_uninstall`, `registry_list` and `scan`. The two `plan_*` tools only run with `--dry-run`; applying a plan is always the user's step in the terminal.
+
+To register it in every detected agent that takes MCP, install the `atlana-mcp` pack (`atlana` must be on the PATH the agent sees):
+
+```bash
+atlana install packs/atlana-mcp --only mcp
+```
+
 ## Writing a pack
 
 ```
