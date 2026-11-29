@@ -88,6 +88,7 @@ Commands:
                                 agent-plugin (--out, --only)
   scan [path] [--show]          look for private names (local list) and private packs before publishing
   hook dispatch [flags]         internal: called by agents when a hook fires
+  mcp                           MCP server over stdio for agents (read-only: plans, never applies)
 
 install/uninstall flags:
   --agent cursor,claude         target agents (default: the detected ones)
@@ -128,6 +129,8 @@ func (a *App) Run(args []string) int {
 		err = a.build(args[1:])
 	case "status":
 		err = a.status()
+	case "mcp":
+		err = a.mcp(args[1:])
 	case "help", "--help", "-h":
 		fmt.Fprint(a.Stdout, i18n.T(usage))
 		return 0
