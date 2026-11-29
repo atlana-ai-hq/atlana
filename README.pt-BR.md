@@ -1,10 +1,12 @@
-# Atlana
+<p align="center"><img src="docs/assets/logo.png" alt="Logo do Atlana" width="128" height="128"></p>
+
+<h1 align="center">Atlana</h1>
 
 **Um formato, todos os agentes.** Escreva skills, subagents, hooks e servidores MCP uma vez, no formato Atlana, e instale só o que quiser no Cursor, no Claude Code, no Codex, no Antigravity, no OpenCode e em outros agentes.
 
 > Status: **v0.1**, formato `atlana/v1`. Veja o que cada agente recebe em [Suporte atual](#suporte-atual).
 
-[English](README.md)
+[Site](https://atlana-ai-hq.github.io/) · [English](README.md)
 
 ## Por que
 
