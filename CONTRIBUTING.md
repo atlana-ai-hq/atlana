@@ -27,6 +27,7 @@ go run ./cmd/atlana validate templates
 - Tests never touch the real `HOME`: use `adapter.Env` with `t.TempDir()` and a fake `LookPath`.
 - Changing the format means updating `spec/README.md`, the schema and the tests together, plus a new ADR in `docs/adr/` for relevant decisions.
 - A new agent needs an adapter in `internal/adapter/`, registered in `All()`, tests for `Detect` and paths, and a row in the README's support table.
+- CLI messages are written in English. Wrap a new one in `i18n.T`, `i18n.Sprintf`, `i18n.Errorf` or `i18n.New` and add its Brazilian Portuguese translation to `internal/i18n/pt_br_<package>.go`; a test fails if you forget.
 - New dependencies need a reason in the PR. Today there are three: `yaml.v3`, `jsonschema/v6` and `x/text`.
 
 ## Packs

@@ -21,7 +21,7 @@ func TestParse(t *testing.T) {
 	}
 	for _, bad := range []string{"github:a", "gitlab:a/b", "github:a/b//../x", "github:a/b@-x", "github:a/b@a..b", "github:a/b c"} {
 		if _, err := Parse(bad); err == nil {
-			t.Errorf("%q deveria ser inválido", bad)
+			t.Errorf("%q should be invalid", bad)
 		}
 	}
 }
@@ -37,11 +37,11 @@ func git(t *testing.T, dir string, args ...string) string {
 	return strings.TrimSpace(string(out))
 }
 
-// remote cria um repo com packs/demo e devolve a URL file:// e o primeiro commit.
+// remote creates a repo with packs/demo and returns the file:// URL and the first commit.
 func remote(t *testing.T) (string, string, string) {
 	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {
-		t.Skip("git não está instalado")
+		t.Skip("git isn't installed")
 	}
 	work := t.TempDir()
 	git(t, work, "init", "--quiet", "--initial-branch=main")
@@ -64,7 +64,7 @@ func remote(t *testing.T) (string, string, string) {
 func TestFetchRefsAndCache(t *testing.T) {
 	url, first, work := remote(t)
 	f := Fetcher{CacheDir: t.TempDir(), URLs: func(string, string) []string {
-		return []string{"file:///nao/existe.git", url} // a primeira falha, a segunda serve
+		return []string{"file:///does/not/exist.git", url} // the first fails, the second works
 	}}
 	read := func(o Origin) (string, Result) {
 		t.Helper()
@@ -77,7 +77,7 @@ func TestFetchRefsAndCache(t *testing.T) {
 	}
 	o, _ := Parse("github:me/repo//packs/demo")
 	if v, r := read(o); v != "2" || len(r.Commit) != 40 {
-		t.Fatalf("branch padrão: %s %+v", v, r)
+		t.Fatalf("default branch: %s %+v", v, r)
 	}
 	o.Ref = "v1"
 	if v, r := read(o); v != "1" || r.Commit != first || r.Pinned(o) != "github:me/repo//packs/demo@"+first {
@@ -88,22 +88,22 @@ func TestFetchRefsAndCache(t *testing.T) {
 		t.Fatal("commit curto")
 	}
 
-	// Novo commit no remoto: o próximo fetch pega.
+	// New commit on the remote: the next fetch picks it up.
 	os.WriteFile(filepath.Join(work, "packs", "demo", "v.txt"), []byte("3"), 0o644)
 	git(t, work, "commit", "--quiet", "-am", "v3")
 	git(t, work, "push", "--quiet", strings.TrimPrefix(url, "file://"), "main")
 	o.Ref = "main"
 	if v, _ := read(o); v != "3" {
-		t.Fatalf("fetch não atualizou: %s", v)
+		t.Fatalf("fetch didn't update: %s", v)
 	}
 
 	o.Ref = "nope"
-	if _, err := f.Fetch(o); err == nil || !strings.Contains(err.Error(), `ref "nope" não existe`) {
+	if _, err := f.Fetch(o); err == nil || !strings.Contains(err.Error(), `ref "nope" doesn't exist`) {
 		t.Fatalf("ref inexistente: %v", err)
 	}
-	o.Ref, o.Path = "", "packs/outro"
-	if _, err := f.Fetch(o); err == nil || !strings.Contains(err.Error(), "não existe no commit") {
-		t.Fatalf("caminho inexistente: %v", err)
+	o.Ref, o.Path = "", "packs/other"
+	if _, err := f.Fetch(o); err == nil || !strings.Contains(err.Error(), "doesn't exist in commit") {
+		t.Fatalf("missing path: %v", err)
 	}
 }
 
@@ -114,14 +114,14 @@ func TestFetchAndAccessFailures(t *testing.T) {
 	if err := ok.Access(o); err != nil {
 		t.Fatal(err)
 	}
-	bad := Fetcher{CacheDir: t.TempDir(), URLs: func(string, string) []string { return []string{"file:///nao/existe.git"} }}
-	if err := bad.Access(o); err == nil || !strings.Contains(err.Error(), "sem acesso") {
+	bad := Fetcher{CacheDir: t.TempDir(), URLs: func(string, string) []string { return []string{"file:///does/not/exist.git"} }}
+	if err := bad.Access(o); err == nil || !strings.Contains(err.Error(), "no access") {
 		t.Fatalf("Access: %v", err)
 	}
 	if _, err := bad.Fetch(o); err == nil || !strings.Contains(err.Error(), "gh auth login") {
 		t.Fatalf("Fetch: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(bad.CacheDir, "github", "me", "repo")); !os.IsNotExist(err) {
-		t.Fatal("clone que falhou não pode deixar lixo no cache")
+		t.Fatal("a failed clone must not leave junk in the cache")
 	}
 }

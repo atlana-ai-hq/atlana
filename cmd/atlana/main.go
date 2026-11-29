@@ -1,4 +1,4 @@
-// Comando atlana: instala packs Atlana (skills, subagents, hooks, MCP) em qualquer agente.
+// Command atlana installs Atlana packs (skills, subagents, hooks, MCP) into any agent.
 package main
 
 import (
@@ -8,9 +8,11 @@ import (
 
 	"github.com/atlana-ai-hq/atlana/internal/adapter"
 	"github.com/atlana-ai-hq/atlana/internal/cli"
+	"github.com/atlana-ai-hq/atlana/internal/i18n"
 )
 
 func main() {
+	i18n.Set(i18n.Detect(os.Getenv))
 	env, err := adapter.SystemEnv()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "atlana:", err)

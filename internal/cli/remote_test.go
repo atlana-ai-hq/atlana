@@ -11,12 +11,12 @@ import (
 	"github.com/atlana-ai-hq/atlana/internal/source"
 )
 
-// fakeGitHub cria um repo bare com packs/hello e faz github:<owner>/<repo>
-// apontar para ele; o repo "private" não existe (simula falta de acesso).
+// fakeGitHub creates a bare repo with packs/hello and points github:<owner>/<repo>
+// at it; the "private" repo doesn't exist (simulates no access).
 func fakeGitHub(t *testing.T, app *App) {
 	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {
-		t.Skip("git não está instalado")
+		t.Skip("git isn't installed")
 	}
 	work := t.TempDir()
 	run := func(dir string, args ...string) {
@@ -39,7 +39,7 @@ func fakeGitHub(t *testing.T, app *App) {
 		if repo == "packs" {
 			return []string{"file://" + bare}
 		}
-		return []string{"file:///nao/existe/" + repo + ".git"}
+		return []string{"file:///does/not/exist/" + repo + ".git"}
 	}}
 }
 
@@ -49,19 +49,19 @@ func TestInstallFromGitHubOrigin(t *testing.T) {
 	if code := app.Run([]string{"install", "github:me/packs//hello", "--agent", "claude", "--yes"}); code != 0 {
 		t.Fatalf("code=%d\n%s%s", code, out, errb)
 	}
-	if !strings.Contains(out.String(), "Origem: github:me/packs//hello @ ") {
-		t.Fatalf("faltou a origem:\n%s", out)
+	if !strings.Contains(out.String(), "Source: github:me/packs//hello @ ") {
+		t.Fatalf("missing the source:\n%s", out)
 	}
 	if _, err := os.Stat(filepath.Join(app.Env.Home, ".claude", "skills", "conventional-commit-message", "SKILL.md")); err != nil {
-		t.Fatal("skill não instalada")
+		t.Fatal("skill not installed")
 	}
 	lock, _ := lockfile.Load(filepath.Join(app.Env.Home, ".config", "atlana", "atlana.lock"))
 	e, _ := lock.Find("hello", "claude", "skills")
 	if !strings.HasPrefix(e.Source, "github:me/packs//hello@") || len(strings.TrimPrefix(e.Source, "github:me/packs//hello@")) != 40 {
-		t.Fatalf("o lock precisa da origem com o commit exato: %q", e.Source)
+		t.Fatalf("the lock needs the source with the exact commit: %q", e.Source)
 	}
 
-	if code := app.Run([]string{"install", "github:me/packs//hello@nope", "--agent", "claude", "--yes"}); code != 1 || !strings.Contains(errb.String(), `ref "nope" não existe`) {
+	if code := app.Run([]string{"install", "github:me/packs//hello@nope", "--agent", "claude", "--yes"}); code != 1 || !strings.Contains(errb.String(), `ref "nope" doesn't exist`) {
 		t.Fatalf("ref inexistente: code=%d %s", code, errb)
 	}
 }
@@ -75,8 +75,8 @@ func TestRegistryCommands(t *testing.T) {
 		errb.Reset()
 		return app.Run(args)
 	}
-	if run("registry", "list") != 0 || !strings.Contains(out.String(), "Registry vazio") {
-		t.Fatalf("vazio: %s", out)
+	if run("registry", "list") != 0 || !strings.Contains(out.String(), "Empty registry") {
+		t.Fatalf("empty: %s", out)
 	}
 	if run("registry", "add", "mine", "github:me/packs", "--private") != 0 {
 		t.Fatal(errb.String())
@@ -85,24 +85,24 @@ func TestRegistryCommands(t *testing.T) {
 		t.Fatal(errb.String())
 	}
 	if run("registry", "add", "bad", "github:me/x//path") != 2 {
-		t.Fatal("origem com caminho deveria ser recusada")
+		t.Fatal("a source with a path should be refused")
 	}
 
 	run("registry", "list")
 	got := out.String()
-	if !strings.Contains(got, "mine") || !strings.Contains(got, "atlana") || strings.Contains(got, "work") || !strings.Contains(got, "1 projeto(s) privado(s) escondido(s)") {
-		t.Fatalf("list deveria esconder o privado sem acesso:\n%s", got)
+	if !strings.Contains(got, "mine") || !strings.Contains(got, "atlana") || strings.Contains(got, "work") || !strings.Contains(got, "1 private project(s) hidden") {
+		t.Fatalf("list should hide the private project without access:\n%s", got)
 	}
 	run("registry", "list", "--all")
-	if !strings.Contains(out.String(), "sem acesso") || !strings.Contains(out.String(), "work") {
+	if !strings.Contains(out.String(), "no access") || !strings.Contains(out.String(), "work") {
 		t.Fatalf("--all:\n%s", out)
 	}
 
 	if code := run("install", "mine//hello", "--agent", "cursor", "--yes"); code != 0 {
-		t.Fatalf("install pelo nome: %d %s %s", code, out, errb)
+		t.Fatalf("install by name: %d %s %s", code, out, errb)
 	}
 	if code := run("install", "naoexiste//x", "--agent", "cursor", "--yes"); code != 1 || !strings.Contains(errb.String(), "registry list") {
-		t.Fatalf("nome desconhecido: %d %s", code, errb)
+		t.Fatalf("unknown name: %d %s", code, errb)
 	}
 	if run("registry", "remove", "mine") != 0 || run("registry", "remove", "mine") != 1 {
 		t.Fatal("remove")

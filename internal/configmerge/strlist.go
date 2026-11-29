@@ -3,28 +3,29 @@ package configmerge
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
+
+	"github.com/atlana-ai-hq/atlana/internal/i18n"
 )
 
-// stringListDoc edita a presença de strings numa lista do topo de um JSON, como
-// "instructions": [...] do OpenCode. O nome de cada item é a própria string;
-// os outros itens (strings ou não) e as outras chaves ficam como estavam.
+// stringListDoc edits whether strings are present in a top-level JSON list, like
+// OpenCode's "instructions": [...]. Each item's name is the string itself; the
+// other items (strings or not) and the other keys stay as they were.
 type stringListDoc struct {
 	top   *object
 	key   string
 	items []json.RawMessage
 }
 
-// ParseStringList abre raw (nil ou vazio = arquivo novo) para editar a lista key.
+// ParseStringList opens raw (nil or empty = a new file) to edit the list key.
 func ParseStringList(raw []byte, key string) (Doc, error) {
 	top, err := parseObject(raw)
 	if err != nil {
-		return nil, fmt.Errorf("JSON inválido: %w", err)
+		return nil, i18n.Errorf("invalid JSON: %w", err)
 	}
 	d := &stringListDoc{top: top, key: key}
 	if v, ok := top.vals[key]; ok && string(bytes.TrimSpace(v)) != "null" {
 		if err := json.Unmarshal(v, &d.items); err != nil {
-			return nil, fmt.Errorf("%s precisa ser uma lista: %w", key, err)
+			return nil, i18n.Errorf("%s must be a list: %w", key, err)
 		}
 	}
 	return d, nil
@@ -86,7 +87,7 @@ func (d *stringListDoc) Bytes() []byte {
 	}
 	var out bytes.Buffer
 	if err := json.Indent(&out, d.top.marshal(), "", "  "); err != nil {
-		panic(err) // só juntamos JSON já validado
+		panic(err) // we only join JSON that was already validated
 	}
 	out.WriteByte('\n')
 	return out.Bytes()

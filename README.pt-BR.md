@@ -14,7 +14,7 @@ Cada agente de IA guarda as mesmas coisas em lugares e formatos diferentes (`.cu
 
 O Atlana resolve isso com três peças:
 
-1. **Formato aberto.** Usa os padrões que já existem ([Agent Skills](https://agentskills.io), `AGENTS.md`, `mcp.json` de Agent Plugins) e só define o que falta (hooks e subagents genéricos) num `atlana.yaml` pequeno por pack. Veja a [spec v0.1](spec/README.md).
+1. **Formato aberto.** Usa os padrões que já existem ([Agent Skills](https://agentskills.io), `AGENTS.md`, `mcp.json` de Agent Plugins) e só define o que falta (hooks e subagents genéricos) num `atlana.yaml` pequeno por pack. Veja a [spec](spec/README.pt-BR.md).
 2. **Adaptadores por agente.** Cada agente é um arquivo em Go que sabe detectar o agente e traduzir o pack para os caminhos dele. Suportar um agente novo é escrever um adaptador.
 3. **Instalação segura.** Mostra o plano antes de aplicar, nunca sobrescreve arquivo que não é dele e registra tudo num `atlana.lock`, então `status` e `uninstall` são exatos.
 
@@ -59,10 +59,10 @@ Flags de `install` e `uninstall`:
 | `--dry-run` | só mostra o plano |
 | `--yes` | aplica sem perguntar |
 
-Exemplo de plano:
+Exemplo de plano, com `ATLANA_LANG=pt-BR` (ou um locale `pt_*`); sem isso, as mensagens saem em inglês:
 
 ```text
-Plano: Instalar hello@0.1.0 (escopo user)
+Plano: instalar hello@0.1.0 (escopo user)
   criar     [cursor/skills] ~/.cursor/skills/conventional-commit-message/SKILL.md
   criar     [claude/skills] ~/.claude/skills/conventional-commit-message/SKILL.md
 Resumo: 2 criar · lock: ~/.config/atlana/atlana.lock
@@ -87,7 +87,7 @@ modules:
   skills: [conventional-commit-message]
 ```
 
-Para criar o seu, parta de [`templates/pack`](templates/pack) e siga o [guia de autoria](docs/autoria.md). Já tem skills e regras soltas nos agentes? Veja o [guia de migração](docs/migracao.md).
+Para criar o seu, parta de [`templates/pack`](templates/pack) e siga o [guia de autoria](docs/authoring.pt-BR.md). Já tem skills e regras soltas nos agentes? Veja o [guia de migração](docs/migration.pt-BR.md).
 
 Rode `atlana validate packs/hello` antes de abrir um PR. O schema completo está em [`spec/schemas/atlana.schema.json`](spec/schemas/atlana.schema.json).
 
@@ -105,17 +105,17 @@ Rode `atlana validate packs/hello` antes de abrir um PR. O schema completo está
 
 ➖ quer dizer que o Atlana não instala esse módulo nesse agente; o plano avisa quando pula.
 
-No Grok Bot, `install --agent grok` exporta as pastas `SKILL.md` (formato Agent Skills) para `~/.config/atlana/exports/grok/skills/` (ou `.atlana/exports/grok/skills/` com `--scope project`), e você envia cada pasta pelo Grok. Lock, `status` e `uninstall` funcionam igual. Sem MCP remoto nem sync automático no v1 ([ADR 0002](docs/adr/0002-grok-exporta-skills.md)).
+No Grok Bot, `install --agent grok` exporta as pastas `SKILL.md` (formato Agent Skills) para `~/.config/atlana/exports/grok/skills/` (ou `.atlana/exports/grok/skills/` com `--scope project`), e você envia cada pasta pelo Grok. Lock, `status` e `uninstall` funcionam igual. Sem MCP remoto nem sync automático no v1 ([ADR 0002](docs/adr/0002-grok-exports-skills.md)).
 
-Rules nunca mexem no seu `CLAUDE.md` ou `AGENTS.md`: o Atlana grava só arquivos próprios. No Claude Code, no Cursor, no Antigravity e no OpenCode eles são carregados sozinhos; no Codex você referencia o arquivo no seu `AGENTS.md` ([ADR 0003](docs/adr/0003-rules-em-arquivos-proprios.md)).
+Rules nunca mexem no seu `CLAUDE.md` ou `AGENTS.md`: o Atlana grava só arquivos próprios. No Claude Code, no Cursor, no Antigravity e no OpenCode eles são carregados sozinhos; no Codex você referencia o arquivo no seu `AGENTS.md` ([ADR 0003](docs/adr/0003-rules-in-own-files.md)).
 
-Servidores MCP entram por merge na config do agente (`~/.claude.json`/`.mcp.json`, `.cursor/mcp.json`, `.codex/config.toml`, `opencode.json`, `~/.gemini/config/mcp_config.json`): o resto do arquivo fica como estava, e o lock guarda o hash de cada servidor, não do arquivo. Em `env` e `headers` o pack só pode usar `${VAR}` (ou `Bearer ${VAR}`); valores literais são erro no `validate` ([ADR 0004](docs/adr/0004-mcp-merge-com-posse-no-lock.md)).
+Servidores MCP entram por merge na config do agente (`~/.claude.json`/`.mcp.json`, `.cursor/mcp.json`, `.codex/config.toml`, `opencode.json`, `~/.gemini/config/mcp_config.json`): o resto do arquivo fica como estava, e o lock guarda o hash de cada servidor, não do arquivo. Em `env` e `headers` o pack só pode usar `${VAR}` (ou `Bearer ${VAR}`); valores literais são erro no `validate` ([ADR 0004](docs/adr/0004-mcp-merge-with-ownership-in-lock.md)).
 
-Packs remotos: `atlana install github:owner/repo//caminho@ref` busca com o seu `git` (repos privados funcionam com `gh auth login` ou SSH), guarda em cache e grava no lock o commit exato. O registry local (`atlana registry add|list|remove`, em `~/.config/atlana/hub.yaml`) dá nomes curtos às origens (`atlana install meus-packs//packs/work`) e esconde os privados que você não acessa ([ADR 0006](docs/adr/0006-origens-remotas-e-registry.md)).
+Packs remotos: `atlana install github:owner/repo//caminho@ref` busca com o seu `git` (repos privados funcionam com `gh auth login` ou SSH), guarda em cache e grava no lock o commit exato. O registry local (`atlana registry add|list|remove`, em `~/.config/atlana/hub.yaml`) dá nomes curtos às origens (`atlana install meus-packs//packs/work`) e esconde os privados que você não acessa ([ADR 0006](docs/adr/0006-remote-sources-and-registry.md)).
 
-Quem não quer a CLI pode receber plugins nativos: `atlana build meu-pack --target claude-plugin,cursor-plugin,agent-plugin` gera cada um em `dist/` ([ADR 0007](docs/adr/0007-build-de-plugins-nativos.md)).
+Quem não quer a CLI pode receber plugins nativos: `atlana build my-pack --target claude-plugin,cursor-plugin,agent-plugin` gera cada um em `dist/` ([ADR 0007](docs/adr/0007-native-plugin-build.md)).
 
-Hooks só entram com `--only hooks`. Os scripts vão para uma pasta do Atlana, e a config do agente ganha um item por evento que chama `atlana hook dispatch`. O dispatcher normaliza o payload, aplica `match` e repassa `exit 2` (negar). Instale a CLI com `go install`, porque o caminho do binário fica gravado na config. Agentes sem hooks seguem o `fallback` do hook (`rule`, `skip` ou `fail`) ([ADR 0005](docs/adr/0005-subagents-e-hooks-com-dispatcher.md)).
+Hooks só entram com `--only hooks`. Os scripts vão para uma pasta do Atlana, e a config do agente ganha um item por evento que chama `atlana hook dispatch`. O dispatcher normaliza o payload, aplica `match` e repassa `exit 2` (negar). Instale a CLI com `go install`, porque o caminho do binário fica gravado na config. Agentes sem hooks seguem o `fallback` do hook (`rule`, `skip` ou `fail`) ([ADR 0005](docs/adr/0005-subagents-and-hooks-with-dispatcher.md)).
 
 ## Desenvolvimento
 

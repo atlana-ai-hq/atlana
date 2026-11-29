@@ -24,7 +24,7 @@ func TestAddSaveLoadResolve(t *testing.T) {
 	}
 	raw, _ := os.ReadFile(path)
 	if strings.Index(string(raw), "name: atlana\n") > strings.Index(string(raw), "name: packs-private") || !strings.Contains(string(raw), "visibility: public") {
-		t.Fatalf("ordem ou padrão:\n%s", raw)
+		t.Fatalf("order or default:\n%s", raw)
 	}
 	r2, err := Load(path)
 	if err != nil || len(r2.Projects) != 2 {
@@ -34,8 +34,8 @@ func TestAddSaveLoadResolve(t *testing.T) {
 	if !ok || err != nil || o.String() != "github:me/atlana-packs-private//packs/work@main" {
 		t.Fatalf("%v %v %v", o, ok, err)
 	}
-	if _, ok, _ := r2.Resolve("outro//x"); ok {
-		t.Fatal("nome fora do registry")
+	if _, ok, _ := r2.Resolve("other//x"); ok {
+		t.Fatal("name not in the registry")
 	}
 	if !r2.Remove("atlana") || r2.Remove("atlana") || len(r2.Projects) != 1 {
 		t.Fatal("remove")
@@ -51,15 +51,15 @@ func TestValidation(t *testing.T) {
 		{Name: "x", Origin: "github:a/b", Visibility: "secret"},
 	} {
 		if err := r.Add(p); err == nil {
-			t.Errorf("%+v deveria ser inválido", p)
+			t.Errorf("%+v should be invalid", p)
 		}
 	}
 	if len(r.Projects) != 0 {
-		t.Fatal("Add inválido não pode mudar o registry")
+		t.Fatal("an invalid Add must not change the registry")
 	}
 	path := filepath.Join(t.TempDir(), FileName)
 	os.WriteFile(path, []byte("apiVersion: atlana/v1\nkind: HubRegistry\nprojects:\n  - name: a\n    origin: github:a/b\n    visibility: public\n    token: abc\n"), 0o644)
 	if _, err := Load(path); err == nil || !strings.Contains(err.Error(), "token") {
-		t.Fatalf("campo desconhecido (ex.: token) deveria falhar: %v", err)
+		t.Fatalf("an unknown field (e.g. token) should fail: %v", err)
 	}
 }

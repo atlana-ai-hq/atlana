@@ -18,7 +18,7 @@ func write(t *testing.T, path, content string, mode os.FileMode) {
 	}
 }
 
-// pack completo: skill, rule, subagent, hook, dois servidores MCP e um bin/ de apoio.
+// full pack: skill, rule, subagent, hook, two MCP servers and a support bin/.
 func pack(t *testing.T) *manifest.Pack {
 	t.Helper()
 	d := t.TempDir()
@@ -26,7 +26,7 @@ func pack(t *testing.T) *manifest.Pack {
 kind: Pack
 name: demo
 version: 1.2.0
-description: Pack de teste.
+description: Test pack.
 license: MIT
 authors: [alguem]
 modules:
@@ -35,18 +35,18 @@ modules:
   agents: [planner]
   hooks: [guard]
   mcp: [local, secret]
-  commands: [oi]
+  commands: [greet]
 requires:
   env: [TOKEN]
 `, 0o644)
 	write(t, filepath.Join(d, "AGENTS.md"), "# Regras\n", 0o644)
-	write(t, filepath.Join(d, "skills", "hi", "SKILL.md"), "---\nname: hi\ndescription: Diz oi.\n---\noi\n", 0o644)
-	write(t, filepath.Join(d, "agents", "planner.md"), "---\nname: planner\ndescription: Planeja.\ntools: [read]\n---\n\nPlaneje.\n", 0o644)
+	write(t, filepath.Join(d, "skills", "hi", "SKILL.md"), "---\nname: hi\ndescription: Says hi.\n---\nhi\n", 0o644)
+	write(t, filepath.Join(d, "agents", "planner.md"), "---\nname: planner\ndescription: Plans.\ntools: [read]\n---\n\nPlan.\n", 0o644)
 	write(t, filepath.Join(d, "hooks", "guard", "hook.yaml"), "name: guard\nevent: pre_tool\nmatch:\n  tool: [edit]\nrun: ./run.sh\nfallback: rule\n", 0o644)
 	write(t, filepath.Join(d, "hooks", "guard", "run.sh"), "#!/bin/sh\nexit 2\n", 0o755)
-	write(t, filepath.Join(d, "hooks", "guard", "rule.md"), "Não edite.\n", 0o644)
+	write(t, filepath.Join(d, "hooks", "guard", "rule.md"), "Don't edit.\n", 0o644)
 	write(t, filepath.Join(d, "bin", "srv"), "#!/bin/sh\n", 0o755)
-	write(t, filepath.Join(d, "commands", "oi.md"), "---\ndescription: Diz oi.\n---\nOi, $ARGUMENTS.\n", 0o644)
+	write(t, filepath.Join(d, "commands", "greet.md"), "---\ndescription: Says hi.\n---\nHi, $ARGUMENTS.\n", 0o644)
 	write(t, filepath.Join(d, "mcp.json"), `{"mcpServers": {
   "local": {"command": "${PLUGIN_ROOT}/bin/srv", "args": ["--root", "${PLUGIN_ROOT}"]},
   "secret": {"command": "npx", "env": {"TOKEN": "${TOKEN}"}}
@@ -85,11 +85,11 @@ func TestClaudePlugin(t *testing.T) {
 	fs := files(r)
 	for _, p := range []string{".claude-plugin/plugin.json", "skills/hi/SKILL.md", "agents/planner.md", ".mcp.json", "bin/srv"} {
 		if _, ok := fs[p]; !ok {
-			t.Errorf("faltou %s", p)
+			t.Errorf("missing %s", p)
 		}
 	}
 	if _, ok := fs["hooks/hooks.json"]; ok {
-		t.Error("hooks não entram sem --only hooks")
+		t.Error("hooks aren't included without --only hooks")
 	}
 	m := jsonOf(t, fs[".claude-plugin/plugin.json"])
 	if m["name"] != "demo" || m["version"] != "1.2.0" || m["author"].(map[string]any)["name"] != "alguem" {
@@ -97,9 +97,9 @@ func TestClaudePlugin(t *testing.T) {
 	}
 	srv := jsonOf(t, fs[".mcp.json"])["mcpServers"].(map[string]any)["local"].(map[string]any)
 	if srv["command"] != "${CLAUDE_PLUGIN_ROOT}/bin/srv" {
-		t.Errorf("PLUGIN_ROOT do Claude: %v", srv)
+		t.Errorf("Claude's PLUGIN_ROOT: %v", srv)
 	}
-	if !strings.Contains(notes(r), "rules: plugins do Claude Code") || !strings.Contains(notes(r), "só entram no artefato com --only hooks") {
+	if !strings.Contains(notes(r), "rules: Claude Code plugins") || !strings.Contains(notes(r), "included in the artifact only with --only hooks") {
 		t.Errorf("notas: %s", notes(r))
 	}
 
@@ -110,7 +110,7 @@ func TestClaudePlugin(t *testing.T) {
 		t.Fatalf("hooks.json:\n%s", h)
 	}
 	if _, ok := fs["hooks/atlana/demo/guard/run.sh"]; !ok {
-		t.Fatal("run.sh do hook não copiado")
+		t.Fatal("the hook's run.sh wasn't copied")
 	}
 }
 
@@ -122,17 +122,17 @@ func TestCursorPlugin(t *testing.T) {
 	fs := files(r)
 	for _, p := range []string{".cursor-plugin/plugin.json", "rules/atlana-demo-AGENTS.mdc", "rules/atlana-demo-hooks-guard.mdc", "mcp.json"} {
 		if _, ok := fs[p]; !ok {
-			t.Errorf("faltou %s", p)
+			t.Errorf("missing %s", p)
 		}
 	}
 	servers := jsonOf(t, fs["mcp.json"])["mcpServers"].(map[string]any)
 	if _, ok := servers["local"]; ok {
-		t.Error("servidor com ${PLUGIN_ROOT} não pode ir para o Cursor")
+		t.Error("a server with ${PLUGIN_ROOT} can't go to Cursor")
 	}
 	if servers["secret"].(map[string]any)["env"].(map[string]any)["TOKEN"] != "${env:TOKEN}" {
-		t.Errorf("env do Cursor: %v", servers)
+		t.Errorf("Cursor's env: %v", servers)
 	}
-	if !strings.Contains(notes(r), "subagents ainda não são gerados para o Cursor") {
+	if !strings.Contains(notes(r), "subagents aren't generated for Cursor yet") {
 		t.Error(notes(r))
 	}
 }
@@ -147,7 +147,7 @@ func TestAgentPluginSpec(t *testing.T) {
 	allowed := map[string]bool{"$schema": true, "name": true, "version": true, "description": true, "author": true, "homepage": true, "repository": true, "license": true, "keywords": true, "extensions": true}
 	for k := range m {
 		if !allowed[k] {
-			t.Errorf("campo fora da spec: %s", k)
+			t.Errorf("field outside the spec: %s", k)
 		}
 	}
 	if m["$schema"] != AgentPluginsSchema {
@@ -159,11 +159,11 @@ func TestAgentPluginSpec(t *testing.T) {
 	if mcp["$schema"] != AgentPluginsMCPSchema || local["type"] != "stdio" || local["command"] != "./bin/srv" {
 		t.Errorf("mcp.json: %v", mcp)
 	}
-	if _, ok := servers["secret"]; ok || !strings.Contains(notes(r), "não expande variáveis") {
-		t.Errorf("servidor com segredo não tem forma portável: %v\n%s", servers, notes(r))
+	if _, ok := servers["secret"]; ok || !strings.Contains(notes(r), "doesn't expand environment variables") {
+		t.Errorf("a server with a secret has no portable form: %v\n%s", servers, notes(r))
 	}
 	if _, ok := fs["agents/planner.md"]; ok {
-		t.Error("a spec só tem skills e MCP")
+		t.Error("the spec only has skills and MCP")
 	}
 }
 
@@ -176,10 +176,10 @@ func TestAgentPluginServer(t *testing.T) {
 		t.Fatal(s)
 	}
 	if _, err := agentPluginServer(map[string]any{"url": "https://x", "headers": map[string]any{"Authorization": "Bearer ${T}"}}); err == nil {
-		t.Fatal("header com segredo")
+		t.Fatal("header with a secret")
 	}
 	if _, err := agentPluginServer(map[string]any{"command": "${HOME}/x"}); err == nil {
-		t.Fatal("command com variável")
+		t.Fatal("command with a variable")
 	}
 }
 
@@ -187,7 +187,7 @@ func TestHookFallbackFail(t *testing.T) {
 	p := pack(t)
 	write(t, filepath.Join(p.Dir, "hooks", "guard", "hook.yaml"), "name: guard\nevent: pre_tool\nrun: ./run.sh\nfallback: fail\n", 0o644)
 	if _, err := Build(p, CursorPlugin, []manifest.Module{manifest.ModuleHooks}); err == nil || !strings.Contains(err.Error(), "fallback: fail") {
-		t.Fatalf("esperava erro: %v", err)
+		t.Fatalf("want an error: %v", err)
 	}
 }
 
@@ -199,23 +199,23 @@ func TestWriteOnlyReplacesOwnBuilds(t *testing.T) {
 		t.Fatal(err)
 	}
 	if st, err := os.Stat(filepath.Join(dst, "bin", "srv")); err != nil || st.Mode()&0o111 == 0 {
-		t.Fatal("arquivo de apoio perdeu o +x")
+		t.Fatal("the support file lost its +x")
 	}
-	os.WriteFile(filepath.Join(dst, "sobra.txt"), []byte("x"), 0o644)
+	os.WriteFile(filepath.Join(dst, "leftover.txt"), []byte("x"), 0o644)
 	if _, err := Write(r, out, "test"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(dst, "sobra.txt")); !os.IsNotExist(err) {
-		t.Fatal("rebuild deveria começar limpo")
+	if _, err := os.Stat(filepath.Join(dst, "leftover.txt")); !os.IsNotExist(err) {
+		t.Fatal("a rebuild should start clean")
 	}
 
 	foreign := filepath.Join(out, "claude-plugin", "demo")
 	os.Remove(filepath.Join(foreign, Marker))
-	if _, err := Write(r, out, "test"); err == nil || !strings.Contains(err.Error(), "não foi gerado pelo atlana build") {
-		t.Fatalf("não pode apagar pasta que não é nossa: %v", err)
+	if _, err := Write(r, out, "test"); err == nil || !strings.Contains(err.Error(), "wasn't generated by atlana build") {
+		t.Fatalf("must not delete a folder that isn't ours: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(foreign, "skills")); err != nil {
-		t.Fatal("a pasta da pessoa foi mexida")
+		t.Fatal("the user's folder was touched")
 	}
 }
 
@@ -223,28 +223,28 @@ func TestReadme(t *testing.T) {
 	p := pack(t)
 	r, _ := Build(p, ClaudePlugin, nil)
 	got := string(files(r)["README.md"].Content)
-	for _, want := range []string{"# demo\n\nPack de teste.", "**Skills:** hi", "**Servidores MCP:** local, secret", "variáveis de ambiente antes de usar: TOKEN", "MIT"} {
+	for _, want := range []string{"# demo\n\nTest pack.", "**Skills:** hi", "**MCP servers:** local, secret", "environment variables before use: TOKEN", "MIT"} {
 		if !strings.Contains(got, want) {
-			t.Errorf("README sem %q:\n%s", want, got)
+			t.Errorf("README without %q:\n%s", want, got)
 		}
 	}
 	if strings.Contains(got, "Hooks") {
-		t.Error("hooks não entraram, então o README não fala deles")
+		t.Error("hooks weren't included, so the README doesn't mention them")
 	}
-	write(t, filepath.Join(p.Dir, "README.md"), "# meu readme\n", 0o644)
+	write(t, filepath.Join(p.Dir, "README.md"), "# my readme\n", 0o644)
 	r, _ = Build(p, ClaudePlugin, nil)
 	if c := files(r)["README.md"]; c.Source == "" || len(c.Content) != 0 {
-		t.Fatal("README do pack tem prioridade sobre o gerado")
+		t.Fatal("the pack's README takes priority over the generated one")
 	}
 }
 
 func TestBuildCommands(t *testing.T) {
 	r, _ := Build(pack(t), ClaudePlugin, nil)
-	if c := string(files(r)["commands/oi.md"].Content); !strings.Contains(c, "description: Diz oi.") || !strings.Contains(c, "$ARGUMENTS") {
+	if c := string(files(r)["commands/greet.md"].Content); !strings.Contains(c, "description: Says hi.") || !strings.Contains(c, "$ARGUMENTS") {
 		t.Fatalf("claude:\n%s", c)
 	}
 	r, _ = Build(pack(t), AgentPlugin, nil)
-	if _, ok := files(r)["commands/oi.md"]; ok || !strings.Contains(notes(r), "commands: a spec Agent Plugins") {
+	if _, ok := files(r)["commands/greet.md"]; ok || !strings.Contains(notes(r), "commands: the Agent Plugins 1.0.0 spec") {
 		t.Fatalf("agent-plugin: %s", notes(r))
 	}
 }

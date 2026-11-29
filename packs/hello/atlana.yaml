@@ -1,9 +1,9 @@
-# Pack de exemplo do formato Atlana (spec v0.1).
+# Example pack in the Atlana format.
 apiVersion: atlana/v1
 kind: Pack
 name: hello
 version: 0.1.0
-description: Pack de exemplo com uma skill genérica para escrever mensagens de commit no padrão Conventional Commits.
+description: Example pack with one generic skill for writing commit messages in the Conventional Commits format.
 license: MIT
 visibility: public
 authors: [atlana-ai-hq]

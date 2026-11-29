@@ -1,16 +1,17 @@
 package adapter
 
 import (
-	"errors"
 	"path/filepath"
+
+	"github.com/atlana-ai-hq/atlana/internal/i18n"
 
 	"github.com/atlana-ai-hq/atlana/internal/manifest"
 )
 
-// ErrUnsupported indica que o adaptador ainda não instala o módulo pedido.
-var ErrUnsupported = errors.New("módulo ainda não suportado por este adaptador")
+// ErrUnsupported means the adapter can't install the requested module yet.
+var ErrUnsupported = i18n.Sentinel("module not supported by this adapter yet")
 
-// cursor: skills em ~/.cursor/skills ou <projeto>/.cursor/skills.
+// cursor: skills in ~/.cursor/skills or <project>/.cursor/skills.
 type cursor struct{}
 
 func (cursor) ID() string   { return "cursor" }
@@ -26,7 +27,7 @@ func (cursor) SkillsRoot(scope Scope, env Env) (string, error) {
 	return scopedDir(scope, env, ".cursor", "skills")
 }
 
-// claude: skills em ~/.claude/skills ou <projeto>/.claude/skills.
+// claude: skills in ~/.claude/skills or <project>/.claude/skills.
 type claude struct{}
 
 func (claude) ID() string   { return "claude" }
@@ -42,8 +43,8 @@ func (claude) SkillsRoot(scope Scope, env Env) (string, error) {
 	return scopedDir(scope, env, ".claude", "skills")
 }
 
-// codex: skills em ~/.agents/skills ou <projeto>/.agents/skills (caminho de Agent
-// Skills que o Codex lê). A detecção respeita $CODEX_HOME.
+// codex: skills in ~/.agents/skills or <project>/.agents/skills (the Agent Skills
+// path Codex reads). Detection honors $CODEX_HOME.
 type codex struct{}
 
 func (codex) ID() string   { return "codex" }

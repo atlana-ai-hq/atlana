@@ -2,17 +2,18 @@ package manifest
 
 import (
 	"bytes"
-	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"unicode/utf8"
 
+	"github.com/atlana-ai-hq/atlana/internal/i18n"
+
 	"gopkg.in/yaml.v3"
 )
 
-// Regras do frontmatter de SKILL.md segundo a especificação Agent Skills
+// SKILL.md frontmatter rules from the Agent Skills specification
 // (https://agentskills.io/specification).
 const (
 	maxNameLen          = 64
@@ -27,44 +28,44 @@ var knownSkillKeys = map[string]bool{
 	"compatibility": true, "metadata": true, "allowed-tools": true,
 }
 
-// ValidName aplica a regra de nome de Agent Skills (também usada para packs).
+// ValidName applies the Agent Skills name rule (also used for packs).
 func ValidName(s string) bool {
 	return len(s) >= 1 && len(s) <= maxNameLen && nameRE.MatchString(s)
 }
 
-// Frontmatter extrai o bloco YAML entre os delimitadores "---" do início do arquivo.
+// Frontmatter extracts the YAML block between the "---" delimiters at the start of the file.
 func Frontmatter(content []byte) ([]byte, error) {
 	content = bytes.TrimPrefix(content, []byte("\ufeff"))
 	content = bytes.ReplaceAll(content, []byte("\r\n"), []byte("\n"))
 	if !bytes.HasPrefix(content, []byte("---\n")) {
-		return nil, fmt.Errorf("SKILL.md precisa começar com frontmatter YAML (---)")
+		return nil, i18n.New("SKILL.md must start with YAML frontmatter (---)")
 	}
 	rest := content[4:]
 	end := bytes.Index(rest, []byte("\n---"))
 	if end < 0 {
-		return nil, fmt.Errorf("frontmatter sem o delimitador de fechamento (---)")
+		return nil, i18n.New("frontmatter without the closing delimiter (---)")
 	}
 	after := rest[end+4:]
 	if len(after) > 0 && after[0] != '\n' {
-		return nil, fmt.Errorf("delimitador de fechamento do frontmatter malformado")
+		return nil, i18n.New("malformed closing delimiter of the frontmatter")
 	}
 	return rest[:end], nil
 }
 
-// ValidateSkill valida skillDir/SKILL.md. O nome do diretório precisa bater com `name`.
+// ValidateSkill validates skillDir/SKILL.md. The directory name must match `name`.
 func ValidateSkill(skillDir string) []Issue {
 	file := filepath.Join(skillDir, "SKILL.md")
 	var issues []Issue
 	errf := func(format string, a ...any) {
-		issues = append(issues, Issue{File: file, Message: fmt.Sprintf(format, a...)})
+		issues = append(issues, Issue{File: file, Message: i18n.Sprintf(format, a...)})
 	}
 	warnf := func(format string, a ...any) {
-		issues = append(issues, Issue{File: file, Message: fmt.Sprintf(format, a...), Warning: true})
+		issues = append(issues, Issue{File: file, Message: i18n.Sprintf(format, a...), Warning: true})
 	}
 
 	raw, err := os.ReadFile(file)
 	if err != nil {
-		errf("não foi possível ler: %v", err)
+		errf("couldn't read: %v", err)
 		return issues
 	}
 	fm, err := Frontmatter(raw)
@@ -74,54 +75,54 @@ func ValidateSkill(skillDir string) []Issue {
 	}
 	var meta map[string]any
 	if err := yaml.Unmarshal(fm, &meta); err != nil {
-		errf("frontmatter YAML inválido: %v", err)
+		errf("invalid YAML frontmatter: %v", err)
 		return issues
 	}
 
 	name, ok := meta["name"].(string)
 	switch {
 	case !ok || name == "":
-		errf("campo obrigatório `name` ausente ou não é texto")
+		errf("required field `name` is missing or isn't text")
 	case !ValidName(name):
-		errf("`name` %q inválido: use 1-%d caracteres a-z, 0-9 e hífen, sem hífen no início, no fim ou duplo", name, maxNameLen)
+		errf("invalid `name` %q: use 1-%d characters a-z, 0-9 and hyphen, with no leading, trailing or double hyphen", name, maxNameLen)
 	case name != filepath.Base(skillDir):
-		errf("`name` %q precisa ser igual ao nome do diretório %q", name, filepath.Base(skillDir))
+		errf("`name` %q must match the directory name %q", name, filepath.Base(skillDir))
 	}
 
 	desc, ok := meta["description"].(string)
 	switch {
 	case !ok || desc == "":
-		errf("campo obrigatório `description` ausente ou vazio")
+		errf("required field `description` is missing or empty")
 	case utf8.RuneCountInString(desc) > maxDescriptionLen:
-		errf("`description` tem %d caracteres (máximo %d)", utf8.RuneCountInString(desc), maxDescriptionLen)
+		errf("`description` has %d characters (maximum %d)", utf8.RuneCountInString(desc), maxDescriptionLen)
 	}
 
 	if v, ok := meta["compatibility"]; ok {
 		s, isStr := v.(string)
 		if !isStr || s == "" || utf8.RuneCountInString(s) > maxCompatibilityLen {
-			errf("`compatibility` precisa ser texto de 1-%d caracteres", maxCompatibilityLen)
+			errf("`compatibility` must be text of 1-%d characters", maxCompatibilityLen)
 		}
 	}
 	if v, ok := meta["metadata"]; ok {
 		m, isMap := v.(map[string]any)
 		if !isMap {
-			errf("`metadata` precisa ser um mapa de texto para texto")
+			errf("`metadata` must be a map of text to text")
 		} else {
 			for k, mv := range m {
 				if _, isStr := mv.(string); !isStr {
-					errf("`metadata.%s` precisa ser texto", k)
+					errf("`metadata.%s` must be text", k)
 				}
 			}
 		}
 	}
 	if v, ok := meta["allowed-tools"]; ok {
 		if _, isStr := v.(string); !isStr {
-			errf("`allowed-tools` precisa ser texto (lista separada por espaço)")
+			errf("`allowed-tools` must be text (space-separated list)")
 		}
 	}
 	if v, ok := meta["license"]; ok {
 		if _, isStr := v.(string); !isStr {
-			errf("`license` precisa ser texto")
+			errf("`license` must be text")
 		}
 	}
 	keys := make([]string, 0, len(meta))
@@ -131,7 +132,7 @@ func ValidateSkill(skillDir string) []Issue {
 	sort.Strings(keys)
 	for _, k := range keys {
 		if !knownSkillKeys[k] {
-			warnf("campo %q não faz parte da spec Agent Skills; alguns agentes vão ignorar", k)
+			warnf("field %q isn't part of the Agent Skills spec; some agents will ignore it", k)
 		}
 	}
 	return issues

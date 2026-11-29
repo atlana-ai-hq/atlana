@@ -12,7 +12,7 @@ func TestStringList(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, ok := d.Hash("a/*.md"); ok {
-		t.Fatal("ainda não está")
+		t.Fatal("not there yet")
 	}
 	d.Set("a/*.md", nil)
 	d.Set("a/*.md", nil) // idempotente
@@ -26,13 +26,13 @@ func TestStringList(t *testing.T) {
 		t.Fatalf("merge:\n%s", out)
 	}
 	if strings.Index(out, "$schema") > strings.Index(out, "instructions") {
-		t.Fatal("ordem das chaves")
+		t.Fatal("key order")
 	}
 
 	d, _ = ParseStringList([]byte(out), "instructions")
 	d.Delete("a/*.md")
 	d.Delete("CONTRIBUTING.md")
-	d.Delete(`{"odd":1}`) // não é string: fica
+	d.Delete(`{"odd":1}`) // not a string: stays
 	if out := string(d.Bytes()); strings.Contains(out, "a/*.md") || !strings.Contains(out, "odd") {
 		t.Fatalf("delete:\n%s", out)
 	}
@@ -41,9 +41,9 @@ func TestStringList(t *testing.T) {
 	d.Set("x.md", nil)
 	d.Delete("x.md")
 	if out := string(d.Bytes()); strings.Contains(out, "instructions") {
-		t.Fatalf("lista vazia some: %s", out)
+		t.Fatalf("an empty list goes away: %s", out)
 	}
 	if _, err := ParseStringList([]byte(`{"instructions":"x"}`), "instructions"); err == nil {
-		t.Fatal("instructions precisa ser lista")
+		t.Fatal("instructions must be a list")
 	}
 }

@@ -1,60 +1,64 @@
-# Release e publicação
+# Releasing and publishing
 
-## Checklist antes de publicar
+## Checklist before publishing
 
 ```bash
-gofmt -l .                      # precisa sair vazio
+gofmt -l .                      # must print nothing
 go vet ./...
 go test -race ./...
 go run ./cmd/atlana validate packs
 go run ./cmd/atlana validate templates
-go run ./cmd/atlana scan .      # nomes privados e packs private
+go run ./cmd/atlana scan .      # private names and private packs
 ```
 
-O CI também roda o **gitleaks** para segredos.
+CI also runs **gitleaks** for secrets.
 
-## Nomes privados
+## Private names
 
-`atlana scan` procura nomes que não podem ir para um repositório público (empregador, projetos internos, clientes). A lista **nunca** fica no repo:
+`atlana scan` looks for names that can't go into a public repository (employer, internal projects, clients). The list is **never** in the repo:
 
-- **Local:** `~/.config/atlana/private-names.txt`, um nome por linha (`#` comenta).
-- **CI:** o secret `ATLANA_PRIVATE_NAMES`, com nomes separados por vírgula.
+- **Local:** `~/.config/atlana/private-names.txt`, one name per line (`#` starts a comment).
+- **CI:** the `ATLANA_PRIVATE_NAMES` secret, with comma-separated names.
 
-O relatório mostra só `arquivo:linha` e o número do nome na lista, porque log de CI de repo público também é público. Use `--show` só localmente.
+The report shows only `file:line` and the name's number in the list, because the CI log of a public repo is public too. Use `--show` only locally.
 
-O CI (`.github/workflows/ci.yml`) e o release rodam `atlana scan .` com esse secret.
+CI (`.github/workflows/ci.yml`) and the release run `atlana scan .` with that secret.
 
-## Binários e Homebrew
+## Binaries and Homebrew
 
-A configuração está em [`.goreleaser.yaml`](../.goreleaser.yaml):
+The configuration is in [`.goreleaser.yaml`](../.goreleaser.yaml):
 
-- **Builds:** macOS, Linux e Windows (amd64 e arm64), sem CGO. A versão vai para `atlana version` via `-ldflags`.
-- **Arquivos:** `.tar.gz` (`.zip` no Windows), com `checksums.txt`.
-- **Homebrew:** cask no tap `atlana-ai-hq/homebrew-tap`.
+- **Builds:** macOS, Linux and Windows (amd64 and arm64), without CGO. The version goes into `atlana version` through `-ldflags`.
+- **Archives:** `.tar.gz` (`.zip` on Windows), with `checksums.txt`.
+- **Homebrew:** a cask in the `atlana-ai-hq/homebrew-tap` tap.
 
-O workflow `.github/workflows/release.yml` roda em cada tag `v*`: `atlana scan` e depois `goreleaser release --clean`. O CI roda `goreleaser check` em todo push.
+The `.github/workflows/release.yml` workflow runs on every `v*` tag: `atlana scan` and then `goreleaser release --clean`. CI runs `goreleaser check` on every push.
 
 ### Secrets
 
-| Secret | Para quê | Sem ele |
+| Secret | What for | Without it |
 |---|---|---|
-| `GITHUB_TOKEN` | publicar o release (automático) | n/a |
-| `ATLANA_PRIVATE_NAMES` | lista do `atlana scan` | o scan só checa packs `private` |
-| `HOMEBREW_TAP_GITHUB_TOKEN` | publicar o cask no `atlana-ai-hq/homebrew-tap` (token com escrita só nesse repo) | o cask não é publicado |
-| `MACOS_SIGN_P12`, `MACOS_SIGN_PASSWORD` | certificado Developer ID Application (`.p12` em base64) e a senha | o binário de macOS sai sem assinatura |
-| `MACOS_NOTARY_ISSUER_ID`, `MACOS_NOTARY_KEY_ID`, `MACOS_NOTARY_KEY` | chave da App Store Connect API (`.p8` em base64) para notarizar | sem notarização |
+| `GITHUB_TOKEN` | publish the release (automatic) | n/a |
+| `ATLANA_PRIVATE_NAMES` | the `atlana scan` list | the scan only checks `private` packs |
+| `HOMEBREW_TAP_GITHUB_TOKEN` | publish the cask to `atlana-ai-hq/homebrew-tap` (a token that can write only to that repo) | the cask isn't published |
+| `MACOS_SIGN_P12`, `MACOS_SIGN_PASSWORD` | the Developer ID Application certificate (`.p12` in base64) and its password | the macOS binary ships unsigned |
+| `MACOS_NOTARY_ISSUER_ID`, `MACOS_NOTARY_KEY_ID`, `MACOS_NOTARY_KEY` | the App Store Connect API key (`.p8` in base64) for notarization | no notarization |
 
-Sem assinatura e notarização, o Gatekeeper bloqueia o binário baixado no macOS. Não contorne removendo a quarentena: ligue os secrets da Apple antes de divulgar o `brew install`. Linux, Windows e `go install` não dependem disso.
+Without signing and notarization, Gatekeeper blocks the downloaded binary on macOS. Don't work around it by removing the quarantine: set up the Apple secrets before announcing `brew install`. Linux, Windows and `go install` don't depend on this.
 
-### Passo a passo
+### Step by step
 
-1. Teste local, sem publicar: `goreleaser release --snapshot --clean`.
-2. Crie o repositório `atlana-ai-hq/homebrew-tap` e o secret `HOMEBREW_TAP_GITHUB_TOKEN`.
-3. Configure os secrets da Apple (precisa de conta no Apple Developer Program).
+1. Test locally, without publishing: `goreleaser release --snapshot --clean`.
+2. Create the `atlana-ai-hq/homebrew-tap` repository and the `HOMEBREW_TAP_GITHUB_TOKEN` secret.
+3. Set up the Apple secrets (needs an Apple Developer Program account).
 4. `git tag -a v0.1.0 -m "v0.1.0" && git push origin v0.1.0`.
-5. Confira o release no GitHub e, com o tap, `brew install --cask atlana-ai-hq/tap/atlana`.
+5. Check the release on GitHub and, with the tap, `brew install --cask atlana-ai-hq/tap/atlana`.
 
-## Versões
+## Versions
 
-- Tag `vX.Y.Z` no `main`, em SemVer. Mensagens em Conventional Commits geram o changelog.
-- `go install github.com/atlana-ai-hq/atlana/cmd/atlana@vX.Y.Z` continua funcionando sem release.
+- A `vX.Y.Z` tag on `main`, in SemVer. Conventional Commits messages build the changelog.
+- `go install github.com/atlana-ai-hq/atlana/cmd/atlana@vX.Y.Z` keeps working without a release.
+
+## Translations
+
+The CLI's messages are written in English in the code, and `internal/i18n/pt_br_*.go` has the Brazilian Portuguese catalog. A new message wrapped in `i18n.T`, `i18n.Sprintf`, `i18n.Errorf` or `i18n.New` needs a catalog entry: `TestCatalogCoversCode` fails without one, and `TestCatalogKeepsVerbs` checks that both texts have the same format verbs in the same order.

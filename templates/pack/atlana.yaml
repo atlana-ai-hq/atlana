@@ -1,22 +1,22 @@
-# Esqueleto de pack Atlana. Copie esta pasta, troque os nomes e rode:
+# Atlana pack skeleton. Copy this folder, change the names and run:
 #   atlana validate .
-# Guia completo: docs/autoria.md
+# Full guide: docs/authoring.md
 apiVersion: atlana/v1
 kind: Pack
-name: meu-pack                 # minúsculas e hífens
+name: my-pack                  # lowercase letters and hyphens
 version: 0.1.0                 # SemVer
-description: Descreva em uma frase o que este pack oferece.
+description: Describe in one sentence what this pack offers.
 license: MIT
-visibility: public             # private = nunca publicar em destino público
-authors: [seu-usuario]
+visibility: public             # private = never publish to a public destination
+authors: [your-username]
 
 modules:
-  rules: [AGENTS.md]           # instruções gerais para o agente
-  skills: [exemplo-de-skill]   # pastas em skills/<nome>/SKILL.md
-  agents: [revisor]            # agents/<nome>.md
-  hooks: [proteger-plano]      # hooks/<nome>/hook.yaml (só instala com --only hooks)
-  commands: [resumir]          # commands/<nome>.md (slash commands; $ARGUMENTS = texto depois do comando)
-  mcp: []                      # chaves de mcp.json, ex.: [exemplo]
+  rules: [AGENTS.md]           # general instructions for the agent
+  skills: [example-skill]      # folders in skills/<name>/SKILL.md
+  agents: [reviewer]           # agents/<name>.md
+  hooks: [protect-plan]        # hooks/<name>/hook.yaml (installed only with --only hooks)
+  commands: [summarize]        # commands/<name>.md (slash commands; $ARGUMENTS = text after the command)
+  mcp: []                      # keys of mcp.json, e.g. [example]
 
 requires:
-  env: []                      # só NOMES de variáveis usadas em mcp.json, ex.: [EXEMPLO_TOKEN]
+  env: []                      # only NAMES of variables used in mcp.json, e.g. [EXAMPLE_TOKEN]

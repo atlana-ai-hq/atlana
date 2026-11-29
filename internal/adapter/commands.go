@@ -3,21 +3,22 @@ package adapter
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
 	"strings"
+
+	"github.com/atlana-ai-hq/atlana/internal/i18n"
 
 	"github.com/atlana-ai-hq/atlana/internal/manifest"
 )
 
-// CommandsAdapter é implementado por adaptadores que instalam slash commands.
+// CommandsAdapter is implemented by adapters that install slash commands.
 type CommandsAdapter interface {
 	CommandsRoot(scope Scope, env Env) (string, error)
-	// Command traduz o command canônico: nome do arquivo em CommandsRoot,
-	// conteúdo e avisos.
+	// Command translates the canonical command: file name in CommandsRoot,
+	// content and warnings.
 	Command(c manifest.Command) (file string, content []byte, notes []string, err error)
 }
 
-// markdownCommand: frontmatter (description, argument-hint) + corpo com $ARGUMENTS.
+// markdownCommand: frontmatter (description, argument-hint) + body with $ARGUMENTS.
 func markdownCommand(c manifest.Command, extra map[string]any) ([]byte, error) {
 	front := map[string]any{"description": c.Description}
 	order := []string{"description"}
@@ -32,7 +33,7 @@ func markdownCommand(c manifest.Command, extra map[string]any) ([]byte, error) {
 	return renderAgent(front, order, c.Body)
 }
 
-// claude: .claude/commands/<nome>.md.
+// claude: .claude/commands/<name>.md.
 func (claude) CommandsRoot(scope Scope, env Env) (string, error) {
 	return scopedDir(scope, env, ".claude", "commands")
 }
@@ -41,8 +42,8 @@ func (claude) Command(c manifest.Command) (string, []byte, []string, error) {
 	return c.Name + ".md", b, nil, err
 }
 
-// opencode: commands/<nome>.md no diretório de config (o binário lê
-// {command,commands}/**/*.md e expande $ARGUMENTS e $1…).
+// opencode: commands/<name>.md in the config directory (the binary reads
+// {command,commands}/**/*.md and expands $ARGUMENTS and $1…).
 func (opencode) CommandsRoot(scope Scope, env Env) (string, error) {
 	return opencodeDir(scope, env, ".opencode", "commands")
 }
@@ -51,21 +52,21 @@ func (opencode) Command(c manifest.Command) (string, []byte, []string, error) {
 	return c.Name + ".md", b, nil, err
 }
 
-// cursor: .cursor/commands/<nome>.md, Markdown puro. O Cursor anexa o texto
-// digitado depois do comando; não há placeholder documentado.
+// cursor: .cursor/commands/<name>.md, plain Markdown. Cursor appends the text
+// typed after the command; there's no documented placeholder.
 func (cursor) CommandsRoot(scope Scope, env Env) (string, error) {
 	return scopedDir(scope, env, ".cursor", "commands")
 }
 func (cursor) Command(c manifest.Command) (string, []byte, []string, error) {
 	var notes []string
 	if strings.Contains(c.Body, "$ARGUMENTS") || manifest.Positional.MatchString(c.Body) {
-		notes = append(notes, fmt.Sprintf("cursor: o command %s usa $ARGUMENTS/$1…, que o Cursor não expande; o texto digitado depois do comando é anexado ao prompt", c.Name))
+		notes = append(notes, i18n.Sprintf("cursor: the command %s uses $ARGUMENTS/$1…, which Cursor doesn't expand; the text typed after the command is appended to the prompt", c.Name))
 	}
 	return c.Name + ".md", []byte(c.Body), notes, nil
 }
 
-// tomlString: string básica do TOML. Os escapes do JSON (\" \\ \n \t \uXXXX)
-// valem também no TOML, sem escapar <, > e &.
+// tomlString: a TOML basic string. JSON's escapes (\" \\ \n \t \uXXXX) are
+// also valid in TOML, without escaping <, > and &.
 func tomlString(s string) string {
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)

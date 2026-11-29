@@ -1,9 +1,9 @@
-# binário local
+# local binary
 /atlana
 /bin/
-# saídas geradas (atlana build, cobertura)
+# generated output (atlana build, coverage)
 /dist/
 coverage.out
-# lockfile de testes manuais na raiz do repo
+# lockfile from manual tests at the repo root
 /atlana.lock
 .DS_Store

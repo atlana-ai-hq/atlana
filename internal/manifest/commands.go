@@ -2,17 +2,18 @@ package manifest
 
 import (
 	"bytes"
-	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 
+	"github.com/atlana-ai-hq/atlana/internal/i18n"
+
 	"gopkg.in/yaml.v3"
 )
 
-// Command é um slash command canônico (commands/<nome>.md). O corpo usa
-// $ARGUMENTS para o texto digitado depois do comando.
+// Command is a canonical slash command (commands/<name>.md). The body uses
+// $ARGUMENTS for the text typed after the command.
 type Command struct {
 	Name         string `yaml:"-"`
 	Description  string `yaml:"description"`
@@ -20,20 +21,20 @@ type Command struct {
 	Body         string `yaml:"-"`
 }
 
-// Positional casa $1…$9, que só alguns agentes entendem.
+// Positional matches $1…$9, which only some agents understand.
 var Positional = regexp.MustCompile(`\$[1-9]`)
 
-// CommandFile é o caminho de commands/<nome>.md.
+// CommandFile is the path of commands/<name>.md.
 func (p *Pack) CommandFile(name string) string {
 	return filepath.Join(p.Dir, "commands", name+".md")
 }
 
-// Command lê commands/<nome>.md.
+// Command reads commands/<name>.md.
 func (p *Pack) Command(name string) (Command, error) {
 	return ParseCommand(p.CommandFile(name), name)
 }
 
-// ParseCommand lê um arquivo de command; o nome vem do arquivo.
+// ParseCommand reads a command file; the name comes from the file.
 func ParseCommand(path, name string) (Command, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -43,13 +44,13 @@ func ParseCommand(path, name string) (Command, error) {
 	raw = bytes.ReplaceAll(raw, []byte("\r\n"), []byte("\n"))
 	fm, err := Frontmatter(raw)
 	if err != nil {
-		return Command{}, fmt.Errorf("o command precisa de frontmatter com description: %w", err)
+		return Command{}, i18n.Errorf("the command needs frontmatter with a description: %w", err)
 	}
 	c := Command{Name: name}
 	dec := yaml.NewDecoder(bytes.NewReader(fm))
 	dec.KnownFields(true)
 	if err := dec.Decode(&c); err != nil {
-		return Command{}, fmt.Errorf("frontmatter inválido: %w", err)
+		return Command{}, i18n.Errorf("invalid frontmatter: %w", err)
 	}
 	c.Body = strings.TrimLeft(string(raw[4+len(fm)+4:]), "\n")
 	return c, nil
@@ -58,7 +59,7 @@ func ParseCommand(path, name string) (Command, error) {
 func checkCommand(p *Pack, name string, rep *Report) {
 	file := p.CommandFile(name)
 	if !isFile(file) {
-		rep.errorf(filepath.Join(p.Dir, FileName), "commands: %q declarado, mas commands/%s.md não existe", name, name)
+		rep.errorf(filepath.Join(p.Dir, FileName), "commands: %q is declared, but commands/%s.md doesn't exist", name, name)
 		return
 	}
 	c, err := ParseCommand(file, name)
@@ -67,12 +68,12 @@ func checkCommand(p *Pack, name string, rep *Report) {
 		return
 	}
 	if strings.TrimSpace(c.Description) == "" {
-		rep.errorf(file, "description é obrigatório")
+		rep.errorf(file, "description is required")
 	}
 	if strings.TrimSpace(c.Body) == "" {
-		rep.errorf(file, "o corpo (prompt do command) está vazio")
+		rep.errorf(file, "the body (the command's prompt) is empty")
 	}
 	if Positional.MatchString(c.Body) {
-		rep.warnf(file, "$1…$9 só funcionam no Claude Code e no OpenCode; prefira $ARGUMENTS")
+		rep.warnf(file, "$1…$9 only work in Claude Code and OpenCode; prefer $ARGUMENTS")
 	}
 }

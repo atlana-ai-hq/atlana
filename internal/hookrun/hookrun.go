@@ -1,9 +1,9 @@
-// Package hookrun é o dispatcher que os agentes chamam quando um hook dispara.
+// Package hookrun is the dispatcher agents call when a hook fires.
 //
-// Ele lê o payload nativo do agente, normaliza para um JSON único
-// ({"event","agent","tool","path","command","prompt","cwd"}), escolhe os hooks
-// instalados que casam e roda cada script. Exit 2 de um script nega a ação e é
-// repassado ao agente (o Claude Code trata exit 2 como bloqueio).
+// It reads the agent's native payload, normalizes it to a single JSON shape
+// ({"event","agent","tool","path","command","prompt","cwd"}), picks the installed
+// hooks that match and runs each script. Exit 2 from a script denies the action
+// and is passed on to the agent (Claude Code treats exit 2 as a block).
 package hookrun
 
 import (
@@ -21,10 +21,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/atlana-ai-hq/atlana/internal/i18n"
 	"github.com/atlana-ai-hq/atlana/internal/manifest"
 )
 
-// Event é o payload normalizado que os scripts recebem no stdin.
+// Event is the normalized payload scripts get on stdin.
 type Event struct {
 	Event   string `json:"event"`
 	Agent   string `json:"agent"`
@@ -35,7 +36,7 @@ type Event struct {
 	Cwd     string `json:"cwd,omitempty"`
 }
 
-// Normalize converte o payload nativo. toolCategory vem do adaptador do agente.
+// Normalize converts the native payload. toolCategory comes from the agent's adapter.
 func Normalize(agent, event string, payload map[string]any, toolCategory func(string) string) Event {
 	ev := Event{Event: event, Agent: agent}
 	str := func(m map[string]any, keys ...string) string {
@@ -76,7 +77,7 @@ func Normalize(agent, event string, payload map[string]any, toolCategory func(st
 	return ev
 }
 
-// Matches diz se o hook vale para o evento.
+// Matches says whether the hook applies to the event.
 func Matches(h manifest.Hook, ev Event) bool {
 	if h.Event != ev.Event {
 		return false
@@ -102,7 +103,7 @@ func Matches(h manifest.Hook, ev Event) bool {
 	return true
 }
 
-// Glob casa caminhos com "/" usando *, ? e ** (qualquer profundidade).
+// Glob matches paths with "/" using *, ? and ** (any depth).
 func Glob(pattern, path string) bool {
 	var re strings.Builder
 	re.WriteString("^")
@@ -130,7 +131,7 @@ func Glob(pattern, path string) bool {
 	return ok
 }
 
-// Hooks lê os hooks instalados em dir (<dir>/<pack>/<hook>/hook.yaml), em ordem estável.
+// Hooks reads the hooks installed in dir (<dir>/<pack>/<hook>/hook.yaml), in a stable order.
 func Hooks(dir string) ([]manifest.Hook, error) {
 	files, err := filepath.Glob(filepath.Join(dir, "*", "*", "hook.yaml"))
 	if err != nil {
@@ -148,9 +149,9 @@ func Hooks(dir string) ([]manifest.Hook, error) {
 	return out, nil
 }
 
-// Dispatch roda os hooks que casam e devolve o exit code para o agente:
-// 2 se algum negou, 0 nos outros casos (falhas que não são negação só viram aviso).
-// packs (opcional) limita aos hooks desses packs, para agentes com um plugin por pack.
+// Dispatch runs the matching hooks and returns the exit code for the agent:
+// 2 if any denied, 0 otherwise (failures that aren't a denial only warn).
+// packs (optional) limits it to those packs' hooks, for agents with one plugin per pack.
 func Dispatch(dir string, ev Event, stderr io.Writer, packs ...string) int {
 	hooks, err := Hooks(dir)
 	if err != nil {
@@ -177,11 +178,11 @@ func Dispatch(dir string, ev Event, stderr io.Writer, packs ...string) int {
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), time.Duration(h.Timeout)*time.Second)
 		cmd := exec.CommandContext(ctx, filepath.Join(h.Dir, filepath.FromSlash(h.Run)))
-		cmd.WaitDelay = time.Second // filhos do script que seguram o stderr não travam o agente
+		cmd.WaitDelay = time.Second // children of the script that hold stderr don't hang the agent
 		cmd.Stdin = bytes.NewReader(input)
 		var errb bytes.Buffer
 		cmd.Stderr = &errb
-		cmd.Stdout = io.Discard // alguns agentes leem o stdout como JSON; não repassamos
+		cmd.Stdout = io.Discard // some agents read stdout as JSON; we don't pass it on
 		if st, err := os.Stat(ev.Cwd); ev.Cwd != "" && err == nil && st.IsDir() {
 			cmd.Dir = ev.Cwd
 		}
@@ -192,11 +193,11 @@ func Dispatch(dir string, ev Event, stderr io.Writer, packs ...string) int {
 		switch {
 		case err == nil:
 		case timedOut:
-			fmt.Fprintf(stderr, "atlana hook %s: passou de %ds; ignorado\n", h.Name, h.Timeout)
+			fmt.Fprintln(stderr, i18n.Sprintf("atlana hook %s: took over %ds; ignored", h.Name, h.Timeout))
 		case errors.As(err, &exit) && exit.ExitCode() == 2:
 			msg := strings.TrimSpace(errb.String())
 			if msg == "" {
-				msg = "bloqueado pelo hook " + h.Name
+				msg = i18n.T("blocked by the hook ") + h.Name
 			}
 			fmt.Fprintln(stderr, msg)
 			return 2

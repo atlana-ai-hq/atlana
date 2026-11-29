@@ -48,7 +48,7 @@ func TestCursorRulesMDC(t *testing.T) {
 		t.Fatalf("mdc inesperado:\n%s", got)
 	}
 	if _, _, err := (cursor{}).Rules("demo", nil, ScopeUser, env); !errors.Is(err, ErrUnsupported) {
-		t.Fatal("cursor no escopo user deveria ser ErrUnsupported")
+		t.Fatal("cursor in the user scope should be ErrUnsupported")
 	}
 }
 
@@ -67,7 +67,7 @@ func TestCodexHomeRules(t *testing.T) {
 }
 
 func TestStripFrontmatter(t *testing.T) {
-	for in, want := range map[string]string{"sem fm": "sem fm", "---\na: 1\n---\n\ncorpo": "corpo", "---\nquebrado": "---\nquebrado"} {
+	for in, want := range map[string]string{"no fm": "no fm", "---\na: 1\n---\n\nbody": "body", "---\nbroken": "---\nbroken"} {
 		if got := stripFrontmatter([]byte(in)); got != want {
 			t.Errorf("%q → %q, esperado %q", in, got, want)
 		}

@@ -1,233 +1,236 @@
-# Especificação Atlana v1
+# Atlana specification v1
 
-> `apiVersion: atlana/v1` · status: **estável**. Mudanças incompatíveis só numa `atlana/v2`. `atlana/v1alpha1` (mesmo formato) ainda é aceita, com aviso ([ADR 0008](../docs/adr/0008-apiversion-v1.md)).
+> `apiVersion: atlana/v1` · status: **stable**. Breaking changes only in an `atlana/v2`. `atlana/v1alpha1` (same format) is still accepted, with a warning ([ADR 0008](../docs/adr/0008-apiversion-v1.md)). Leia em [português](README.pt-BR.md).
 
-O formato Atlana é uma camada **fina** por cima de padrões abertos. A regra principal é: **não inventar formato onde já existe padrão**.
+The Atlana format is a **thin** layer on top of open standards. The main rule: **don't invent a format where a standard already exists**.
 
-| Conteúdo | Padrão usado | Status na v0.1 |
+| Content | Standard used | Status |
 |---|---|---|
-| Skills | [Agent Skills](https://agentskills.io/specification) (`SKILL.md`), sem mudanças | validado e instalado (Cursor, Claude Code, Codex, Antigravity, Crush, OpenCode; exportado para o Grok Bot) |
-| Rules | `AGENTS.md` e outros `.md` (fonte), em arquivos próprios por agente | validado e instalado (Claude Code, Cursor, Codex, OpenCode, Antigravity) |
-| MCP | `mcp.json` no formato de Agent Plugins (`mcpServers`) | validado (chaves e segredos) e instalado por merge (Claude Code, Cursor, Codex, OpenCode, Antigravity) |
-| Subagents | formato Atlana (`agents/<nome>.md`) | validado e instalado (Claude Code, OpenCode, Antigravity, Cursor, Codex) |
-| Hooks | formato Atlana (`hooks/<nome>/hook.yaml`) | validado e instalado (Claude Code, OpenCode, Antigravity); fallback nos outros |
-| Commands | formato Atlana (`commands/<nome>.md`) | validado e instalado (Claude Code, Cursor, OpenCode, Antigravity) |
+| Skills | [Agent Skills](https://agentskills.io/specification) (`SKILL.md`), unchanged | validated and installed (Cursor, Claude Code, Codex, Antigravity, Crush, OpenCode; exported for Grok Bot) |
+| Rules | `AGENTS.md` and other `.md` files (source), in atlana's own files per agent | validated and installed (Claude Code, Cursor, Codex, OpenCode, Antigravity) |
+| MCP | `mcp.json` in the Agent Plugins format (`mcpServers`) | validated (keys and secrets) and installed by merge (Claude Code, Cursor, Codex, OpenCode, Antigravity) |
+| Subagents | Atlana format (`agents/<name>.md`) | validated and installed (Claude Code, OpenCode, Antigravity, Cursor, Codex) |
+| Hooks | Atlana format (`hooks/<name>/hook.yaml`) | validated and installed (Claude Code, OpenCode, Antigravity); fallback in the others |
+| Commands | Atlana format (`commands/<name>.md`) | validated and installed (Claude Code, Cursor, OpenCode, Antigravity) |
 
 ## 1. Pack
 
-A unidade de distribuição é o **pack**: um diretório com um `atlana.yaml` na raiz.
+The unit of distribution is the **pack**: a directory with an `atlana.yaml` at its root.
 
 ```
-packs/<nome>/
-├── atlana.yaml                # manifesto (obrigatório)
-├── AGENTS.md                  # rules (opcional)
-├── skills/<nome>/SKILL.md     # Agent Skills
-├── agents/<nome>.md           # subagents
-├── hooks/<nome>/hook.yaml     # hooks + script
-├── commands/<nome>.md         # slash commands
-└── mcp.json                   # servidores MCP
+packs/<name>/
+├── atlana.yaml                # manifest (required)
+├── AGENTS.md                  # rules (optional)
+├── skills/<name>/SKILL.md     # Agent Skills
+├── agents/<name>.md           # subagents
+├── hooks/<name>/hook.yaml     # hooks + script
+├── commands/<name>.md         # slash commands
+└── mcp.json                   # MCP servers
 ```
 
 ## 2. `atlana.yaml`
 
-Schema: [`schemas/atlana.schema.json`](schemas/atlana.schema.json) (JSON Schema 2020-12). A CLI embute **este mesmo arquivo**, então o schema publicado e o validado nunca divergem.
+Schema: [`schemas/atlana.schema.json`](schemas/atlana.schema.json) (JSON Schema 2020-12). The CLI embeds **this same file**, so the published schema and the one it validates against never diverge.
 
 ```yaml
-apiVersion: atlana/v1    # obrigatório
-kind: Pack                     # obrigatório
-name: hello                    # obrigatório; regras de nome de Agent Skills
-version: 0.1.0                 # obrigatório; SemVer 2.0
-description: O que o pack faz. # obrigatório; 1-1024 caracteres
+apiVersion: atlana/v1          # required
+kind: Pack                     # required
+name: hello                    # required; Agent Skills name rules
+version: 0.1.0                 # required; SemVer 2.0
+description: What the pack does. # required; 1-1024 characters
 license: MIT
 visibility: public             # public | private
 authors: [atlana-ai-hq]
 
-modules:                       # cada módulo é instalável sozinho (--only)
-  rules: [AGENTS.md]           # caminhos relativos ao pack
+modules:                       # each module can be installed on its own (--only)
+  rules: [AGENTS.md]           # paths relative to the pack
   skills: [conventional-commit-message]
   agents: []
   hooks: []
   commands: []
-  mcp: []                      # chaves de mcp.json → mcpServers
+  mcp: []                      # keys of mcp.json → mcpServers
 
 requires:
-  packs: [outro-pack@^1]
+  packs: [other-pack@^1]
   bins: [git]
-  env: [GITHUB_TOKEN]          # só NOMES de variáveis; valores nunca
+  env: [GITHUB_TOKEN]          # variable NAMES only; never values
 
 targets:
-  include: []                  # vazio = todos os agentes
+  include: []                  # empty = every agent
   exclude: [grok]
-  overrides: {}                # ajustes por agente (reservado)
+  overrides: {}                # per-agent adjustments (reserved)
 ```
 
-Regras adicionais (checadas pela CLI, além do schema):
+Extra rules (checked by the CLI, beyond the schema):
 
-- Campos desconhecidos na raiz são erro. Use o prefixo `x-` para extensões.
-- Cada item de `modules` precisa existir no pack (`skills/<n>/SKILL.md`, `agents/<n>.md`, `hooks/<n>/hook.yaml`, `commands/<n>.md`, chave em `mcp.json`).
-- Caminhos de `rules` precisam ser relativos e ficar dentro do pack.
-- Um diretório em `skills/` que não está em `modules.skills` gera **aviso** (não é instalado).
+- Unknown top-level fields are an error. Use the `x-` prefix for extensions.
+- Every item in `modules` must exist in the pack (`skills/<n>/SKILL.md`, `agents/<n>.md`, `hooks/<n>/hook.yaml`, `commands/<n>.md`, a key in `mcp.json`).
+- `rules` paths must be relative and stay inside the pack.
+- A directory in `skills/` that isn't in `modules.skills` produces a **warning** (it isn't installed).
 
 ## 3. Skills
 
-Seguem a spec Agent Skills sem extensões:
+They follow the Agent Skills spec with no extensions:
 
-- `name`: obrigatório, 1-64 caracteres `a-z`, `0-9` e `-`, sem hífen no início, no fim ou duplo, e **igual ao nome do diretório**.
-- `description`: obrigatório, 1-1024 caracteres.
-- Opcionais: `license`, `compatibility` (≤ 500), `metadata` (mapa texto → texto), `allowed-tools` (texto).
-- Outros campos geram aviso: alguns agentes aceitam extras, mas não é portável.
+- `name`: required, 1-64 characters `a-z`, `0-9` and `-`, with no leading, trailing or double hyphen, and **equal to the directory name**.
+- `description`: required, 1-1024 characters.
+- Optional: `license`, `compatibility` (≤ 500), `metadata` (text → text map), `allowed-tools` (text).
+- Other fields produce a warning: some agents accept extras, but they aren't portable.
 
 ## 4. Hooks
 
 ```yaml
-name: protect-plan-files     # igual ao diretório hooks/<nome>/
+name: protect-plan-files     # equal to the hooks/<name>/ directory
 event: pre_tool              # pre_tool | post_tool | prompt_submit | session_start | stop
-match:                       # só em pre_tool e post_tool; vazio = tudo
+match:                       # only in pre_tool and post_tool; empty = everything
   tool: [edit, write]        # shell | edit | write | read | mcp
-  path: [".plan/**"]         # globs relativos ao projeto (*, ?, **)
-run: ./run.sh                # relativo ao hook, executável; recebe o JSON normalizado no stdin
-timeout: 10                  # 1 a 60 segundos (padrão 30)
-fallback: rule               # agente sem hooks: rule (usa rule.md ao lado) | skip (padrão) | fail
+  path: [".plan/**"]         # globs relative to the project (*, ?, **)
+run: ./run.sh                # relative to the hook, executable; gets the normalized JSON on stdin
+timeout: 10                  # 1 to 60 seconds (default 30)
+fallback: rule               # agent without hooks: rule (uses the rule.md next to it) | skip (default) | fail
 ```
 
-O script recebe no stdin `{"event","agent","tool","path","command","prompt","cwd"}`. **Exit 2 nega a ação**, e o stderr vira o motivo mostrado ao agente; qualquer outro erro ou estouro de tempo só gera aviso. O stdout é descartado.
+The script gets `{"event","agent","tool","path","command","prompt","cwd"}` on stdin. **Exit 2 denies the action**, and stderr becomes the reason shown to the agent; any other error or a timeout only produces a warning. Stdout is discarded.
 
-**Hooks nunca entram em silêncio.** Um `install` sem `--only` pula os hooks com um aviso; é preciso `--only hooks`, e o plano diz o que vai rodar.
+**Hooks are never installed silently.** An `install` without `--only` skips the hooks with a warning; you need `--only hooks`, and the plan says what will run.
 
 ## 5. Subagents
 
 ```markdown
 ---
-name: planner                           # igual ao nome do arquivo agents/<nome>.md
-description: Roda o planejamento em contexto isolado.
+name: planner                           # equal to the file name agents/<name>.md
+description: Runs planning in an isolated context.
 tools: [read, search, shell:readonly]   # read | search | edit | write | shell | shell:readonly | web | mcp
-model: inherit                          # inherit (padrão) | fast | smart
+model: inherit                          # inherit (default) | fast | smart
 ---
 
-Prompt do subagent (obrigatório).
+The subagent's prompt (required).
 ```
 
-Sem `tools`, o subagent herda todas as ferramentas. Uma ferramenta sem equivalente seguro no agente é deixada de fora, com aviso. Se nenhuma sobra, o subagent não é instalado, porque no agente uma lista vazia significa "todas".
+Without `tools`, the subagent inherits every tool. A tool with no safe equivalent in the agent is left out, with a warning. If none is left, the subagent isn't installed, because in the agent an empty list means "all".
 
-## 6. Instalação: garantias
+## 6. Installation guarantees
 
-Toda implementação da CLI precisa respeitar:
+Every implementation of the CLI must honor:
 
-1. **Plano antes de aplicar.** `install` e `uninstall` mostram cada arquivo que vão criar, atualizar ou remover. `--dry-run` para aí; sem terminal, só aplica com `--yes`.
-2. **Nunca sobrescrever o que não é do Atlana.** Um arquivo que já existe só é atualizado se o `atlana.lock` diz que é nosso **e** o hash bate (ninguém editou). Senão é conflito e nada é escrito.
-3. **Lockfile.** `~/.config/atlana/atlana.lock` (escopo `user`, respeita `XDG_CONFIG_HOME`) ou `./atlana.lock` (escopo `project`), com pack, versão, origem, agente, módulo e `sha256` de cada arquivo. Itens mantidos dentro de arquivos que não são do Atlana (servidores MCP) ficam em `keys`: caminho, nome e `sha256` do valor normalizado.
-4. **Uninstall exato.** Remove só arquivos do lock cujo hash ainda bate. Arquivos editados são mantidos e avisados.
-5. **Segredos nunca são gravados.** Manifestos listam nomes de variáveis, e em `mcp.json` os valores de `env` e `headers` só podem ser `${NOME}` (headers aceitam também `Bearer ${NOME}`). Valor literal é erro no `validate`.
-6. **Merge não destrutivo.** Configs de agentes são editadas servidor a servidor; as outras chaves e servidores ficam como estavam. Se o arquivo mudou entre o plano e o apply, nada é gravado nele.
+1. **Plan before applying.** `install` and `uninstall` show every file they'll create, update or remove. `--dry-run` stops there; without a terminal, they apply only with `--yes`.
+2. **Never overwrite what isn't Atlana's.** An existing file is only updated if `atlana.lock` says it's ours **and** the hash matches (nobody edited it). Otherwise it's a conflict and nothing is written.
+3. **Lockfile.** `~/.config/atlana/atlana.lock` (`user` scope, honors `XDG_CONFIG_HOME`) or `./atlana.lock` (`project` scope), with pack, version, source, agent, module and the `sha256` of each file. Items kept inside files that aren't Atlana's (MCP servers) go in `keys`: path, name and the `sha256` of the normalized value.
+4. **Exact uninstall.** It removes only files from the lock whose hash still matches. Edited files are kept, with a warning.
+5. **Secrets are never written.** Manifests list variable names, and in `mcp.json` the values of `env` and `headers` can only be `${NAME}` (headers also accept `Bearer ${NAME}`). A literal value is an error in `validate`.
+6. **Non-destructive merge.** Agent configs are edited one server at a time; the other keys and servers stay as they were. If the file changed between the plan and the apply, nothing is written to it.
 
-## 7. Onde cada agente recebe skills (v0.1)
+## 7. Where each agent gets skills
 
-| Agente | `--scope user` | `--scope project` |
+| Agent | `--scope user` | `--scope project` |
 |---|---|---|
 | Cursor (`cursor`) | `~/.cursor/skills/<skill>/` | `.cursor/skills/<skill>/` |
 | Claude Code (`claude`) | `~/.claude/skills/<skill>/` | `.claude/skills/<skill>/` |
 | Codex CLI (`codex`) | `~/.agents/skills/<skill>/` | `.agents/skills/<skill>/` |
-| Antigravity (`antigravity`) | `~/.gemini/config/skills/<skill>/` | `.agents/skills/<skill>/` (a mesma pasta do Codex) |
-| Grok Bot (`grok`), só exporta | `$XDG_CONFIG_HOME/atlana/exports/grok/skills/<skill>/` (padrão `~/.config/...`) | `.atlana/exports/grok/skills/<skill>/` |
-| Crush (`crush`) | `$CRUSH_SKILLS_DIR` ou `$XDG_CONFIG_HOME/crush/skills/<skill>/` | `.crush/skills/<skill>/` |
+| Antigravity (`antigravity`) | `~/.gemini/config/skills/<skill>/` | `.agents/skills/<skill>/` (the same folder as Codex) |
+| Grok Bot (`grok`), export only | `$XDG_CONFIG_HOME/atlana/exports/grok/skills/<skill>/` (default `~/.config/...`) | `.atlana/exports/grok/skills/<skill>/` |
+| Crush (`crush`) | `$CRUSH_SKILLS_DIR` or `$XDG_CONFIG_HOME/crush/skills/<skill>/` | `.crush/skills/<skill>/` |
 | OpenCode (`opencode`) | `$XDG_CONFIG_HOME/opencode/skills/<skill>/` | `.opencode/skills/<skill>/` |
 
-O OpenCode também lê `.claude/skills` e `.agents/skills` (user e project). Se o mesmo pack vai para o Claude Code ou o Codex no mesmo escopo (no mesmo comando ou já no lock), o atlana não grava uma terceira cópia em `skills/` do OpenCode e remove as que ele mesmo gravou antes. Com `OPENCODE_DISABLE_EXTERNAL_SKILLS` (ou `OPENCODE_DISABLE_CLAUDE_CODE*`, para o Claude) no ambiente, a cópia volta.
+OpenCode also reads `.claude/skills` and `.agents/skills` (user and project). If the same pack goes to Claude Code or Codex in the same scope (in the same command or already in the lock), atlana doesn't write a third copy to OpenCode's `skills/` and removes the copies it wrote there before. With `OPENCODE_DISABLE_EXTERNAL_SKILLS` (or `OPENCODE_DISABLE_CLAUDE_CODE*`, for Claude) in the environment, the copy comes back.
 
-O Grok Bot não tem pasta local de skills: o adaptador exporta as skills sem mudanças, e a pessoa envia cada pasta pelo próprio Grok. O lock registra os arquivos exportados como qualquer outra instalação.
+Grok Bot has no local skills folder: the adapter exports the skills unchanged, and the user uploads each folder in Grok itself. The lock records the exported files like any other install.
 
-## 8. Onde cada agente recebe rules (v0.1)
+## 8. Where each agent gets rules
 
-Cada arquivo de `modules.rules` é instalado como arquivo próprio do Atlana. O `CLAUDE.md` e o `AGENTS.md` da pessoa nunca são tocados (ADR 0003).
+Each file in `modules.rules` is installed as Atlana's own file. The user's `CLAUDE.md` and `AGENTS.md` are never touched (ADR 0003).
 
-| Agente | `--scope user` | `--scope project` | Ativação |
+| Agent | `--scope user` | `--scope project` | Activation |
 |---|---|---|---|
-| Claude Code (`claude`) | `~/.claude/rules/atlana-<pack>/<arquivo>` | `.claude/rules/atlana-<pack>/<arquivo>` | automática |
-| Cursor (`cursor`) | não suportado (rules de usuário ficam no app) | `.cursor/rules/atlana-<pack>-<slug>.mdc` | automática (`alwaysApply: true`) |
-| Antigravity (`antigravity`) | `~/.gemini/config/rules/atlana-<pack>-<arquivo>.md` | `.agents/rules/atlana-<pack>-<arquivo>.md` | arquivo plano com `trigger: always_on`; carregado sozinho |
-| OpenCode (`opencode`) | `$XDG_CONFIG_HOME/opencode/atlana/atlana-<pack>/<arquivo>.md` (plano: `docs/x.md` vira `docs-x.md`) | `.opencode/atlana/atlana-<pack>/<arquivo>.md` | um item por pack em `instructions` do `opencode.json(c)`: caminho absoluto `…/atlana-<pack>/*.md` (user) ou `.opencode/atlana/atlana-<pack>/*.md` (project) |
-| Codex CLI (`codex`) | `$CODEX_HOME/atlana/atlana-<pack>/<arquivo>` (padrão `~/.codex`) | `.codex/atlana/atlana-<pack>/<arquivo>` | manual, no `AGENTS.md` |
+| Claude Code (`claude`) | `~/.claude/rules/atlana-<pack>/<file>` | `.claude/rules/atlana-<pack>/<file>` | automatic |
+| Cursor (`cursor`) | not supported (user rules live in the app) | `.cursor/rules/atlana-<pack>-<slug>.mdc` | automatic (`alwaysApply: true`) |
+| Antigravity (`antigravity`) | `~/.gemini/config/rules/atlana-<pack>-<file>.md` | `.agents/rules/atlana-<pack>-<file>.md` | flat file with `trigger: always_on`; loaded on its own |
+| OpenCode (`opencode`) | `$XDG_CONFIG_HOME/opencode/atlana/atlana-<pack>/<file>.md` (flat: `docs/x.md` becomes `docs-x.md`) | `.opencode/atlana/atlana-<pack>/<file>.md` | one item per pack in `instructions` of `opencode.json(c)`: absolute path `…/atlana-<pack>/*.md` (user) or `.opencode/atlana/atlana-<pack>/*.md` (project) |
+| Codex CLI (`codex`) | `$CODEX_HOME/atlana/atlana-<pack>/<file>` (default `~/.codex`) | `.codex/atlana/atlana-<pack>/<file>` | manual, in `AGENTS.md` |
 
-No `.mdc` do Cursor, o `<slug>` é o caminho sem extensão com `/` trocado por `-`, e um frontmatter do arquivo de origem é substituído pelo do Cursor.
+In Cursor's `.mdc`, `<slug>` is the path without extension with `/` replaced by `-`, and any frontmatter in the source file is replaced by Cursor's.
 
-## 9. Onde cada agente recebe servidores MCP (v0.1)
+## 9. Where each agent gets MCP servers
 
-Cada servidor de `modules.mcp` entra por merge (ADR 0004). `${PLUGIN_ROOT}` vira o diretório do pack.
+Each server in `modules.mcp` is merged in (ADR 0004). `${PLUGIN_ROOT}` becomes the pack's directory.
 
-| Agente | `--scope user` | `--scope project` | Tradução |
+| Agent | `--scope user` | `--scope project` | Translation |
 |---|---|---|---|
-| Claude Code (`claude`) | `~/.claude.json` → `mcpServers` | `.mcp.json` → `mcpServers` | igual; `url` sem `type` ganha `type: http` |
-| Cursor (`cursor`) | `~/.cursor/mcp.json` → `mcpServers` | `.cursor/mcp.json` → `mcpServers` | `${VAR}` vira `${env:VAR}` |
-| Antigravity (`antigravity`) | `~/.gemini/config/mcp_config.json` → `mcpServers` | não suportado | não expande `${VAR}`: `"NOME": "${NOME}"` em `env` sai da entrada (o servidor herda a variável do `agy`); outro `${VAR}` (ex.: `Bearer ${TOKEN}` em `headers`) recusa o servidor; `sse` é recusado |
-| OpenCode (`opencode`) | `$XDG_CONFIG_HOME/opencode/opencode.json` (ou `.jsonc`, se existir) → `mcp` | `opencode.json` na raiz → `mcp` | stdio vira `type: local` com `command` em array e `environment`; HTTP/SSE vira `type: remote`; `${VAR}` vira `{env:VAR}`; `cwd` é recusado |
-| Codex CLI (`codex`) | `$CODEX_HOME/config.toml` (padrão `~/.codex`) → `[mcp_servers.<nome>]` | `.codex/config.toml` | `env` vira `env_vars` (a variável precisa ter o mesmo nome); `Authorization: Bearer ${X}` vira `bearer_token_env_var`; outros headers, `env_http_headers` |
+| Claude Code (`claude`) | `~/.claude.json` → `mcpServers` | `.mcp.json` → `mcpServers` | unchanged; a `url` without `type` gets `type: http` |
+| Cursor (`cursor`) | `~/.cursor/mcp.json` → `mcpServers` | `.cursor/mcp.json` → `mcpServers` | `${VAR}` becomes `${env:VAR}` |
+| Antigravity (`antigravity`) | `~/.gemini/config/mcp_config.json` → `mcpServers` | not supported | doesn't expand `${VAR}`: `"NAME": "${NAME}"` in `env` is dropped from the entry (the server inherits the variable from `agy`); any other `${VAR}` (e.g. `Bearer ${TOKEN}` in `headers`) refuses the server; `sse` is refused |
+| OpenCode (`opencode`) | `$XDG_CONFIG_HOME/opencode/opencode.json` (or `.jsonc`, if it exists) → `mcp` | `opencode.json` at the root → `mcp` | stdio becomes `type: local` with `command` as an array and `environment`; HTTP/SSE becomes `type: remote`; `${VAR}` becomes `{env:VAR}`; `cwd` is refused |
+| Codex CLI (`codex`) | `$CODEX_HOME/config.toml` (default `~/.codex`) → `[mcp_servers.<name>]` | `.codex/config.toml` | `env` becomes `env_vars` (the variable must keep its name); `Authorization: Bearer ${X}` becomes `bearer_token_env_var`; other headers, `env_http_headers` |
 
-No Codex, se o `config.toml` declara `mcp_servers` de outro jeito (tabela `[mcp_servers]`, inline ou chave com ponto), a instalação para com conflito.
+In Codex, if `config.toml` declares `mcp_servers` some other way (an `[mcp_servers]` table, inline or a dotted key), the install stops with a conflict.
 
-## 10. Onde cada agente recebe subagents e hooks (v0.1)
+## 10. Where each agent gets subagents and hooks
 
-| Agente | Subagents | Hooks |
+| Agent | Subagents | Hooks |
 |---|---|---|
-| Claude Code (`claude`) | `.claude/agents/<nome>.md` (tools `Read, Grep…`; model `inherit/haiku/opus`) | `.claude/settings.json` → `hooks` (`PreToolUse`, `PostToolUse`, `UserPromptSubmit`, `SessionStart`, `Stop`) |
-| Antigravity (`antigravity`) | `~/.gemini/config/agents/<nome>/agent.md` ou `.agents/agents/<nome>/agent.md` (`subagent: true`, `mainAgent: false`; tools `read_file`, `edit_file`, `write_file`, `run_command`, `search_web`; sem `tools` no pack = lista completa; `model` fica o da sessão, com aviso) | `hooks.json` da mesma raiz, hook nomeado `atlana` (`PreToolUse`, `PostToolUse`, `SessionStart`, `Stop`; sem `prompt_submit`). O `matcher` de `PreToolUse`/`PostToolUse` é a união das ferramentas que os hooks instalados filtram (ex.: `run_command` para `tool: [shell]`), ou `*` se algum hook não filtra; as outras ferramentas nem chamam o dispatcher. O dispatcher responde em JSON no stdout: `{"decision":"deny"}` quando um hook nega em `pre_tool`, `{"decision":"ask"}` quando nenhum nega (o Antigravity trata a falta de decisão como negação; `ask` devolve ao fluxo normal de permissões) e `{}` nos outros eventos; nunca `allow` |
-| OpenCode (`opencode`) | `$XDG_CONFIG_HOME/opencode/agents/<nome>.md` ou `.opencode/agents/<nome>.md` (`mode: subagent`; `permission` com `edit`, `bash`, `webfetch`; `shell:readonly` vira `bash: ask`; leitura e busca sempre liberadas; `fast`/`smart` usam o modelo da sessão) | plugin gerado por pack em `$XDG_CONFIG_HOME/opencode/plugins/atlana-<pack>.js` (ou `.opencode/plugins/`), que chama `atlana hook dispatch --pack <pack>`: `tool.execute.before` (nega com exit 2), `tool.execute.after`, `session.created`, `session.idle`; sem `prompt_submit` |
-| Cursor (`cursor`) | `.cursor/agents/<nome>.md` (`model: inherit`; sem lista de ferramentas: `readonly: true` quando o pack não pede `edit`, `write` nem `shell`, senão todas as da sessão, com aviso). O Cursor também lê `.claude/agents`: se o pack vai para o Claude Code no mesmo escopo, nada é gravado em `.cursor/agents` | sem hooks (`fallback`) |
-| Codex (`codex`) | `.codex/agents/<nome>.toml` (`name`, `description`, `developer_instructions`). O sandbox e as aprovações são sempre os da sessão: sem `edit`/`write`, o prompt ganha "Não edite nem crie arquivos.", com aviso; sem `shell`, `[features] shell_tool = false`; `model` fica o da sessão | sem hooks (`fallback`) |
-| Cursor, Codex | pulado, com aviso | `fallback` de cada hook |
-| Grok Bot | pulado, com aviso | `skip` (não tem rules) |
+| Claude Code (`claude`) | `.claude/agents/<name>.md` (tools `Read, Grep…`; model `inherit/haiku/opus`) | `.claude/settings.json` → `hooks` (`PreToolUse`, `PostToolUse`, `UserPromptSubmit`, `SessionStart`, `Stop`) |
+| Antigravity (`antigravity`) | `~/.gemini/config/agents/<name>/agent.md` or `.agents/agents/<name>/agent.md` (`subagent: true`, `mainAgent: false`; tools `read_file`, `edit_file`, `write_file`, `run_command`, `search_web`; no `tools` in the pack = the full list; `model` stays the session's, with a warning) | `hooks.json` in the same root, in a hook named `atlana` (`PreToolUse`, `PostToolUse`, `SessionStart`, `Stop`; no `prompt_submit`). The `PreToolUse`/`PostToolUse` `matcher` is the union of the tools the installed hooks filter on (e.g. `run_command` for `tool: [shell]`), or `*` if some hook doesn't filter; the other tools don't even call the dispatcher. The dispatcher answers with JSON on stdout: `{"decision":"deny"}` when a hook denies in `pre_tool`, `{"decision":"ask"}` when none does (Antigravity treats no decision as a denial; `ask` hands the call back to the normal permission flow) and `{}` in the other events; never `allow` |
+| OpenCode (`opencode`) | `$XDG_CONFIG_HOME/opencode/agents/<name>.md` or `.opencode/agents/<name>.md` (`mode: subagent`; `permission` with `edit`, `bash`, `webfetch`; `shell:readonly` becomes `bash: ask`; read and search always allowed; `fast`/`smart` use the session's model) | one generated plugin per pack in `$XDG_CONFIG_HOME/opencode/plugins/atlana-<pack>.js` (or `.opencode/plugins/`), which calls `atlana hook dispatch --pack <pack>`: `tool.execute.before` (denies with exit 2), `tool.execute.after`, `session.created`, `session.idle`; no `prompt_submit` |
+| Cursor (`cursor`) | `.cursor/agents/<name>.md` (`model: inherit`; no tool list: `readonly: true` when the pack asks for no `edit`, `write` or `shell`, otherwise every tool of the session, with a warning). Cursor also reads `.claude/agents`: if the pack goes to Claude Code in the same scope, nothing is written to `.cursor/agents` | no hooks (`fallback`) |
+| Codex (`codex`) | `.codex/agents/<name>.toml` (`name`, `description`, `developer_instructions`). The sandbox and approvals are always the session's: without `edit`/`write`, the prompt gets "Don't edit or create files.", with a warning; without `shell`, `[features] shell_tool = false`; `model` stays the session's | no hooks (`fallback`) |
+| Grok Bot | skipped, with a warning | `skip` (it has no rules) |
 
-Os caminhos valem para `--scope user` (em `~`) e `--scope project` (no projeto). Os scripts são copiados para `$XDG_CONFIG_HOME/atlana/hooks/<agente>/<pack>/<hook>/` (user) ou `.atlana/hooks/<agente>/<pack>/<hook>/` (project). Na config do agente entra **um item por evento**, compartilhado entre packs, que chama `atlana hook dispatch`. O binário precisa continuar no caminho em que estava no `install` (use `go install`, não `go run`).
+The paths apply to `--scope user` (in `~`) and `--scope project` (in the project). The scripts are copied to `$XDG_CONFIG_HOME/atlana/hooks/<agent>/<pack>/<hook>/` (user) or `.atlana/hooks/<agent>/<pack>/<hook>/` (project). The agent's config gets **one item per event**, shared between packs, which calls `atlana hook dispatch`. The binary must stay at the path it had at `install` time (use `go install`, not `go run`).
 
-No Claude Code e no Antigravity, `shell:readonly` e `mcp` não têm equivalente e ficam de fora (não há curinga portável).
+In Claude Code and Antigravity, `shell:readonly` and `mcp` have no equivalent and are left out (there's no portable wildcard).
 
-## 11. Origens remotas e registry (v0.1)
+## 11. Remote sources and registry
 
-`atlana install` aceita, nesta ordem:
+`atlana install` accepts, in this order:
 
-1. **Origem GitHub:** `github:owner/repo[//caminho][@ref]`. O `ref` pode ser branch, tag ou commit; sem ele, vale a branch padrão.
-2. **Caminho local** de um pack.
-3. **Nome do registry:** `<nome>[//caminho][@ref]`.
+1. **GitHub source:** `github:owner/repo[//path][@ref]`. The `ref` can be a branch, tag or commit; without it, the default branch is used.
+2. **Local path** of a pack.
+3. **Registry name:** `<name>[//path][@ref]`.
 
-A busca usa o `git` da pessoa, com o prompt de senha desligado. Primeiro HTTPS (com o `gh auth git-credential` somado aos credential helpers, se o `gh` estiver no PATH) e depois SSH (`BatchMode`). O repo fica em cache em `$XDG_CACHE_HOME/atlana/sources/github/<owner>/<repo>` (padrão `~/.cache/...`). O lock grava a origem com o **commit exato** (`github:o/r//caminho@<sha>`). Nenhum token é lido ou gravado.
+Fetching uses the user's own `git`, with the password prompt turned off. First HTTPS (with `gh auth git-credential` added to the credential helpers, if `gh` is on the PATH) and then SSH (`BatchMode`). The repo is cached in `$XDG_CACHE_HOME/atlana/sources/github/<owner>/<repo>` (default `~/.cache/...`). The lock records the source with the **exact commit** (`github:o/r//path@<sha>`). No token is read or written.
 
-O registry fica em `$XDG_CONFIG_HOME/atlana/hub.yaml`:
+The registry lives in `$XDG_CONFIG_HOME/atlana/hub.yaml`:
 
 ```yaml
 apiVersion: atlana/v1
 kind: HubRegistry
 projects:
-  - name: atlana                 # nome de pack (minúsculas e hífens), único
-    origin: github:atlana-ai-hq/atlana   # só o repo, sem //caminho nem @ref
+  - name: atlana                 # pack name (lowercase and hyphens), unique
+    origin: github:atlana-ai-hq/atlana   # just the repo, no //path or @ref
     visibility: public           # public | private
 ```
 
-`atlana registry list` só mostra projetos `private` quando `git ls-remote` consegue acessá-los com a autenticação atual (`--all` mostra todos, com o estado). Campos desconhecidos são erro, e isso inclui qualquer tentativa de guardar um token.
+`atlana registry list` only shows `private` projects when `git ls-remote` can reach them with the current authentication (`--all` shows all of them, with their state). Unknown fields are an error, and that includes any attempt to store a token.
 
-## 12. Plugins nativos: `atlana build` (v0.1)
+## 12. Native plugins: `atlana build`
 
-`atlana build <pack> --target <t>[,<t>] [--out dist] [--only …]` gera um artefato por target em `<out>/<target>/<nome>/`, para quem não quer a CLI. Os hooks só entram com `--only hooks`, como no `install`.
+`atlana build <pack> --target <t>[,<t>] [--out dist] [--only …]` generates one artifact per target in `<out>/<target>/<name>/`, for people who don't want the CLI. Hooks are included only with `--only hooks`, as in `install`.
 
-| Target | Manifesto | Skills | Rules | Subagents | Hooks | MCP |
+| Target | Manifest | Skills | Rules | Subagents | Hooks | MCP |
 |---|---|---|---|---|---|---|
-| `claude-plugin` | `.claude-plugin/plugin.json` | `skills/` | não (plugins não carregam `CLAUDE.md`) | `agents/` | `hooks/hooks.json` | `.mcp.json` (`${CLAUDE_PLUGIN_ROOT}`) |
-| `cursor-plugin` | `.cursor-plugin/plugin.json` | `skills/` | `rules/*.mdc` | não | `fallback` (`rule` vira `.mdc`) | `mcp.json` (sem servidores que usam `${PLUGIN_ROOT}`) |
-| `agent-plugin` | `plugin.json` (Agent Plugins 1.0.0) | `skills/` | não | não | não | `mcp.json` (só servidores sem `${VAR}`) |
+| `claude-plugin` | `.claude-plugin/plugin.json` | `skills/` | no (plugins don't load `CLAUDE.md`) | `agents/` | `hooks/hooks.json` | `.mcp.json` (`${CLAUDE_PLUGIN_ROOT}`) |
+| `cursor-plugin` | `.cursor-plugin/plugin.json` | `skills/` | `rules/*.mdc` | no | `fallback` (`rule` becomes `.mdc`) | `mcp.json` (without servers that use `${PLUGIN_ROOT}`) |
+| `agent-plugin` | `plugin.json` (Agent Plugins 1.0.0) | `skills/` | no | no | no | `mcp.json` (only servers without `${VAR}`) |
 
-- **Hooks em plugin:** chamam `atlana hook dispatch` com a pasta `hooks/atlana` do plugin, então quem instala precisa do `atlana` no PATH.
-- **`agent-plugin`:** segue os campos fechados da spec e os `$schema` exatos. Como a spec não expande variáveis de ambiente e proíbe segredos, servidores que dependem de `${VAR}` ficam de fora, com aviso.
-- **Arquivos de apoio:** arquivos e pastas do pack fora dos módulos (ex.: `bin/`, `LICENSE`, `README.md`) são copiados para a raiz do artefato. Sem `README.md` no pack, o build gera um.
-- **Sobrescrita:** o diretório de saída só é substituído se tiver o marcador `.atlana-build.json`; qualquer outro conteúdo é recusado.
+- **Hooks in a plugin:** they call `atlana hook dispatch` with the plugin's `hooks/atlana` folder, so whoever installs it needs `atlana` on the PATH.
+- **`agent-plugin`:** follows the spec's closed set of fields and its exact `$schema` values. Since the spec doesn't expand environment variables and forbids secrets, servers that depend on `${VAR}` are left out, with a warning.
+- **Support files:** files and folders of the pack outside the modules (e.g. `bin/`, `LICENSE`, `README.md`) are copied to the artifact's root. Without a `README.md` in the pack, the build generates one (in English).
+- **Overwriting:** the output directory is only replaced if it has the `.atlana-build.json` marker; any other content is refused.
 
-## Commands
+## 13. Commands
 
-`commands/<nome>.md` é um slash command: frontmatter com `description` (obrigatório) e `argument-hint` (opcional), e o corpo é o prompt. `$ARGUMENTS` é o texto digitado depois do comando. O nome vem do arquivo.
+`commands/<name>.md` is a slash command: frontmatter with `description` (required) and `argument-hint` (optional), and the body is the prompt. `$ARGUMENTS` is the text typed after the command. The name comes from the file.
 
-| Agente | Destino (user / project) | Tradução |
+| Agent | Destination (user / project) | Translation |
 |---|---|---|
-| Claude Code | `~/.claude/commands/` / `.claude/commands/` | igual |
-| Antigravity | `~/.gemini/config/skills/<nome>/SKILL.md` / `.agents/skills/` | vira skill (no Antigravity a skill é o `/<nome>`; workflows estão descontinuados); `$ARGUMENTS` vira uma instrução |
-| Cursor | `~/.cursor/commands/` / `.cursor/commands/` | Markdown puro; o Cursor anexa o texto digitado (aviso se o corpo usa `$ARGUMENTS`) |
-| OpenCode | `$XDG_CONFIG_HOME/opencode/commands/` / `.opencode/commands/` | `description` + corpo; sem `argument-hint` |
-| Codex, Crush, Grok | não instalado | os custom prompts do Codex foram descontinuados: use uma skill |
+| Claude Code | `~/.claude/commands/` / `.claude/commands/` | unchanged |
+| Antigravity | `~/.gemini/config/skills/<name>/SKILL.md` / `.agents/skills/` | becomes a skill (in Antigravity the skill is `/<name>`; workflows are deprecated); `$ARGUMENTS` becomes an instruction |
+| Cursor | `~/.cursor/commands/` / `.cursor/commands/` | plain Markdown; Cursor appends the typed text (warning if the body uses `$ARGUMENTS`) |
+| OpenCode | `$XDG_CONFIG_HOME/opencode/commands/` / `.opencode/commands/` | `description` + body; no `argument-hint` |
+| Codex, Crush, Grok | not installed | Codex custom prompts are deprecated: use a skill |
 
-`$1`…`$9` só funcionam no Claude Code e no OpenCode; o `validate` avisa. No `atlana build`, commands entram no plugin do Claude.
+`$1`…`$9` only work in Claude Code and OpenCode; `validate` warns. In `atlana build`, commands go into the Claude plugin.
+
+## 14. CLI language
+
+The CLI's messages are in English. With `ATLANA_LANG=pt-BR`, or a `LC_ALL`, `LC_MESSAGES` or `LANG` starting with `pt`, they're in Brazilian Portuguese; `ATLANA_LANG=en` forces English. Files atlana writes into agents (generated rules, plugins, the Codex prompt prefix) are always in English, so their hashes don't depend on the locale.

@@ -1,6 +1,6 @@
-// Package registry é o índice local do Hub (hub.yaml): nomes de projetos Atlana
-// e as origens github:owner/repo de cada um. Não guarda tokens nem conteúdo:
-// repos privados só ficam visíveis quando a autenticação da pessoa alcança.
+// Package registry is the Hub's local index (hub.yaml): names of Atlana projects
+// and each one's github:owner/repo source. It keeps no tokens and no content:
+// private repos are listed only when the user's own authentication reaches them.
 package registry
 
 import (
@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"sort"
 
+	"github.com/atlana-ai-hq/atlana/internal/i18n"
+
 	"gopkg.in/yaml.v3"
 
 	"github.com/atlana-ai-hq/atlana/internal/manifest"
@@ -18,27 +20,27 @@ import (
 	"github.com/atlana-ai-hq/atlana/spec"
 )
 
-// FileName é o nome do arquivo do registry.
+// FileName is the registry's file name.
 const FileName = "hub.yaml"
 
 // Kind do documento.
 const Kind = "HubRegistry"
 
-// Project é uma entrada do registry.
+// Project is a registry entry.
 type Project struct {
 	Name       string `yaml:"name"`
 	Origin     string `yaml:"origin"`
 	Visibility string `yaml:"visibility"`
 }
 
-// Registry é o conteúdo de hub.yaml.
+// Registry is the content of hub.yaml.
 type Registry struct {
 	APIVersion string    `yaml:"apiVersion"`
 	Kind       string    `yaml:"kind"`
 	Projects   []Project `yaml:"projects"`
 }
 
-// Path devolve $XDG_CONFIG_HOME/atlana/hub.yaml (padrão ~/.config/atlana/hub.yaml).
+// Path returns $XDG_CONFIG_HOME/atlana/hub.yaml (default ~/.config/atlana/hub.yaml).
 func Path(home, xdgConfigHome string) string {
 	base := xdgConfigHome
 	if base == "" {
@@ -47,7 +49,7 @@ func Path(home, xdgConfigHome string) string {
 	return filepath.Join(base, "atlana", FileName)
 }
 
-// Load lê o registry; se não existir, devolve um vazio.
+// Load reads the registry; if it doesn't exist, it returns an empty one.
 func Load(path string) (*Registry, error) {
 	raw, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
@@ -60,7 +62,7 @@ func Load(path string) (*Registry, error) {
 	dec := yaml.NewDecoder(bytes.NewReader(raw))
 	dec.KnownFields(true)
 	if err := dec.Decode(r); err != nil {
-		return nil, fmt.Errorf("%s inválido: %w", path, err)
+		return nil, i18n.Errorf("invalid %s: %w", path, err)
 	}
 	if err := r.Validate(); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
@@ -68,21 +70,21 @@ func Load(path string) (*Registry, error) {
 	return r, nil
 }
 
-// Validate confere apiVersion, kind e cada projeto.
+// Validate checks apiVersion, kind and each project.
 func (r *Registry) Validate() error {
 	if !spec.Supported(r.APIVersion) {
-		return fmt.Errorf("apiVersion %q não suportada (esperado %s)", r.APIVersion, spec.APIVersion)
+		return i18n.Errorf("unsupported apiVersion %q (expected %s)", r.APIVersion, spec.APIVersion)
 	}
 	if r.Kind != Kind {
-		return fmt.Errorf("kind %q inválido (esperado %s)", r.Kind, Kind)
+		return i18n.Errorf("invalid kind %q (expected %s)", r.Kind, Kind)
 	}
 	seen := map[string]bool{}
 	for i, p := range r.Projects {
 		if !manifest.ValidName(p.Name) {
-			return fmt.Errorf("projects[%d]: nome %q inválido (minúsculas, números e hífens)", i, p.Name)
+			return i18n.Errorf("projects[%d]: invalid name %q (lowercase letters, digits and hyphens)", i, p.Name)
 		}
 		if seen[p.Name] {
-			return fmt.Errorf("projects[%d]: nome %q repetido", i, p.Name)
+			return i18n.Errorf("projects[%d]: duplicate name %q", i, p.Name)
 		}
 		seen[p.Name] = true
 		o, err := source.Parse(p.Origin)
@@ -90,16 +92,16 @@ func (r *Registry) Validate() error {
 			return fmt.Errorf("projects[%d] (%s): %w", i, p.Name, err)
 		}
 		if o.Path != "" || o.Ref != "" {
-			return fmt.Errorf("projects[%d] (%s): a origem do registry é só o repo (sem //caminho nem @ref)", i, p.Name)
+			return i18n.Errorf("projects[%d] (%s): a registry source is just the repo (no //path or @ref)", i, p.Name)
 		}
 		if p.Visibility != "public" && p.Visibility != "private" {
-			return fmt.Errorf("projects[%d] (%s): visibility precisa ser public ou private", i, p.Name)
+			return i18n.Errorf("projects[%d] (%s): visibility must be public or private", i, p.Name)
 		}
 	}
 	return nil
 }
 
-// Get busca um projeto pelo nome.
+// Get finds a project by name.
 func (r *Registry) Get(name string) (Project, bool) {
 	for _, p := range r.Projects {
 		if p.Name == name {
@@ -109,7 +111,7 @@ func (r *Registry) Get(name string) (Project, bool) {
 	return Project{}, false
 }
 
-// Add insere ou substitui um projeto.
+// Add inserts or replaces a project.
 func (r *Registry) Add(p Project) error {
 	if p.Visibility == "" {
 		p.Visibility = "public"
@@ -130,7 +132,7 @@ func (r *Registry) Add(p Project) error {
 	return nil
 }
 
-// Remove tira um projeto; devolve false se ele não existia.
+// Remove takes a project out; it returns false if it wasn't there.
 func (r *Registry) Remove(name string) bool {
 	out := r.Projects[:0]
 	found := false
@@ -145,13 +147,13 @@ func (r *Registry) Remove(name string) bool {
 	return found
 }
 
-// Save grava de forma atômica.
+// Save writes atomically.
 func (r *Registry) Save(path string) error {
 	if err := r.Validate(); err != nil {
 		return err
 	}
 	var buf bytes.Buffer
-	buf.WriteString("# Registry local do Atlana Hub. Sem tokens: repos privados usam o seu gh ou SSH.\n")
+	buf.WriteString("# Local Atlana Hub registry. No tokens: private repos use your gh or SSH.\n")
 	enc := yaml.NewEncoder(&buf)
 	enc.SetIndent(2)
 	if err := enc.Encode(r); err != nil {
@@ -175,7 +177,7 @@ func (r *Registry) Save(path string) error {
 	return os.Rename(tmp.Name(), path)
 }
 
-// Resolve traduz "<nome>[//caminho][@ref]" para uma origem, se o nome está no registry.
+// Resolve translates "<name>[//path][@ref]" into a source, if the name is in the registry.
 func (r *Registry) Resolve(ref string) (source.Origin, bool, error) {
 	name, rest := ref, ""
 	for i := 0; i < len(ref); i++ {

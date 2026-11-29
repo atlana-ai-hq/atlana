@@ -46,7 +46,7 @@ func TestNormalize(t *testing.T) {
 		t.Fatalf("%+v", ev)
 	}
 	if ev := Normalize("claude", "pre_tool", map[string]any{"cwd": "/proj", "tool_input": map[string]any{"file_path": "/etc/x"}}, cat); ev.Path != "/etc/x" {
-		t.Fatalf("fora do cwd fica absoluto: %+v", ev)
+		t.Fatalf("outside the cwd it stays absolute: %+v", ev)
 	}
 }
 
@@ -62,15 +62,15 @@ func TestDispatch(t *testing.T) {
 	dir := t.TempDir()
 	out := filepath.Join(t.TempDir(), "stdin.json")
 	installHook(t, dir, "p", "guard", "name: guard\nevent: pre_tool\nmatch:\n  tool: [edit]\n  path: [\".plan/**\"]\nrun: ./run.sh\n",
-		"#!/bin/sh\ncat > "+out+"\necho 'não edite .plan' >&2\nexit 2\n")
-	installHook(t, dir, "p", "noisy", "name: noisy\nevent: pre_tool\nrun: ./run.sh\n", "#!/bin/sh\necho falhou >&2\nexit 1\n")
+		"#!/bin/sh\ncat > "+out+"\necho 'do not edit .plan' >&2\nexit 2\n")
+	installHook(t, dir, "p", "noisy", "name: noisy\nevent: pre_tool\nrun: ./run.sh\n", "#!/bin/sh\necho failed >&2\nexit 1\n")
 
 	var errb bytes.Buffer
 	cwd := t.TempDir()
 	if code := Dispatch(dir, Event{Event: "pre_tool", Agent: "claude", Tool: "edit", Path: ".plan/a.md", Cwd: cwd}, &errb); code != 2 {
-		t.Fatalf("esperava 2, veio %d: %s", code, errb.String())
+		t.Fatalf("want 2, got %d: %s", code, errb.String())
 	}
-	if !strings.Contains(errb.String(), "não edite .plan") {
+	if !strings.Contains(errb.String(), "do not edit .plan") {
 		t.Fatalf("stderr: %s", errb.String())
 	}
 	if b, _ := os.ReadFile(out); !strings.Contains(string(b), `"path":".plan/a.md"`) || !strings.Contains(string(b), `"agent":"claude"`) {
@@ -79,10 +79,10 @@ func TestDispatch(t *testing.T) {
 
 	errb.Reset()
 	if code := Dispatch(dir, Event{Event: "pre_tool", Agent: "claude", Tool: "edit", Path: "src/a.go"}, &errb); code != 0 {
-		t.Fatalf("fora do path não nega: %d", code)
+		t.Fatalf("outside the path it doesn't deny: %d", code)
 	}
 	if !strings.Contains(errb.String(), "noisy") {
-		t.Fatalf("erro que não é 2 vira aviso: %q", errb.String())
+		t.Fatalf("an error that isn't 2 becomes a warning: %q", errb.String())
 	}
 }
 
@@ -90,7 +90,7 @@ func TestDispatchTimeout(t *testing.T) {
 	dir := t.TempDir()
 	installHook(t, dir, "p", "slow", "name: slow\nevent: stop\nrun: ./run.sh\ntimeout: 1\n", "#!/bin/sh\nsleep 5\nexit 2\n")
 	var errb bytes.Buffer
-	if code := Dispatch(dir, Event{Event: "stop"}, &errb); code != 0 || !strings.Contains(errb.String(), "passou de 1s") {
+	if code := Dispatch(dir, Event{Event: "stop"}, &errb); code != 0 || !strings.Contains(errb.String(), "took over 1s") {
 		t.Fatalf("timeout: %d %s", code, errb.String())
 	}
 }
@@ -105,10 +105,10 @@ func TestMatchesEvent(t *testing.T) {
 func TestNormalizeAntigravity(t *testing.T) {
 	cat := func(n string) string { return map[string]string{"edit_file": "edit", "run_command": "shell"}[n] }
 	ev := Normalize("antigravity", "pre_tool", map[string]any{
-		"cwd": "/proj", "lastUserInput": "corrija o teste",
+		"cwd": "/proj", "lastUserInput": "fix the test",
 		"toolCall": map[string]any{"name": "edit_file", "args": map[string]any{"TargetFile": "/proj/.plan/x.md"}},
 	}, cat)
-	if ev.Tool != "edit" || ev.Path != ".plan/x.md" || ev.Prompt != "corrija o teste" {
+	if ev.Tool != "edit" || ev.Path != ".plan/x.md" || ev.Prompt != "fix the test" {
 		t.Fatalf("%+v", ev)
 	}
 	ev = Normalize("antigravity", "pre_tool", map[string]any{

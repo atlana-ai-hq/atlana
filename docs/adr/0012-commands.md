@@ -1,19 +1,19 @@
-# 0012. Módulo commands
+# ADR 0012: The commands module
 
-## Contexto
+## Context
 
-O spec já aceitava `commands/<nome>.md`, mas nada era instalado. Cada agente tem um formato: Claude Code e OpenCode usam Markdown com frontmatter e `$ARGUMENTS`; o Gemini CLI usa TOML com `{{args}}`; o Cursor usa Markdown puro e anexa o texto digitado; o Codex descontinuou os custom prompts em favor de skills.
+The spec already accepted `commands/<name>.md`, but nothing was installed. Each agent has its own format: Claude Code and OpenCode use Markdown with frontmatter and `$ARGUMENTS`; Gemini CLI uses TOML with `{{args}}`; Cursor uses plain Markdown and appends the typed text; Codex deprecated custom prompts in favor of skills.
 
-## Decisão
+## Decision
 
-- Formato canônico: frontmatter com `description` (obrigatório) e `argument-hint` (opcional), corpo com `$ARGUMENTS`. Campos desconhecidos são erro (`allowed-tools`, `model` não são portáveis).
-- `CommandsAdapter` (`CommandsRoot`, `Command`) em Claude Code, Gemini CLI, Cursor e OpenCode. O arquivo gerado é do pack e segue o lock, como os subagents.
-- Gemini: `$ARGUMENTS` vira `{{args}}`; a string TOML usa os escapes do JSON, que são válidos em TOML.
-- Cursor: Markdown puro, com aviso quando o corpo usa placeholders.
-- `$1`…`$9` geram aviso no `validate`, porque só Claude Code e OpenCode os expandem.
-- Codex, Crush e Grok não instalam commands; o Codex ganha uma nota sugerindo skill.
-- `atlana build` gera commands no plugin do Claude e na extensão do Gemini.
+- Canonical format: frontmatter with `description` (required) and `argument-hint` (optional), a body with `$ARGUMENTS`. Unknown fields are an error (`allowed-tools` and `model` aren't portable).
+- `CommandsAdapter` (`CommandsRoot`, `Command`) in Claude Code, Gemini CLI, Cursor and OpenCode. The generated file belongs to the pack and follows the lock, like subagents.
+- Gemini: `$ARGUMENTS` becomes `{{args}}`; the TOML string uses JSON's escapes, which are valid in TOML.
+- Cursor: plain Markdown, with a warning when the body uses placeholders.
+- `$1`…`$9` produce a warning in `validate`, because only Claude Code and OpenCode expand them.
+- Codex, Crush and Grok don't install commands; Codex gets a note suggesting a skill.
+- `atlana build` generates commands in the Claude plugin and in the Gemini extension.
 
-## Consequências
+## Consequences
 
-Um command escrito uma vez roda nos quatro agentes. O Cursor perde a posição do argumento no prompt, porque o texto vai sempre para o fim.
+A command written once runs in the four agents. Cursor loses the argument's position in the prompt, because the text always goes at the end.

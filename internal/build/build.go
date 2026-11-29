@@ -1,12 +1,11 @@
-// Package build gera plugins nativos a partir de um pack, para quem não quer
-// instalar a CLI: plugin do Claude Code, plugin do Cursor e plugin no
-// padrão aberto Agent Plugins. Build calcula tudo em memória;
-// só Write grava, e só em diretórios de build do próprio atlana (ADR 0007).
+// Package build generates native plugins from a pack, for people who don't want
+// to install the CLI: a Claude Code plugin, a Cursor plugin and a plugin in the
+// open Agent Plugins standard. Build computes everything in memory; only Write
+// writes, and only to atlana's own build directories (ADR 0007).
 package build
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -15,10 +14,11 @@ import (
 	"strings"
 
 	"github.com/atlana-ai-hq/atlana/internal/adapter"
+	"github.com/atlana-ai-hq/atlana/internal/i18n"
 	"github.com/atlana-ai-hq/atlana/internal/manifest"
 )
 
-// Target é um formato de saída.
+// Target is an output format.
 type Target string
 
 const (
@@ -27,33 +27,33 @@ const (
 	AgentPlugin  Target = "agent-plugin"
 )
 
-// Targets lista os formatos suportados.
+// Targets lists the supported formats.
 var Targets = []Target{ClaudePlugin, CursorPlugin, AgentPlugin}
 
-// ParseTarget valida um nome de target.
+// ParseTarget validates a target name.
 func ParseTarget(s string) (Target, error) {
 	for _, t := range Targets {
 		if string(t) == s {
 			return t, nil
 		}
 	}
-	return "", fmt.Errorf("target desconhecido %q (válidos: claude-plugin, cursor-plugin, agent-plugin)", s)
+	return "", i18n.Errorf("unknown target %q (valid: claude-plugin, cursor-plugin, agent-plugin)", s)
 }
 
-// AgentPluginsSchema e AgentPluginsMCPSchema são os $schema exigidos pela spec Agent Plugins 1.0.0.
+// AgentPluginsSchema and AgentPluginsMCPSchema are the $schema values the Agent Plugins 1.0.0 spec requires.
 const (
 	AgentPluginsSchema    = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
 	AgentPluginsMCPSchema = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"
 )
 
-// File é um arquivo do artefato: conteúdo gerado ou cópia de Source.
+// File is a file of the artifact: generated content or a copy of Source.
 type File struct {
-	Path    string // relativo à raiz do artefato, com "/"
+	Path    string // relative to the artifact root, with "/"
 	Content []byte
 	Source  string
 }
 
-// Result é o artefato calculado.
+// Result is the computed artifact.
 type Result struct {
 	Target Target
 	Name   string
@@ -61,8 +61,8 @@ type Result struct {
 	Notes  []string
 }
 
-// Build traduz o pack para o target. modules vazio = todos menos hooks (hooks
-// rodam comandos: só entram quando pedidos, como no install).
+// Build translates the pack for the target. Empty modules = all but hooks (hooks
+// run commands: they're included only when asked for, as in install).
 func Build(p *manifest.Pack, t Target, modules []manifest.Module) (*Result, error) {
 	b := &builder{p: p, res: &Result{Target: t, Name: p.Name}, mods: map[manifest.Module]bool{}}
 	if len(modules) == 0 {
@@ -71,7 +71,7 @@ func Build(p *manifest.Pack, t Target, modules []manifest.Module) (*Result, erro
 				continue
 			}
 			if m == manifest.ModuleHooks {
-				b.note("o pack tem hooks; eles só entram no artefato com --only hooks")
+				b.note("the pack has hooks; they're included in the artifact only with --only hooks")
 				continue
 			}
 			b.mods[m] = true
@@ -112,7 +112,7 @@ type builder struct {
 }
 
 func (b *builder) note(format string, a ...any) {
-	b.res.Notes = append(b.res.Notes, fmt.Sprintf(format, a...))
+	b.res.Notes = append(b.res.Notes, i18n.Sprintf(format, a...))
 }
 
 func (b *builder) add(path string, content []byte) {
@@ -128,14 +128,14 @@ func (b *builder) addJSON(path string, v any) error {
 	return nil
 }
 
-// copyDir planeja a cópia de src para dst (relativo ao artefato), sem links simbólicos.
+// copyDir plans the copy of src to dst (relative to the artifact), without symbolic links.
 func (b *builder) copyDir(src, dst string) error {
 	return filepath.WalkDir(src, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if d.Type()&fs.ModeSymlink != 0 {
-			return fmt.Errorf("%s: links simbólicos não são permitidos", path)
+			return i18n.Errorf("%s: symbolic links aren't allowed", path)
 		}
 		if d.IsDir() {
 			return nil
@@ -175,7 +175,7 @@ func (b *builder) subagents(id string) error {
 		file, content, notes, err := aa.Subagent(s)
 		b.res.Notes = append(b.res.Notes, notes...)
 		if err != nil {
-			b.note("subagent %s pulado: %v", name, err)
+			b.note("subagent %s skipped: %v", name, err)
 			continue
 		}
 		b.add("agents/"+file, content)
@@ -183,7 +183,7 @@ func (b *builder) subagents(id string) error {
 	return nil
 }
 
-// commands gera commands/<nome>.<ext> com o tradutor do agente (claude).
+// commands generates commands/<name>.<ext> with the agent's translator (claude).
 func (b *builder) commands(id string) error {
 	if !b.mods[manifest.ModuleCommands] {
 		return nil
@@ -198,7 +198,7 @@ func (b *builder) commands(id string) error {
 		file, content, notes, err := ca.Command(c)
 		b.res.Notes = append(b.res.Notes, notes...)
 		if err != nil {
-			b.note("command %s pulado: %v", name, err)
+			b.note("command %s skipped: %v", name, err)
 			continue
 		}
 		b.add("commands/"+file, content)
@@ -221,7 +221,7 @@ func (b *builder) rules() ([]adapter.RuleFile, error) {
 	return out, nil
 }
 
-// mcp traduz cada servidor com o adaptador do agente; root é a variável de raiz do plugin.
+// mcp translates each server with the agent's adapter; root is the plugin's root variable.
 func (b *builder) mcp(id, root string) (map[string]any, error) {
 	if !b.mods[manifest.ModuleMCP] {
 		return nil, nil
@@ -236,7 +236,7 @@ func (b *builder) mcp(id, root string) (map[string]any, error) {
 	for _, name := range b.p.Modules.MCP {
 		s, err := ma.MCPServer(defs[name], root)
 		if err != nil {
-			b.note("servidor %s pulado: %v", name, err)
+			b.note("server %s skipped: %v", name, err)
 			continue
 		}
 		out[name] = s
@@ -244,8 +244,8 @@ func (b *builder) mcp(id, root string) (map[string]any, error) {
 	return out, nil
 }
 
-// hooks gera hooks/hooks.json com um dispatcher por evento e copia os hooks
-// para hooks/atlana/<pack>/<hook>/. O dispatcher precisa do atlana no PATH.
+// hooks generates hooks/hooks.json with one dispatcher per event and copies the hooks
+// to hooks/atlana/<pack>/<hook>/. The dispatcher needs atlana on the PATH.
 func (b *builder) hooks(id, rootVar string) error {
 	if !b.mods[manifest.ModuleHooks] {
 		return nil
@@ -261,7 +261,7 @@ func (b *builder) hooks(id, rootVar string) error {
 		}
 		native, ok := ha.HookEvent(h.Event)
 		if !ok {
-			b.note("hook %s: o evento %s não existe neste agente (pulado)", name, h.Event)
+			b.note("hook %s: the %s event doesn't exist in this agent (skipped)", name, h.Event)
 			continue
 		}
 		if err := b.copyDir(h.Dir, "hooks/atlana/"+b.p.Name+"/"+name); err != nil {
@@ -277,11 +277,11 @@ func (b *builder) hooks(id, rootVar string) error {
 	if len(events) == 0 {
 		return nil
 	}
-	b.note("os hooks do artefato chamam `atlana hook dispatch`: quem instalar o plugin precisa do atlana no PATH")
+	b.note("the artifact's hooks call `atlana hook dispatch`: whoever installs the plugin needs atlana on the PATH")
 	return b.addJSON("hooks/hooks.json", map[string]any{"hooks": events})
 }
 
-// hookFallbacks aplica rule | skip | fail; devolve as rules a gerar.
+// hookFallbacks applies rule | skip | fail; it returns the rules to generate.
 func (b *builder) hookFallbacks(target string) ([]adapter.RuleFile, error) {
 	if !b.mods[manifest.ModuleHooks] {
 		return nil, nil
@@ -294,9 +294,9 @@ func (b *builder) hookFallbacks(target string) ([]adapter.RuleFile, error) {
 		}
 		switch h.Fallback {
 		case "fail":
-			return nil, fmt.Errorf("o hook %s exige hooks (fallback: fail), e o %s não tem", name, target)
+			return nil, i18n.Errorf("the hook %s requires hooks (fallback: fail), and %s has none", name, target)
 		case "skip":
-			b.note("hook %s pulado: o %s não tem hooks (fallback: skip)", name, target)
+			b.note("hook %s skipped: %s has no hooks (fallback: skip)", name, target)
 		case "rule":
 			raw, err := os.ReadFile(h.RulePath())
 			if err != nil {
@@ -343,7 +343,7 @@ func (b *builder) claude() error {
 		return err
 	}
 	if b.mods[manifest.ModuleRules] {
-		b.note("rules: plugins do Claude Code não carregam CLAUDE.md; instale as rules com `atlana install` (pulado)")
+		b.note("rules: Claude Code plugins don't load CLAUDE.md; install the rules with `atlana install` (skipped)")
 	}
 	servers, err := b.mcp("claude", "${CLAUDE_PLUGIN_ROOT}")
 	if err != nil {
@@ -379,10 +379,10 @@ func (b *builder) cursor() error {
 		b.add("rules/"+name, content)
 	}
 	if b.mods[manifest.ModuleAgents] {
-		b.note("subagents ainda não são gerados para o Cursor (pulado)")
+		b.note("subagents aren't generated for Cursor yet (skipped)")
 	}
 	if b.mods[manifest.ModuleCommands] {
-		b.note("commands ainda não são gerados para o plugin do Cursor (pulado)")
+		b.note("commands aren't generated for the Cursor plugin yet (skipped)")
 	}
 	servers, err := b.mcp("cursor", "${PLUGIN_ROOT}")
 	if err != nil {
@@ -391,9 +391,9 @@ func (b *builder) cursor() error {
 	for name, s := range servers {
 		raw, _ := json.Marshal(s)
 		if strings.Contains(string(raw), "${PLUGIN_ROOT}") {
-			// O Cursor não documenta uma variável de raiz de plugin.
+			// Cursor doesn't document a plugin root variable.
 			delete(servers, name)
-			b.note("servidor %s pulado: usa ${PLUGIN_ROOT}, que o plugin do Cursor não expande", name)
+			b.note("server %s skipped: it uses ${PLUGIN_ROOT}, which the Cursor plugin doesn't expand", name)
 		}
 	}
 	if len(servers) > 0 {
@@ -402,7 +402,7 @@ func (b *builder) cursor() error {
 	return nil
 }
 
-// agentPlugin segue a spec Agent Plugins 1.0.0: só skills e MCP.
+// agentPlugin follows the Agent Plugins 1.0.0 spec: skills and MCP only.
 func (b *builder) agentPlugin() error {
 	m := b.manifest(map[string]any{"$schema": AgentPluginsSchema})
 	if err := b.addJSON("plugin.json", m); err != nil {
@@ -413,7 +413,7 @@ func (b *builder) agentPlugin() error {
 	}
 	for _, mod := range []manifest.Module{manifest.ModuleRules, manifest.ModuleAgents, manifest.ModuleHooks, manifest.ModuleCommands} {
 		if b.mods[mod] {
-			b.note("%s: a spec Agent Plugins 1.0.0 só tem skills e MCP (pulado)", mod)
+			b.note("%s: the Agent Plugins 1.0.0 spec only has skills and MCP (skipped)", mod)
 		}
 	}
 	if !b.mods[manifest.ModuleMCP] {
@@ -427,7 +427,7 @@ func (b *builder) agentPlugin() error {
 	for _, name := range b.p.Modules.MCP {
 		s, err := agentPluginServer(defs[name])
 		if err != nil {
-			b.note("servidor %s pulado: %v", name, err)
+			b.note("server %s skipped: %v", name, err)
 			continue
 		}
 		servers[name] = s
@@ -438,8 +438,8 @@ func (b *builder) agentPlugin() error {
 	return b.addJSON("mcp.json", map[string]any{"$schema": AgentPluginsMCPSchema, "mcpServers": servers})
 }
 
-// agentPluginServer converte para os campos fechados da spec. A spec não expande
-// ${VAR} (só ${PLUGIN_ROOT} e ${PLUGIN_DATA} em args, env e cwd) nem aceita segredos.
+// agentPluginServer converts to the spec's closed set of fields. The spec doesn't
+// expand ${VAR} (only ${PLUGIN_ROOT} and ${PLUGIN_DATA} in args, env and cwd) and takes no secrets.
 func agentPluginServer(def map[string]any) (map[string]any, error) {
 	hasVar := func(v any) bool {
 		raw, _ := json.Marshal(v)
@@ -454,7 +454,7 @@ func agentPluginServer(def map[string]any) (map[string]any, error) {
 		out := map[string]any{"type": typ, "url": u}
 		if h, ok := def["headers"]; ok {
 			if raw, _ := json.Marshal(h); strings.Contains(string(raw), "${") {
-				return nil, errors.New("headers com ${VAR}: a spec Agent Plugins não expande variáveis nem aceita segredos")
+				return nil, i18n.New("headers with ${VAR}: the Agent Plugins spec doesn't expand variables or accept secrets")
 			}
 			out["headers"] = h
 		}
@@ -465,7 +465,7 @@ func agentPluginServer(def map[string]any) (map[string]any, error) {
 	case strings.HasPrefix(cmd, "${PLUGIN_ROOT}/"):
 		cmd = "./" + strings.TrimPrefix(cmd, "${PLUGIN_ROOT}/")
 	case strings.Contains(cmd, "${"):
-		return nil, errors.New("command com variável: a spec só aceita nome simples ou ./caminho")
+		return nil, i18n.New("command with a variable: the spec only accepts a plain name or ./path")
 	}
 	out := map[string]any{"type": "stdio", "command": cmd}
 	for _, k := range []string{"args", "env", "cwd"} {
@@ -474,15 +474,15 @@ func agentPluginServer(def map[string]any) (map[string]any, error) {
 			continue
 		}
 		if hasVar(v) {
-			return nil, fmt.Errorf("%s com ${VAR}: a spec Agent Plugins não expande variáveis de ambiente", k)
+			return nil, i18n.Errorf("%s with ${VAR}: the Agent Plugins spec doesn't expand environment variables", k)
 		}
 		out[k] = v
 	}
 	return out, nil
 }
 
-// support copia arquivos de apoio do pack (ex.: bin/, scripts/), que servidores
-// MCP referenciam pela raiz do plugin. Módulos e o manifesto já foram tratados.
+// support copies the pack's support files (e.g. bin/, scripts/), which MCP servers
+// reference through the plugin root. Modules and the manifest are already handled.
 func (b *builder) support() error {
 	skip := map[string]bool{manifest.FileName: true, "mcp.json": true, "skills": true, "agents": true, "hooks": true, "commands": true, ".git": true}
 	for _, r := range b.p.Modules.Rules {
@@ -514,8 +514,9 @@ func (b *builder) support() error {
 	return nil
 }
 
-// readme gera um README.md quando o pack não traz um: diretórios de plugins
-// (ex.: o do Claude Code) pedem README para listar e revisar o plugin.
+// readme generates a README.md when the pack has none: plugin directories
+// (e.g. Claude Code's) ask for a README to list and review the plugin.
+// The generated README is always in English, since it ships with the plugin.
 func (b *builder) readme() {
 	for _, f := range b.res.Files {
 		if strings.EqualFold(f.Path, "README.md") {
@@ -524,8 +525,8 @@ func (b *builder) readme() {
 	}
 	var r strings.Builder
 	fmt.Fprintf(&r, "# %s\n\n%s\n\n", b.p.Name, b.p.Description)
-	fmt.Fprintf(&r, "Versão %s, gerado pelo [atlana](https://github.com/atlana-ai-hq/atlana) (`atlana build --target %s`) a partir de um pack no formato Atlana. Para editar, mude o pack e gere de novo.\n\n", b.p.Version, b.res.Target)
-	r.WriteString("## Conteúdo\n\n")
+	fmt.Fprintf(&r, "Version %s, generated by [atlana](https://github.com/atlana-ai-hq/atlana) (`atlana build --target %s`) from a pack in the Atlana format. To edit it, change the pack and build again.\n\n", b.p.Version, b.res.Target)
+	r.WriteString("## Contents\n\n")
 	sections := []struct {
 		title string
 		mod   manifest.Module
@@ -534,7 +535,7 @@ func (b *builder) readme() {
 		{"Skills", manifest.ModuleSkills, b.p.Modules.Skills},
 		{"Subagents", manifest.ModuleAgents, b.p.Modules.Agents},
 		{"Hooks", manifest.ModuleHooks, b.p.Modules.Hooks},
-		{"Servidores MCP", manifest.ModuleMCP, b.p.Modules.MCP},
+		{"MCP servers", manifest.ModuleMCP, b.p.Modules.MCP},
 		{"Commands", manifest.ModuleCommands, b.p.Modules.Commands},
 		{"Rules", manifest.ModuleRules, b.p.Modules.Rules},
 	}
@@ -544,13 +545,13 @@ func (b *builder) readme() {
 		}
 	}
 	if len(b.p.Requires.Env) > 0 {
-		fmt.Fprintf(&r, "\n## Configuração\n\nDefina estas variáveis de ambiente antes de usar: %s.\n", strings.Join(b.p.Requires.Env, ", "))
+		fmt.Fprintf(&r, "\n## Configuration\n\nSet these environment variables before use: %s.\n", strings.Join(b.p.Requires.Env, ", "))
 	}
 	if b.mods[manifest.ModuleHooks] && b.res.Target != AgentPlugin && b.res.Target != CursorPlugin {
-		r.WriteString("\n## Hooks\n\nOs hooks rodam comandos na sua máquina e chamam `atlana hook dispatch`; instale o atlana (`go install github.com/atlana-ai-hq/atlana/cmd/atlana@latest`) e deixe-o no PATH.\n")
+		r.WriteString("\n## Hooks\n\nThe hooks run commands on your machine and call `atlana hook dispatch`; install atlana (`go install github.com/atlana-ai-hq/atlana/cmd/atlana@latest`) and keep it on the PATH.\n")
 	}
 	if b.p.License != "" {
-		fmt.Fprintf(&r, "\n## Licença\n\n%s\n", b.p.License)
+		fmt.Fprintf(&r, "\n## License\n\n%s\n", b.p.License)
 	}
 	b.add("README.md", []byte(r.String()))
 }

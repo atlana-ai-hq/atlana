@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/atlana-ai-hq/atlana/internal/adapter"
+	"github.com/atlana-ai-hq/atlana/internal/i18n"
 )
 
 var helloPack, _ = filepath.Abs(filepath.Join("..", "..", "packs", "hello"))
@@ -56,9 +57,9 @@ func TestDoctor(t *testing.T) {
 	if code := app.Run([]string{"doctor"}); code != 0 {
 		t.Fatal(code)
 	}
-	for _, want := range []string{"Cursor", "Claude Code", "Codex CLI", "Antigravity", "Grok Bot", "não (só exporta)", "/usr/bin/cursor-agent"} {
+	for _, want := range []string{"Cursor", "Claude Code", "Codex CLI", "Antigravity", "Grok Bot", "no (export only)", "/usr/bin/cursor-agent"} {
 		if !strings.Contains(out.String(), want) {
-			t.Errorf("doctor sem %q:\n%s", want, out)
+			t.Errorf("doctor without %q:\n%s", want, out)
 		}
 	}
 }
@@ -74,7 +75,7 @@ func TestValidateInvalid(t *testing.T) {
 	app, out, _ := newApp(t)
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "atlana.yaml"), []byte("apiVersion: atlana/v1\nkind: Pack\nname: X\n"), 0o644)
-	if code := app.Run([]string{"validate", dir}); code != 1 || !strings.Contains(out.String(), "FALHA") {
+	if code := app.Run([]string{"validate", dir}); code != 1 || !strings.Contains(out.String(), "FAIL") {
 		t.Fatalf("code=%d out=%s", code, out)
 	}
 }
@@ -83,18 +84,18 @@ func TestInstallDryRunThenApplyThenUninstall(t *testing.T) {
 	app, out, errb := newApp(t)
 	skill := filepath.Join(app.Env.Home, ".cursor", "skills", "conventional-commit-message", "SKILL.md")
 
-	// flags depois do posicional, como no README.
+	// flags after the positional argument, as in the README.
 	code := app.Run([]string{"install", helloPack, "--only", "skills", "--agent", "cursor,claude", "--dry-run"})
-	if code != 0 || !strings.Contains(out.String(), "--dry-run: nada foi alterado") {
+	if code != 0 || !strings.Contains(out.String(), "--dry-run: nothing was changed") {
 		t.Fatalf("dry-run code=%d\n%s%s", code, out, errb)
 	}
 	if _, err := os.Stat(skill); !os.IsNotExist(err) {
-		t.Fatal("dry-run escreveu no disco")
+		t.Fatal("dry-run wrote to disk")
 	}
 
-	// Sem terminal e sem --yes: recusa.
+	// No terminal and no --yes: refuse.
 	if code := app.Run([]string{"install", helloPack, "--agent", "cursor"}); code != 2 {
-		t.Fatalf("sem --yes deveria falhar com 2, veio %d", code)
+		t.Fatalf("without --yes it should fail with 2, got %d", code)
 	}
 
 	out.Reset()
@@ -102,7 +103,7 @@ func TestInstallDryRunThenApplyThenUninstall(t *testing.T) {
 		t.Fatalf("install code=%d\n%s%s", code, out, errb)
 	}
 	if _, err := os.Stat(skill); err != nil {
-		t.Fatal("skill não instalada")
+		t.Fatal("skill not installed")
 	}
 
 	out.Reset()
@@ -115,7 +116,7 @@ func TestInstallDryRunThenApplyThenUninstall(t *testing.T) {
 		t.Fatalf("uninstall code=%d %s", code, errb)
 	}
 	if _, err := os.Stat(skill); !os.IsNotExist(err) {
-		t.Fatal("uninstall não removeu")
+		t.Fatal("uninstall didn't remove it")
 	}
 }
 
@@ -126,10 +127,10 @@ func TestInstallGrokPrintsExportDir(t *testing.T) {
 		t.Fatalf("code=%d\n%s%s", code, out, errb)
 	}
 	if _, err := os.Stat(filepath.Join(root, "conventional-commit-message", "SKILL.md")); err != nil {
-		t.Fatal("skill não exportada")
+		t.Fatal("skill not exported")
 	}
-	if !strings.Contains(out.String(), "skills exportadas em "+root) {
-		t.Fatalf("faltou aviso de exportação:\n%s", out)
+	if !strings.Contains(out.String(), "skills exported to "+root) {
+		t.Fatalf("missing the export message:\n%s", out)
 	}
 }
 
@@ -138,21 +139,21 @@ func TestInteractiveConfirm(t *testing.T) {
 	app.Interactive = true
 	app.Stdin = strings.NewReader("n\n")
 	app.Run([]string{"install", helloPack, "--agent", "cursor"})
-	if !strings.Contains(out.String(), "Cancelado") {
-		t.Fatalf("esperava cancelamento:\n%s", out)
+	if !strings.Contains(out.String(), "Cancelled") {
+		t.Fatalf("want a cancellation:\n%s", out)
 	}
 	app.Stdin = strings.NewReader("s\n")
 	if code := app.Run([]string{"install", helloPack, "--agent", "cursor"}); code != 0 {
 		t.Fatal(code)
 	}
 	if _, err := os.Stat(filepath.Join(app.Env.Home, ".cursor", "skills", "conventional-commit-message", "SKILL.md")); err != nil {
-		t.Fatal("confirmação 's' deveria instalar")
+		t.Fatal("confirming with 's' should install")
 	}
 }
 
 func TestInstallNoAgentsDetected(t *testing.T) {
 	app, _, errb := newApp(t)
-	if code := app.Run([]string{"install", helloPack, "--dry-run"}); code != 1 || !strings.Contains(errb.String(), "nenhum agente detectado") {
+	if code := app.Run([]string{"install", helloPack, "--dry-run"}); code != 1 || !strings.Contains(errb.String(), "no agent detected") {
 		t.Fatalf("code=%d err=%s", code, errb)
 	}
 }
@@ -174,16 +175,16 @@ func TestInstallBadFlags(t *testing.T) {
 func TestScanCommand(t *testing.T) {
 	app, out, errb := newApp(t)
 	root := app.Env.WorkDir
-	os.WriteFile(filepath.Join(root, "README.md"), []byte("feito na AcmeCorp\n"), 0o644)
-	if code := app.Run([]string{"scan"}); code != 0 || !strings.Contains(out.String(), "nenhum nome privado configurado") {
-		t.Fatalf("sem lista: %d %s %s", code, out, errb)
+	os.WriteFile(filepath.Join(root, "README.md"), []byte("made at AcmeCorp\n"), 0o644)
+	if code := app.Run([]string{"scan"}); code != 0 || !strings.Contains(out.String(), "no private names configured") {
+		t.Fatalf("no list: %d %s %s", code, out, errb)
 	}
 	cfg := filepath.Join(app.Env.Home, ".config", "atlana")
 	os.MkdirAll(cfg, 0o755)
 	os.WriteFile(filepath.Join(cfg, "private-names.txt"), []byte("AcmeCorp\n"), 0o644)
 	out.Reset()
-	if code := app.Run([]string{"scan", "."}); code != 1 || !strings.Contains(out.String(), "README.md:1: nome privado #1 da lista") || strings.Contains(out.String(), "AcmeCorp") {
-		t.Fatalf("o relatório padrão não pode expor o nome: %d\n%s", code, out)
+	if code := app.Run([]string{"scan", "."}); code != 1 || !strings.Contains(out.String(), "README.md:1: private name #1 from the list") || strings.Contains(out.String(), "AcmeCorp") {
+		t.Fatalf("the default report must not expose the name: %d\n%s", code, out)
 	}
 	out.Reset()
 	app.Run([]string{"scan", "--show"})
@@ -211,27 +212,43 @@ func TestBuildCommand(t *testing.T) {
 		filepath.Join("dist", "agent-plugin", "hello", "plugin.json"),
 	} {
 		if _, err := os.Stat(filepath.Join(app.Env.WorkDir, p)); err != nil {
-			t.Errorf("faltou %s", p)
+			t.Errorf("missing %s", p)
 		}
 	}
 	if code := app.Run([]string{"build", helloPack, "--target", "vscode"}); code != 2 {
-		t.Fatalf("target inválido: %d", code)
+		t.Fatalf("invalid target: %d", code)
 	}
 	if code := app.Run([]string{"build", helloPack}); code != 2 {
-		t.Fatalf("sem --target: %d", code)
+		t.Fatalf("without --target: %d", code)
 	}
 }
 
 func TestResolveVersion(t *testing.T) {
 	for _, c := range []struct{ stamped, module, want string }{
-		{"0.1.1", "v0.1.1", "0.1.1"},        // release: -ldflags manda
+		{"0.1.1", "v0.1.1", "0.1.1"},        // release: -ldflags wins
 		{devVersion, "v0.1.1", "0.1.1"},     // go install ...@v0.1.1
 		{devVersion, "(devel)", devVersion}, // go build local
 		{devVersion, "", devVersion},
-		{devVersion, "v0.1.2-0.20261127-abcdef123456", "0.1.2-0.20261127-abcdef123456"}, // pseudo-versão
+		{devVersion, "v0.1.2-0.20261127-abcdef123456", "0.1.2-0.20261127-abcdef123456"}, // pseudo-version
 	} {
 		if got := resolveVersion(c.stamped, c.module); got != c.want {
 			t.Errorf("resolveVersion(%q, %q) = %q, esperado %q", c.stamped, c.module, got, c.want)
 		}
+	}
+}
+
+func TestPortugueseOutput(t *testing.T) {
+	i18n.Set(i18n.Portuguese)
+	t.Cleanup(func() { i18n.Set(i18n.English) })
+	app, out, errb := newApp(t)
+	code := app.Run([]string{"install", helloPack, "--agent", "cursor", "--dry-run"})
+	for _, want := range []string{"Plano: instalar hello@", "(escopo user)", "  criar ", "Resumo: 1 criar", "--dry-run: nada foi alterado."} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("without %q (code %d):\n%s%s", want, code, out, errb)
+		}
+	}
+	errb.Reset()
+	if app.Run([]string{"frobnicate"}) != 2 || !strings.Contains(errb.String(), "comando desconhecido") || !strings.Contains(errb.String(), "Comandos:") {
+		t.Errorf("unknown command in Portuguese:\n%s", errb)
 	}
 }

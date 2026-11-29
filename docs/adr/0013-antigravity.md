@@ -1,21 +1,21 @@
-# 0013. Adaptador Antigravity
+# ADR 0013: The Antigravity adapter
 
-## Contexto
+## Context
 
-O Google Antigravity (CLI `agy`) também usa `~/.gemini`, mas não lê os arquivos do Gemini CLI (`settings.json`, `skills/`, `commands/`). Sua raiz de customização é `~/.gemini/config/` (user) ou `<projeto>/.agents/` (project), com `skills/<n>/SKILL.md`, `rules/*.md`, `mcp_config.json` e `hooks.json`. O detector do Gemini CLI aceitava só a pasta `~/.gemini` e marcava como Gemini CLI quem tinha Antigravity.
+Google Antigravity (the `agy` CLI) also uses `~/.gemini`, but doesn't read Gemini CLI's files (`settings.json`, `skills/`, `commands/`). Its customization root is `~/.gemini/config/` (user) or `<project>/.agents/` (project), with `skills/<n>/SKILL.md`, `rules/*.md`, `mcp_config.json` and `hooks.json`. The Gemini CLI detector only checked the `~/.gemini` folder and reported Gemini CLI for anyone who had Antigravity.
 
-Fontes: documentação embutida no `agy` 1.5.18 e testes com `agy mcp list` num HOME temporário.
+Sources: the documentation bundled with `agy` 1.5.18 and tests with `agy mcp list` in a temporary HOME.
 
-## Decisão
+## Decision
 
-- Gemini CLI passa a ser detectado pelo binário `gemini` ou por `~/.gemini/settings.json`. Antigravity, pelo binário `agy` ou por `~/.gemini/antigravity-cli`/`antigravity`.
-- Skills em `skills/` da raiz. No projeto, `.agents/skills` é a mesma pasta do Codex; o lock já trata o arquivo com dono duplo (a desinstalação de um agente mantém o arquivo do outro).
-- Rules viram arquivos planos `rules/atlana-<pack>-<slug>.md` com `trigger: always_on`.
-- MCP por merge em `~/.gemini/config/mcp_config.json`, só no escopo user (a doc não traz MCP de projeto fora de plugins). O Antigravity não expande `${VAR}`: o repasse `"NOME": "${NOME}"` em `env` sai da entrada, e o servidor herda a variável do ambiente; qualquer outro `${VAR}` recusa o servidor, porque o atlana nunca grava o valor de um segredo. SSE é recusado.
-- Commands viram skills, porque no Antigravity a skill é o slash command e os workflows estão descontinuados. `$ARGUMENTS` vira uma instrução no texto.
-- Hooks e subagents ficam para depois. Hooks do Antigravity respondem com JSON no stdout (`decision: deny`), não com exit 2, e pedem um modo novo no dispatcher; até lá, valem os fallbacks.
-- Plugins do Antigravity (`plugins/<nome>/` com `plugin.json`) seriam o encaixe natural de um pack, mas as interfaces de adaptador não recebem o nome do pack. Fica como evolução.
+- Gemini CLI is now detected by the `gemini` binary or by `~/.gemini/settings.json`. Antigravity, by the `agy` binary or by `~/.gemini/antigravity-cli`/`antigravity`.
+- Skills in the root's `skills/`. In the project, `.agents/skills` is the same folder as Codex's; the lock already handles a file with two owners (uninstalling one agent keeps the other's file).
+- Rules become flat files `rules/atlana-<pack>-<slug>.md` with `trigger: always_on`.
+- MCP by merge into `~/.gemini/config/mcp_config.json`, user scope only (the docs show no project MCP outside plugins). Antigravity doesn't expand `${VAR}`: a pass-through `"NAME": "${NAME}"` in `env` is dropped from the entry, and the server inherits the variable from the environment; any other `${VAR}` refuses the server, because atlana never writes a secret's value. SSE is refused.
+- Commands become skills, because in Antigravity the skill is the slash command and workflows are deprecated. `$ARGUMENTS` becomes an instruction in the text.
+- Hooks and subagents are left for later. Antigravity hooks answer with JSON on stdout (`decision: deny`), not with exit 2, and need a new mode in the dispatcher; until then, the fallbacks apply.
+- Antigravity plugins (`plugins/<name>/` with `plugin.json`) would be the natural fit for a pack, but the adapter interfaces don't get the pack's name. Left as a future improvement.
 
-## Consequências
+## Consequences
 
-Quem tem Antigravity deixa de ganhar arquivos do Gemini CLI que nada lê. Servidores MCP com token em header não instalam no Antigravity até ele expandir variáveis ou o atlana usar plugins.
+People with Antigravity no longer get Gemini CLI files that nothing reads. MCP servers with a token in a header don't install in Antigravity until it expands variables or atlana uses plugins.

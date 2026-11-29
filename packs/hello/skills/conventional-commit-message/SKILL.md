@@ -1,6 +1,6 @@
 ---
 name: conventional-commit-message
-description: Escreve mensagens de commit no padrão Conventional Commits a partir das mudanças em stage. Use quando a pessoa pedir para commitar, sugerir ou revisar uma mensagem de commit.
+description: Writes commit messages in the Conventional Commits format from the staged changes. Use when the user asks to commit, or to suggest or review a commit message.
 license: MIT
 metadata:
   pack: hello
@@ -9,37 +9,37 @@ metadata:
 
 # Conventional Commit Message
 
-Escreva a mensagem de commit seguindo [Conventional Commits 1.0](https://www.conventionalcommits.org/pt-br/v1.0.0/).
+Write the commit message following [Conventional Commits 1.0](https://www.conventionalcommits.org/en/v1.0.0/).
 
-## Passos
+## Steps
 
-1. Leia o que vai entrar no commit (`git diff --staged`). Se não houver nada em stage, avise e pare.
-2. Escolha **um** tipo:
-   - `feat`: funcionalidade nova para quem usa
-   - `fix`: correção de bug
-   - `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`: o resto
-3. Escolha um escopo curto e opcional, com o nome do módulo ou pasta principal (`feat(cli): ...`).
-4. Escreva o resumo:
-   - no imperativo ("adiciona", "corrige"), sem ponto final;
-   - com no máximo 72 caracteres na primeira linha;
-   - no idioma que o repositório já usa nos commits.
-5. Se o motivo não for óbvio pelo diff, acrescente um corpo depois de uma linha em branco explicando **por quê**, não o quê.
-6. Mudança que quebra compatibilidade: use `!` depois do tipo (`feat(api)!: ...`) e um rodapé `BREAKING CHANGE: <o que muda para quem usa>`.
+1. Read what goes into the commit (`git diff --staged`). If nothing is staged, say so and stop.
+2. Pick **one** type:
+   - `feat`: a new feature for users
+   - `fix`: a bug fix
+   - `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`: everything else
+3. Pick a short, optional scope with the name of the main module or folder (`feat(cli): ...`).
+4. Write the summary:
+   - in the imperative mood ("add", "fix"), with no trailing period;
+   - with at most 72 characters on the first line;
+   - in the language the repository already uses for commits.
+5. If the reason isn't obvious from the diff, add a body after a blank line explaining **why**, not what.
+6. Breaking change: put `!` after the type (`feat(api)!: ...`) and add a footer `BREAKING CHANGE: <what changes for users>`.
 
-## Exemplos
+## Examples
 
 ```text
-feat(install): adiciona --dry-run ao comando install
+feat(install): add --dry-run to the install command
 ```
 
 ```text
-fix(lock): não remove arquivos editados pelo usuário no uninstall
+fix(lock): keep files the user edited on uninstall
 
-O uninstall comparava só o caminho. Agora compara o sha256 registrado
-no atlana.lock e mantém o arquivo se ele foi alterado.
+Uninstall only compared the path. It now compares the sha256 recorded
+in atlana.lock and keeps the file if it was changed.
 ```
 
-## Não faça
+## Don't
 
-- Não misture mudanças sem relação num commit só; sugira dividir.
-- Não invente issue, ticket ou coautor que não esteja no contexto.
+- Don't mix unrelated changes in one commit; suggest splitting them.
+- Don't invent an issue, ticket or co-author that isn't in the context.

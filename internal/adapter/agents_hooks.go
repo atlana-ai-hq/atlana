@@ -5,41 +5,43 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/atlana-ai-hq/atlana/internal/i18n"
+
 	"gopkg.in/yaml.v3"
 
 	"github.com/atlana-ai-hq/atlana/internal/manifest"
 )
 
-// AgentsAdapter é implementado por adaptadores que instalam subagents.
+// AgentsAdapter is implemented by adapters that install subagents.
 type AgentsAdapter interface {
 	AgentsRoot(scope Scope, env Env) (string, error)
-	// Subagent traduz o subagent canônico: nome do arquivo dentro de AgentsRoot,
-	// conteúdo e avisos (ex.: ferramenta sem equivalente).
+	// Subagent translates the canonical subagent: file name inside AgentsRoot,
+	// content and warnings (e.g. a tool with no equivalent).
 	Subagent(s manifest.Subagent) (file string, content []byte, notes []string, err error)
 }
 
-// HooksAdapter é implementado por adaptadores que ligam hooks nativos.
+// HooksAdapter is implemented by adapters that wire native hooks.
 //
-// O atlana registra, por evento usado, uma entrada que chama
-// `atlana hook dispatch`; quem roda os scripts é o dispatcher (ADR 0005).
+// For each event used, atlana registers one entry that calls
+// `atlana hook dispatch`; the dispatcher runs the scripts (ADR 0005).
 type HooksAdapter interface {
 	HooksConfig(scope Scope, env Env) (ConfigFile, error)
-	// HookEvent traduz o evento canônico (pre_tool…) para o nativo.
+	// HookEvent translates the canonical event (pre_tool…) to the native one.
 	HookEvent(event string) (string, bool)
-	// ToolCategory traduz o nome nativo da ferramenta para shell|edit|write|read|mcp ("" se desconhecida).
+	// ToolCategory translates the native tool name to shell|edit|write|read|mcp ("" if unknown).
 	ToolCategory(native string) string
-	// HookEntry é o item do array hooks.<evento> que chama o dispatcher.
+	// HookEntry is the item of the hooks.<event> array that calls the dispatcher.
 	HookEntry(nativeEvent, command string) map[string]any
 }
 
-// toolMap traduz ferramentas abstratas; "" = sem equivalente.
+// toolMap translates abstract tools; "" = no equivalent.
 func mapTools(agent string, tools []string, table map[string][]string) ([]string, []string) {
 	var out, notes []string
 	seen := map[string]bool{}
 	for _, t := range tools {
 		native, ok := table[t]
 		if !ok || len(native) == 0 {
-			notes = append(notes, fmt.Sprintf("%s: a ferramenta %q não tem equivalente seguro e foi deixada de fora", agent, t))
+			notes = append(notes, i18n.Sprintf("%s: the tool %q has no safe equivalent and was left out", agent, t))
 			continue
 		}
 		for _, n := range native {
@@ -71,8 +73,8 @@ func renderAgent(front map[string]any, order []string, body string) ([]byte, err
 	return []byte(b.String()), nil
 }
 
-// subagentWithTools monta o frontmatter comum e recusa o caso em que a lista
-// pedida some por inteiro (no agente, lista vazia = todas as ferramentas).
+// subagentWithTools builds the common frontmatter and refuses the case where the
+// requested list vanishes entirely (in the agent, an empty list = every tool).
 func subagentWithTools(agent string, s manifest.Subagent, table map[string][]string) (map[string]any, []string, error) {
 	front := map[string]any{"name": s.Name, "description": s.Description}
 	if len(s.Tools) == 0 {
@@ -80,7 +82,7 @@ func subagentWithTools(agent string, s manifest.Subagent, table map[string][]str
 	}
 	tools, notes := mapTools(agent, s.Tools, table)
 	if len(tools) == 0 {
-		return nil, notes, fmt.Errorf("nenhuma das ferramentas pedidas tem equivalente; instalar daria acesso a todas")
+		return nil, notes, i18n.Errorf("none of the requested tools has an equivalent; installing would give access to all of them")
 	}
 	front["tools"] = tools
 	return front, notes, nil
@@ -89,11 +91,11 @@ func subagentWithTools(agent string, s manifest.Subagent, table map[string][]str
 var claudeTools = map[string][]string{
 	"read": {"Read"}, "search": {"Grep", "Glob"}, "edit": {"Edit"}, "write": {"Write"},
 	"shell": {"Bash"}, "web": {"WebFetch", "WebSearch"},
-	// shell:readonly e mcp: o Claude Code não tem um jeito portável de restringir.
+	// shell:readonly and mcp: Claude Code has no portable way to restrict them.
 	"shell:readonly": nil, "mcp": nil,
 }
 
-// claude: subagents em .claude/agents/<nome>.md.
+// claude: subagents in .claude/agents/<name>.md.
 func (claude) AgentsRoot(scope Scope, env Env) (string, error) {
 	return scopedDir(scope, env, ".claude", "agents")
 }
@@ -110,7 +112,7 @@ func (claude) Subagent(s manifest.Subagent) (string, []byte, []string, error) {
 	return s.Name + ".md", b, notes, err
 }
 
-// toolEntry monta o item que chama o dispatcher; eventos de ferramenta casam com tudo ("*").
+// toolEntry builds the item that calls the dispatcher; tool events match everything ("*").
 func toolEntry(nativeEvent, command string, toolEvents ...string) map[string]any {
 	item := map[string]any{"hooks": []any{map[string]any{"type": "command", "command": command}}}
 	for _, e := range toolEvents {
@@ -126,7 +128,7 @@ var claudeEvents = map[string]string{
 	"session_start": "SessionStart", "stop": "Stop",
 }
 
-// claude: hooks em ~/.claude/settings.json ou <projeto>/.claude/settings.json.
+// claude: hooks in ~/.claude/settings.json or <project>/.claude/settings.json.
 func (claude) HooksConfig(scope Scope, env Env) (ConfigFile, error) {
 	path, err := scopedDir(scope, env, ".claude", "settings.json")
 	return ConfigFile{Path: path, Format: FormatJSON, Section: "hooks"}, err
@@ -151,10 +153,10 @@ func (claude) HookEntry(nativeEvent, command string) map[string]any {
 	return toolEntry(nativeEvent, command, "PreToolUse", "PostToolUse")
 }
 
-// ShellQuote protege um argumento para o shell que os agentes usam nos hooks.
+// ShellQuote quotes an argument for the shell agents use in hooks.
 func ShellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 
-// DispatchCommand é o comando registrado na config do agente para um evento.
+// DispatchCommand is the command registered in the agent's config for an event.
 func DispatchCommand(exe, agent, event, dir string) string {
 	return fmt.Sprintf("%s hook dispatch --agent %s --event %s --dir %s", ShellQuote(exe), agent, event, ShellQuote(filepath.Clean(dir)))
 }
