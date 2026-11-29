@@ -4,11 +4,12 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
+
+	"github.com/atlana-ai-hq/atlana/internal/i18n"
 )
 
-// object é um objeto JSON que lembra a ordem das chaves e guarda os valores crus.
+// object is a JSON object that remembers key order and keeps the raw values.
 type object struct {
 	keys []string
 	vals map[string]json.RawMessage
@@ -25,7 +26,7 @@ func parseObject(raw []byte) (*object, error) {
 		return nil, err
 	}
 	if d, ok := tok.(json.Delim); !ok || d != '{' {
-		return nil, errors.New("o topo precisa ser um objeto JSON")
+		return nil, i18n.New("the top level must be a JSON object")
 	}
 	for dec.More() {
 		kt, err := dec.Token()
@@ -42,7 +43,7 @@ func parseObject(raw []byte) (*object, error) {
 		return nil, err
 	}
 	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
-		return nil, errors.New("conteúdo depois do objeto JSON")
+		return nil, i18n.New("content after the JSON object")
 	}
 	return o, nil
 }
@@ -87,24 +88,24 @@ type jsonDoc struct {
 	top     *object
 	section string
 	servers *object
-	deleted bool // a seção ficou vazia por remoção nossa: some do arquivo
+	deleted bool // the section was emptied by our removals: drop it from the file
 }
 
 func parseJSON(raw []byte, section string) (*jsonDoc, error) {
 	top, err := parseObject(raw)
 	if err != nil {
-		return nil, fmt.Errorf("JSON inválido: %w", err)
+		return nil, i18n.Errorf("invalid JSON: %w", err)
 	}
 	d := &jsonDoc{top: top, section: section, servers: &object{vals: map[string]json.RawMessage{}}}
 	if v, ok := top.vals[section]; ok && string(bytes.TrimSpace(v)) != "null" {
 		if d.servers, err = parseObject(v); err != nil {
-			return nil, fmt.Errorf("%s inválido: %w", section, err)
+			return nil, i18n.Errorf("invalid %s: %w", section, err)
 		}
 	}
 	return d, nil
 }
 
-// canonJSON normaliza um valor (chaves ordenadas, sem espaços) para o hash.
+// canonJSON normalizes a value (sorted keys, no spaces) for the hash.
 func canonJSON(raw []byte) (string, error) {
 	var v any
 	dec := json.NewDecoder(bytes.NewReader(raw))
@@ -150,14 +151,14 @@ func (d *jsonDoc) Delete(name string) { d.servers.delete(name); d.deleted = true
 
 func (d *jsonDoc) Bytes() []byte {
 	if d.deleted && len(d.servers.keys) == 0 {
-		// Não deixa "atlana": {} (ou "mcpServers": {}) para trás no uninstall.
+		// Don't leave "atlana": {} (or "mcpServers": {}) behind on uninstall.
 		d.top.delete(d.section)
 	} else {
 		d.top.set(d.section, d.servers.marshal())
 	}
 	var out bytes.Buffer
 	if err := json.Indent(&out, d.top.marshal(), "", "  "); err != nil {
-		panic(err) // só juntamos JSON já validado
+		panic(err) // we only join JSON that was already validated
 	}
 	out.WriteByte('\n')
 	return out.Bytes()

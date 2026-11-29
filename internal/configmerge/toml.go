@@ -6,11 +6,13 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+
+	"github.com/atlana-ai-hq/atlana/internal/i18n"
 )
 
-// tomlDoc edita só tabelas [<section>.<nome>] (e subtabelas) de um TOML.
-// Outras formas de declarar a seção (inline, chaves com ponto) viram erro, para
-// nunca gerar chave duplicada num arquivo que não entendemos por inteiro.
+// tomlDoc edits only [<section>.<name>] tables (and subtables) of a TOML file.
+// Other ways of declaring the section (inline, dotted keys) are an error, so we
+// never create a duplicate key in a file we don't fully understand.
 type tomlDoc struct {
 	text    string
 	section string
@@ -23,7 +25,7 @@ func parseTOML(raw []byte, section string) (*tomlDoc, error) {
 	q := regexp.QuoteMeta(section)
 	other := regexp.MustCompile(`(?m)^[ \t]*(\[[ \t]*` + q + `[ \t]*\]|` + q + `[ \t]*=|` + q + `\.[^\n=\]]*=)`)
 	if other.MatchString(text) {
-		return nil, fmt.Errorf("%s está declarado de um jeito que o atlana não edita (use tabelas [%s.<nome>])", section, section)
+		return nil, i18n.Errorf("%s is declared in a way atlana doesn't edit (use [%s.<name>] tables)", section, section)
 	}
 	return &tomlDoc{text: text, section: section}, nil
 }
@@ -36,7 +38,7 @@ func quoteKey(name string) string {
 	return string(b)
 }
 
-// span acha o bloco do servidor: o cabeçalho e as linhas até a próxima tabela que não é dele.
+// span finds the server's block: the header and the lines up to the next table that isn't part of it.
 func (d *tomlDoc) span(name string) (int, int, bool) {
 	quoted, _ := json.Marshal(name)
 	keys := []string{regexp.QuoteMeta(name), regexp.QuoteMeta(string(quoted))}
@@ -64,7 +66,7 @@ func (d *tomlDoc) span(name string) (int, int, bool) {
 	return start, len(d.text), true
 }
 
-// canonTOML ignora espaços, linhas vazias e comentários de linha inteira.
+// canonTOML ignores spaces, blank lines and whole-line comments.
 func canonTOML(block string) string {
 	var lines []string
 	for _, l := range strings.Split(block, "\n") {
@@ -106,7 +108,7 @@ func (d *tomlDoc) render(name string, v map[string]any) (string, error) {
 func tomlValue(v any) (string, error) {
 	switch x := v.(type) {
 	case string:
-		b, _ := json.Marshal(x) // string básica TOML é compatível com o escape JSON
+		b, _ := json.Marshal(x) // a TOML basic string is compatible with JSON escaping
 		return string(b), nil
 	case bool:
 		return fmt.Sprint(x), nil
@@ -150,7 +152,7 @@ func tomlValue(v any) (string, error) {
 		}
 		return "{ " + strings.Join(parts, ", ") + " }", nil
 	}
-	return "", fmt.Errorf("tipo %T não suportado em TOML", v)
+	return "", i18n.Errorf("type %T isn't supported in TOML", v)
 }
 
 func (d *tomlDoc) HashOf(name string, v map[string]any) (string, error) {

@@ -2,21 +2,22 @@ package manifest
 
 import (
 	"bytes"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 
+	"github.com/atlana-ai-hq/atlana/internal/i18n"
+
 	"gopkg.in/yaml.v3"
 )
 
-// Ferramentas abstratas de subagents; cada adaptador traduz para as do agente.
+// Abstract subagent tools; each adapter translates them to the agent's own.
 var AgentTools = []string{"read", "search", "edit", "write", "shell", "shell:readonly", "web", "mcp"}
 
-// Modelos abstratos de subagents.
+// Abstract subagent models.
 var AgentModels = []string{"inherit", "fast", "smart"}
 
-// Subagent é agents/<nome>.md: frontmatter canônico e o prompt no corpo.
+// Subagent is agents/<name>.md: canonical frontmatter and the prompt in the body.
 type Subagent struct {
 	Name        string   `yaml:"name"`
 	Description string   `yaml:"description"`
@@ -25,15 +26,15 @@ type Subagent struct {
 	Body        string   `yaml:"-"`
 }
 
-// AgentFile é o caminho de agents/<nome>.md.
+// AgentFile is the path of agents/<name>.md.
 func (p *Pack) AgentFile(name string) string { return filepath.Join(p.Dir, "agents", name+".md") }
 
-// Subagent lê e normaliza agents/<nome>.md (model vazio = inherit).
+// Subagent reads and normalizes agents/<name>.md (empty model = inherit).
 func (p *Pack) Subagent(name string) (Subagent, error) {
 	return ParseSubagent(p.AgentFile(name))
 }
 
-// ParseSubagent lê um arquivo de subagent.
+// ParseSubagent reads a subagent file.
 func ParseSubagent(path string) (Subagent, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -49,7 +50,7 @@ func ParseSubagent(path string) (Subagent, error) {
 	dec := yaml.NewDecoder(bytes.NewReader(fm))
 	dec.KnownFields(true)
 	if err := dec.Decode(&s); err != nil {
-		return Subagent{}, fmt.Errorf("frontmatter inválido: %w", err)
+		return Subagent{}, i18n.Errorf("invalid frontmatter: %w", err)
 	}
 	// raw = "---\n" + fm + "\n---" + corpo
 	s.Body = strings.TrimLeft(string(raw[4+len(fm)+4:]), "\n")
@@ -62,7 +63,7 @@ func ParseSubagent(path string) (Subagent, error) {
 func checkSubagent(p *Pack, name string, rep *Report) {
 	file := p.AgentFile(name)
 	if !isFile(file) {
-		rep.errorf(filepath.Join(p.Dir, FileName), "agents: %q declarado, mas agents/%s.md não existe", name, name)
+		rep.errorf(filepath.Join(p.Dir, FileName), "agents: %q is declared, but agents/%s.md doesn't exist", name, name)
 		return
 	}
 	s, err := ParseSubagent(file)
@@ -71,32 +72,32 @@ func checkSubagent(p *Pack, name string, rep *Report) {
 		return
 	}
 	if s.Name != name {
-		rep.errorf(file, "name %q precisa ser igual ao nome do arquivo (%s)", s.Name, name)
+		rep.errorf(file, "name %q must match the file name (%s)", s.Name, name)
 	}
 	if strings.TrimSpace(s.Description) == "" {
-		rep.errorf(file, "description é obrigatório")
+		rep.errorf(file, "description is required")
 	}
 	for _, t := range s.Tools {
 		if !contains(AgentTools, t) {
-			rep.errorf(file, "tool %q desconhecida (válidas: %s)", t, strings.Join(AgentTools, ", "))
+			rep.errorf(file, "unknown tool %q (valid: %s)", t, strings.Join(AgentTools, ", "))
 		}
 	}
 	if !contains(AgentModels, s.Model) {
-		rep.errorf(file, "model %q inválido (use inherit, fast ou smart)", s.Model)
+		rep.errorf(file, "invalid model %q (use inherit, fast or smart)", s.Model)
 	}
 	if strings.TrimSpace(s.Body) == "" {
-		rep.errorf(file, "o corpo (prompt do subagent) está vazio")
+		rep.errorf(file, "the body (the subagent's prompt) is empty")
 	}
 }
 
-// Eventos, ferramentas e fallbacks de hooks canônicos.
+// Canonical hook events, tools and fallbacks.
 var (
 	HookEvents    = []string{"pre_tool", "post_tool", "prompt_submit", "session_start", "stop"}
 	HookTools     = []string{"shell", "edit", "write", "read", "mcp"}
 	HookFallbacks = []string{"rule", "skip", "fail"}
 )
 
-// Hook é hooks/<nome>/hook.yaml.
+// Hook is hooks/<name>/hook.yaml.
 type Hook struct {
 	Name  string `yaml:"name"`
 	Event string `yaml:"event"`
@@ -108,17 +109,17 @@ type Hook struct {
 	Timeout  int    `yaml:"timeout"`
 	Fallback string `yaml:"fallback"`
 
-	// Dir é o diretório do hook (não vem do YAML).
+	// Dir is the hook's directory (not from the YAML).
 	Dir string `yaml:"-"`
 }
 
-// HookDir é o diretório hooks/<nome>.
+// HookDir is the hooks/<name> directory.
 func (p *Pack) HookDir(name string) string { return filepath.Join(p.Dir, "hooks", name) }
 
-// Hook lê hooks/<nome>/hook.yaml.
+// Hook reads hooks/<name>/hook.yaml.
 func (p *Pack) Hook(name string) (Hook, error) { return ParseHook(p.HookDir(name)) }
 
-// ParseHook lê dir/hook.yaml e aplica os padrões (timeout 30, fallback skip).
+// ParseHook reads dir/hook.yaml and applies the defaults (timeout 30, fallback skip).
 func ParseHook(dir string) (Hook, error) {
 	raw, err := os.ReadFile(filepath.Join(dir, "hook.yaml"))
 	if err != nil {
@@ -128,7 +129,7 @@ func ParseHook(dir string) (Hook, error) {
 	dec := yaml.NewDecoder(bytes.NewReader(raw))
 	dec.KnownFields(true)
 	if err := dec.Decode(&h); err != nil {
-		return Hook{}, fmt.Errorf("hook.yaml inválido: %w", err)
+		return Hook{}, i18n.Errorf("invalid hook.yaml: %w", err)
 	}
 	if h.Timeout == 0 {
 		h.Timeout = 30
@@ -140,14 +141,14 @@ func ParseHook(dir string) (Hook, error) {
 	return h, nil
 }
 
-// RulePath é o texto instalado como rule quando o agente não tem hooks (fallback: rule).
+// RulePath is the text installed as a rule when the agent has no hooks (fallback: rule).
 func (h Hook) RulePath() string { return filepath.Join(h.Dir, "rule.md") }
 
 func checkHook(p *Pack, name string, rep *Report) {
 	dir := p.HookDir(name)
 	file := filepath.Join(dir, "hook.yaml")
 	if !isFile(file) {
-		rep.errorf(filepath.Join(p.Dir, FileName), "hooks: %q declarado, mas hooks/%s/hook.yaml não existe", name, name)
+		rep.errorf(filepath.Join(p.Dir, FileName), "hooks: %q is declared, but hooks/%s/hook.yaml doesn't exist", name, name)
 		return
 	}
 	h, err := ParseHook(dir)
@@ -156,34 +157,34 @@ func checkHook(p *Pack, name string, rep *Report) {
 		return
 	}
 	if h.Name != name {
-		rep.errorf(file, "name %q precisa ser igual ao diretório (%s)", h.Name, name)
+		rep.errorf(file, "name %q must match the directory (%s)", h.Name, name)
 	}
 	if !contains(HookEvents, h.Event) {
-		rep.errorf(file, "event %q inválido (válidos: %s)", h.Event, strings.Join(HookEvents, ", "))
+		rep.errorf(file, "invalid event %q (valid: %s)", h.Event, strings.Join(HookEvents, ", "))
 	}
 	for _, t := range h.Match.Tool {
 		if !contains(HookTools, t) {
-			rep.errorf(file, "match.tool %q inválido (válidos: %s)", t, strings.Join(HookTools, ", "))
+			rep.errorf(file, "invalid match.tool %q (valid: %s)", t, strings.Join(HookTools, ", "))
 		}
 	}
 	if (len(h.Match.Tool) > 0 || len(h.Match.Path) > 0) && h.Event != "pre_tool" && h.Event != "post_tool" {
-		rep.errorf(file, "match só vale para pre_tool e post_tool")
+		rep.errorf(file, "match only applies to pre_tool and post_tool")
 	}
 	if h.Run == "" || !safeRel(h.Run) {
-		rep.errorf(file, "run %q precisa ser um caminho relativo dentro do hook (ex.: ./run.sh)", h.Run)
+		rep.errorf(file, "run %q must be a relative path inside the hook (e.g. ./run.sh)", h.Run)
 	} else if st, err := os.Stat(filepath.Join(dir, h.Run)); err != nil || st.IsDir() {
-		rep.errorf(file, "run: %s não existe", h.Run)
+		rep.errorf(file, "run: %s doesn't exist", h.Run)
 	} else if st.Mode()&0o111 == 0 {
-		rep.errorf(file, "run: %s precisa ser executável (chmod +x)", h.Run)
+		rep.errorf(file, "run: %s must be executable (chmod +x)", h.Run)
 	}
 	if h.Timeout < 1 || h.Timeout > 60 {
-		rep.errorf(file, "timeout precisa estar entre 1 e 60 segundos")
+		rep.errorf(file, "timeout must be between 1 and 60 seconds")
 	}
 	if !contains(HookFallbacks, h.Fallback) {
-		rep.errorf(file, "fallback %q inválido (use rule, skip ou fail)", h.Fallback)
+		rep.errorf(file, "invalid fallback %q (use rule, skip or fail)", h.Fallback)
 	}
 	if h.Fallback == "rule" && !isFile(h.RulePath()) {
-		rep.errorf(file, "fallback: rule precisa de hooks/%s/rule.md", name)
+		rep.errorf(file, "fallback: rule needs hooks/%s/rule.md", name)
 	}
 }
 

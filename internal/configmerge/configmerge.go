@@ -1,18 +1,19 @@
-// Package configmerge edita, sem destruir o resto, a seção de servidores MCP de
-// arquivos de configuração de agentes (JSON e TOML).
+// Package configmerge edits, without destroying the rest, the section of agent
+// config files (JSON and TOML) that holds MCP servers and similar items.
 //
-// Só a seção pedida (ex.: "mcpServers") muda; as outras chaves de topo ficam na
-// ordem e com o valor que tinham. A propriedade de cada servidor é guardada no
-// atlana.lock com o hash de Canon, nunca dentro do arquivo do agente.
+// Only the requested section (e.g. "mcpServers") changes; the other top-level
+// keys keep their order and values. Ownership of each server is kept in
+// atlana.lock with the Canon hash, never inside the agent's file.
 package configmerge
 
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"fmt"
+
+	"github.com/atlana-ai-hq/atlana/internal/i18n"
 )
 
-// Format é o formato do arquivo de configuração.
+// Format is the config file's format.
 type Format string
 
 const (
@@ -20,18 +21,18 @@ const (
 	TOML Format = "toml"
 )
 
-// Doc é um arquivo de configuração aberto para edição de uma seção de servidores.
+// Doc is a config file opened to edit one section of servers.
 type Doc interface {
-	// Hash devolve o hash do servidor como está no arquivo.
+	// Hash returns the server's hash as it is in the file.
 	Hash(name string) (string, bool)
-	// HashOf devolve o hash que o servidor teria depois de Set(name, v).
+	// HashOf returns the hash the server would have after Set(name, v).
 	HashOf(name string, v map[string]any) (string, error)
 	Set(name string, v map[string]any) error
 	Delete(name string)
 	Bytes() []byte
 }
 
-// Parse abre raw (nil ou vazio = arquivo novo) no formato pedido.
+// Parse opens raw (nil or empty = a new file) in the requested format.
 func Parse(f Format, raw []byte, section string) (Doc, error) {
 	switch f {
 	case JSON:
@@ -39,7 +40,7 @@ func Parse(f Format, raw []byte, section string) (Doc, error) {
 	case TOML:
 		return parseTOML(raw, section)
 	}
-	return nil, fmt.Errorf("formato de configuração desconhecido %q", f)
+	return nil, i18n.Errorf("unknown config format %q", f)
 }
 
 func sum(s string) string {

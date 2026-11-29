@@ -14,7 +14,7 @@ Every AI agent keeps the same things in different places and formats (`.cursor/`
 
 Atlana fixes that with three pieces:
 
-1. **Open format.** It uses the standards that already exist ([Agent Skills](https://agentskills.io), `AGENTS.md`, Agent Plugins `mcp.json`) and only defines what's missing (portable hooks and subagents) in a small `atlana.yaml` per pack. See the [spec](spec/README.md) (in Portuguese).
+1. **Open format.** It uses the standards that already exist ([Agent Skills](https://agentskills.io), `AGENTS.md`, Agent Plugins `mcp.json`) and only defines what's missing (portable hooks and subagents) in a small `atlana.yaml` per pack. See the [spec](spec/README.md).
 2. **One adapter per agent.** Each agent is a Go file that knows how to detect the agent and translate a pack into its paths and formats. Supporting a new agent means writing one adapter.
 3. **Safe installs.** Every install shows a plan before applying it, never overwrites a file it didn't write, and records everything in an `atlana.lock`, so `status` and `uninstall` are exact.
 
@@ -59,13 +59,13 @@ atlana uninstall hello                # remove exactly what the lock recorded
 | `--dry-run` | only show the plan |
 | `--yes` | apply without asking |
 
-Example plan (the CLI's messages are in Portuguese for now):
+Example plan (set `ATLANA_LANG=pt-BR` for messages in Portuguese):
 
 ```text
-Plano: Instalar hello@0.1.0 (escopo user)
-  criar     [cursor/skills] ~/.cursor/skills/conventional-commit-message/SKILL.md
-  criar     [claude/skills] ~/.claude/skills/conventional-commit-message/SKILL.md
-Resumo: 2 criar · lock: ~/.config/atlana/atlana.lock
+Plan: install hello@0.1.0 (scope user)
+  create    [cursor/skills] ~/.cursor/skills/conventional-commit-message/SKILL.md
+  create    [claude/skills] ~/.claude/skills/conventional-commit-message/SKILL.md
+Summary: 2 create · lock: ~/.config/atlana/atlana.lock
 ```
 
 ## Writing a pack
@@ -87,7 +87,7 @@ modules:
   skills: [conventional-commit-message]
 ```
 
-To create your own, start from [`templates/pack`](templates/pack) and follow the [authoring guide](docs/autoria.md). Already have skills and rules scattered across agents? See the [migration guide](docs/migracao.md). Both guides are in Portuguese.
+To create your own, start from [`templates/pack`](templates/pack) and follow the [authoring guide](docs/authoring.md). Already have skills and rules scattered across agents? See the [migration guide](docs/migration.md).
 
 Run `atlana validate packs/hello` before opening a PR. The full schema is in [`spec/schemas/atlana.schema.json`](spec/schemas/atlana.schema.json).
 
@@ -105,15 +105,15 @@ Run `atlana validate packs/hello` before opening a PR. The full schema is in [`s
 
 ➖ means Atlana doesn't install that module for that agent; the plan says so when it skips one.
 
-- **Grok Bot:** `install --agent grok` exports the `SKILL.md` folders to `~/.config/atlana/exports/grok/skills/` (or `.atlana/exports/grok/skills/` with `--scope project`), and you upload each folder in Grok. Lock, `status` and `uninstall` work the same ([ADR 0002](docs/adr/0002-grok-exporta-skills.md)).
-- **Rules** never touch your `CLAUDE.md` or `AGENTS.md`: Atlana writes only its own files. Claude Code, Cursor, Antigravity and OpenCode load them automatically; for Codex you reference the file from your `AGENTS.md` ([ADR 0003](docs/adr/0003-rules-em-arquivos-proprios.md)).
-- **MCP servers** are merged into the agent's config (`~/.claude.json`/`.mcp.json`, `.cursor/mcp.json`, `.codex/config.toml`, `opencode.json`, `~/.gemini/config/mcp_config.json`): the rest of the file stays as it was, and the lock stores a hash per server, not per file. In `env` and `headers` a pack can only use `${VAR}` (or `Bearer ${VAR}`); literal values fail `validate`, so secrets never end up in a pack ([ADR 0004](docs/adr/0004-mcp-merge-com-posse-no-lock.md)).
-- **Hooks** are installed only with `--only hooks`. The scripts go to an Atlana folder, and the agent's config gets one entry per event that calls `atlana hook dispatch`. The dispatcher normalizes each agent's payload, applies `match` and passes `exit 2` (deny) through. Install the CLI with `go install`, because the binary's path is recorded in the config. Agents without hooks follow the hook's `fallback` (`rule`, `skip` or `fail`) ([ADR 0005](docs/adr/0005-subagents-e-hooks-com-dispatcher.md)).
+- **Grok Bot:** `install --agent grok` exports the `SKILL.md` folders to `~/.config/atlana/exports/grok/skills/` (or `.atlana/exports/grok/skills/` with `--scope project`), and you upload each folder in Grok. Lock, `status` and `uninstall` work the same ([ADR 0002](docs/adr/0002-grok-exports-skills.md)).
+- **Rules** never touch your `CLAUDE.md` or `AGENTS.md`: Atlana writes only its own files. Claude Code, Cursor, Antigravity and OpenCode load them automatically; for Codex you reference the file from your `AGENTS.md` ([ADR 0003](docs/adr/0003-rules-in-own-files.md)).
+- **MCP servers** are merged into the agent's config (`~/.claude.json`/`.mcp.json`, `.cursor/mcp.json`, `.codex/config.toml`, `opencode.json`, `~/.gemini/config/mcp_config.json`): the rest of the file stays as it was, and the lock stores a hash per server, not per file. In `env` and `headers` a pack can only use `${VAR}` (or `Bearer ${VAR}`); literal values fail `validate`, so secrets never end up in a pack ([ADR 0004](docs/adr/0004-mcp-merge-with-ownership-in-lock.md)).
+- **Hooks** are installed only with `--only hooks`. The scripts go to an Atlana folder, and the agent's config gets one entry per event that calls `atlana hook dispatch`. The dispatcher normalizes each agent's payload, applies `match` and passes `exit 2` (deny) through. Install the CLI with `go install`, because the binary's path is recorded in the config. Agents without hooks follow the hook's `fallback` (`rule`, `skip` or `fail`) ([ADR 0005](docs/adr/0005-subagents-and-hooks-with-dispatcher.md)).
 
 ## Remote packs and native plugins
 
-- **Remote packs:** `atlana install github:owner/repo//path@ref` fetches with your own `git` (private repos work with `gh auth login` or SSH), caches it, and records the exact commit in the lock. The local registry (`atlana registry add|list|remove`, in `~/.config/atlana/hub.yaml`) gives short names to sources (`atlana install my-packs//packs/work`) and hides private ones you can't access ([ADR 0006](docs/adr/0006-origens-remotas-e-registry.md)).
-- **Native plugins:** if you don't want the CLI, `atlana build my-pack --target claude-plugin,cursor-plugin,agent-plugin` generates each plugin in `dist/` ([ADR 0007](docs/adr/0007-build-de-plugins-nativos.md)).
+- **Remote packs:** `atlana install github:owner/repo//path@ref` fetches with your own `git` (private repos work with `gh auth login` or SSH), caches it, and records the exact commit in the lock. The local registry (`atlana registry add|list|remove`, in `~/.config/atlana/hub.yaml`) gives short names to sources (`atlana install my-packs//packs/work`) and hides private ones you can't access ([ADR 0006](docs/adr/0006-remote-sources-and-registry.md)).
+- **Native plugins:** if you don't want the CLI, `atlana build my-pack --target claude-plugin,cursor-plugin,agent-plugin` generates each plugin in `dist/` ([ADR 0007](docs/adr/0007-native-plugin-build.md)).
 
 ## Contributing
 

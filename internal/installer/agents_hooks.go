@@ -11,25 +11,27 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/atlana-ai-hq/atlana/internal/i18n"
+
 	"github.com/atlana-ai-hq/atlana/internal/adapter"
 	"github.com/atlana-ai-hq/atlana/internal/lockfile"
 	"github.com/atlana-ai-hq/atlana/internal/manifest"
 )
 
-// HooksDir é onde ficam os hooks instalados para um agente: o dispatcher só lê
-// esse diretório. user: $XDG_CONFIG_HOME/atlana/hooks/<agente>; project:
-// <projeto>/.atlana/hooks/<agente>.
+// HooksDir is where an agent's installed hooks live: the dispatcher only reads
+// this directory. user: $XDG_CONFIG_HOME/atlana/hooks/<agent>; project:
+// <project>/.atlana/hooks/<agent>.
 func HooksDir(scope adapter.Scope, env adapter.Env, agent string) (string, error) {
 	if scope == adapter.ScopeProject {
 		if env.WorkDir == "" {
-			return "", errors.New("diretório do projeto vazio")
+			return "", i18n.New("empty project directory")
 		}
 		return filepath.Join(env.WorkDir, ".atlana", "hooks", agent), nil
 	}
 	return filepath.Join(filepath.Dir(LockPath(scope, env)), "hooks", agent), nil
 }
 
-// dispatcherMatch reconhece, num array hooks.<evento>, o item que chama o nosso dispatcher.
+// dispatcherMatch recognizes, in a hooks.<event> array, the item that calls our dispatcher.
 func dispatcherMatch(agent, dir string) func(string, map[string]any) bool {
 	marker := fmt.Sprintf(" hook dispatch --agent %s ", agent)
 	suffix := "--dir " + adapter.ShellQuote(filepath.Clean(dir))
@@ -46,11 +48,11 @@ func dispatcherMatch(agent, dir string) func(string, map[string]any) bool {
 	}
 }
 
-// planAgents traduz cada subagent canônico para o arquivo do agente.
+// planAgents translates each canonical subagent into the agent's file.
 func planAgents(plan *Plan, lock *lockfile.Lock, p *manifest.Pack, ad adapter.Adapter, scope adapter.Scope, env adapter.Env) error {
 	aa, ok := ad.(adapter.AgentsAdapter)
 	if !ok {
-		plan.Notes = append(plan.Notes, fmt.Sprintf("%s: subagents ainda não são suportados pelo adaptador %s (pulado)", ad.ID(), ad.Name()))
+		plan.Notes = append(plan.Notes, i18n.Sprintf("%s: subagents aren't supported by the %s adapter yet (skipped)", ad.ID(), ad.Name()))
 		return nil
 	}
 	root, err := aa.AgentsRoot(scope, env)
@@ -66,7 +68,7 @@ func planAgents(plan *Plan, lock *lockfile.Lock, p *manifest.Pack, ad adapter.Ad
 		file, content, notes, err := aa.Subagent(s)
 		plan.Notes = append(plan.Notes, notes...)
 		if err != nil {
-			plan.Notes = append(plan.Notes, fmt.Sprintf("%s: subagent %s pulado: %v", ad.ID(), name, err))
+			plan.Notes = append(plan.Notes, i18n.Sprintf("%s: subagent %s skipped: %v", ad.ID(), name, err))
 			continue
 		}
 		if err := fp.add(Action{Path: filepath.Join(root, file), Content: content, SHA256: hashBytes(content)}); err != nil {
@@ -76,11 +78,11 @@ func planAgents(plan *Plan, lock *lockfile.Lock, p *manifest.Pack, ad adapter.Ad
 	return fp.finish()
 }
 
-// planCommands grava cada slash command no formato do agente.
+// planCommands writes each slash command in the agent's format.
 func planCommands(plan *Plan, lock *lockfile.Lock, p *manifest.Pack, ad adapter.Adapter, scope adapter.Scope, env adapter.Env) error {
 	ca, ok := ad.(adapter.CommandsAdapter)
 	if !ok {
-		plan.Notes = append(plan.Notes, fmt.Sprintf("%s: commands não são suportados pelo adaptador %s (pulado)", ad.ID(), ad.Name()))
+		plan.Notes = append(plan.Notes, i18n.Sprintf("%s: commands aren't supported by the %s adapter (skipped)", ad.ID(), ad.Name()))
 		return nil
 	}
 	root, err := ca.CommandsRoot(scope, env)
@@ -96,7 +98,7 @@ func planCommands(plan *Plan, lock *lockfile.Lock, p *manifest.Pack, ad adapter.
 		file, content, notes, err := ca.Command(c)
 		plan.Notes = append(plan.Notes, notes...)
 		if err != nil {
-			plan.Notes = append(plan.Notes, fmt.Sprintf("%s: command %s pulado: %v", ad.ID(), name, err))
+			plan.Notes = append(plan.Notes, i18n.Sprintf("%s: command %s skipped: %v", ad.ID(), name, err))
 			continue
 		}
 		if err := fp.add(Action{Path: filepath.Join(root, file), Content: content, SHA256: hashBytes(content)}); err != nil {
@@ -106,8 +108,8 @@ func planCommands(plan *Plan, lock *lockfile.Lock, p *manifest.Pack, ad adapter.
 	return fp.finish()
 }
 
-// planHooks copia os hooks para HooksDir e liga um dispatcher por evento na
-// config do agente. Agentes sem hooks seguem o fallback de cada hook.
+// planHooks copies the hooks to HooksDir and wires one dispatcher per event into
+// the agent's config. Agents without hooks follow each hook's fallback.
 func planHooks(plan *Plan, lock *lockfile.Lock, p *manifest.Pack, ad adapter.Adapter, scope adapter.Scope, env adapter.Env) error {
 	hooks := make([]manifest.Hook, 0, len(p.Modules.Hooks))
 	for _, name := range p.Modules.Hooks {
@@ -129,10 +131,10 @@ func planHooks(plan *Plan, lock *lockfile.Lock, p *manifest.Pack, ad adapter.Ada
 		return ha.HookEvent(e)
 	}
 	if env.Exe == "" {
-		return errors.New("não sei o caminho do binário atlana para ligar os hooks")
+		return i18n.New("don't know the path of the atlana binary to wire the hooks")
 	}
 	if strings.Contains(env.Exe, "go-build") {
-		plan.Notes = append(plan.Notes, fmt.Sprintf("%s: o atlana está rodando de um binário temporário (%s); os hooks vão quebrar quando ele sumir. Instale com go install", ad.ID(), env.Exe))
+		plan.Notes = append(plan.Notes, i18n.Sprintf("%s: atlana is running from a temporary binary (%s); the hooks will break when it goes away. Install it with go install", ad.ID(), env.Exe))
 	}
 
 	dir, err := HooksDir(scope, env, ad.ID())
@@ -144,7 +146,7 @@ func planHooks(plan *Plan, lock *lockfile.Lock, p *manifest.Pack, ad adapter.Ada
 	for _, h := range hooks {
 		native, ok := hookEvent(h.Event)
 		if !ok {
-			plan.Notes = append(plan.Notes, fmt.Sprintf("%s: o evento %s do hook %s não existe neste agente (pulado)", ad.ID(), h.Event, h.Name))
+			plan.Notes = append(plan.Notes, i18n.Sprintf("%s: the %s event of the hook %s doesn't exist in this agent (skipped)", ad.ID(), h.Event, h.Name))
 			continue
 		}
 		events[h.Event] = true
@@ -155,7 +157,7 @@ func planHooks(plan *Plan, lock *lockfile.Lock, p *manifest.Pack, ad adapter.Ada
 		if len(h.Match.Path) > 0 {
 			desc += " · " + strings.Join(h.Match.Path, ",")
 		}
-		plan.Notes = append(plan.Notes, fmt.Sprintf("%s: o hook %s vai rodar hooks/%s/%s na sua máquina (%s → %s)", ad.ID(), h.Name, h.Name, filepath.Clean(h.Run), desc, native))
+		plan.Notes = append(plan.Notes, i18n.Sprintf("%s: the hook %s will run hooks/%s/%s on your machine (%s → %s)", ad.ID(), h.Name, h.Name, filepath.Clean(h.Run), desc, native))
 		if err := copyTree(fp, h.Dir, filepath.Join(dir, p.Name, h.Name)); err != nil {
 			return err
 		}
@@ -207,7 +209,7 @@ func planHooks(plan *Plan, lock *lockfile.Lock, p *manifest.Pack, ad adapter.Ada
 		case cur == want:
 			a.Op = OpUnchanged
 		default:
-			// O item é reconhecido pelo comando do dispatcher: é nosso; muda quando o binário muda de lugar.
+			// The item is recognized by the dispatcher command: it's ours; it changes when the binary moves.
 			a.Op = OpUpdate
 		}
 		if a.Op != OpUnchanged {
@@ -234,8 +236,9 @@ func planHooks(plan *Plan, lock *lockfile.Lock, p *manifest.Pack, ad adapter.Ada
 	return nil
 }
 
-// planHookPlugin gera o plugin do pack (um arquivo do próprio pack no lock) no
-// lugar de itens de config. Sem eventos suportados, o plugin sai (finish remove).
+// planHookPlugin generates the pack's plugin (a file of the pack itself in the
+// lock) instead of config items. With no supported events, the plugin goes
+// (finish removes it).
 func planHookPlugin(plan *Plan, fp *filePlanner, pa adapter.PluginHooksAdapter, pack, agent, dir string, events map[string]bool, scope adapter.Scope, env adapter.Env) error {
 	if len(events) > 0 {
 		pdir, err := pa.PluginsDir(scope, env)
@@ -251,20 +254,20 @@ func planHookPlugin(plan *Plan, fp *filePlanner, pa adapter.PluginHooksAdapter, 
 		if err := fp.add(Action{Path: filepath.Join(pdir, file), Content: content, SHA256: hashBytes(content)}); err != nil {
 			return err
 		}
-		plan.Notes = append(plan.Notes, fmt.Sprintf("%s: os hooks entram por um plugin (%s); reinicie o %s para carregar", agent, file, agent))
+		plan.Notes = append(plan.Notes, i18n.Sprintf("%s: the hooks are installed as a plugin (%s); restart %s to load it", agent, file, agent))
 	}
 	return fp.finish()
 }
 
-// planHookFallbacks aplica rule | skip | fail para agentes sem hooks.
+// planHookFallbacks applies rule | skip | fail for agents without hooks.
 func planHookFallbacks(plan *Plan, lock *lockfile.Lock, p *manifest.Pack, ad adapter.Adapter, hooks []manifest.Hook, scope adapter.Scope, env adapter.Env) error {
 	var rules []adapter.RuleFile
 	for _, h := range hooks {
 		switch h.Fallback {
 		case "fail":
-			plan.Conflicts = append(plan.Conflicts, fmt.Sprintf("%s: o hook %s exige suporte a hooks (fallback: fail), e o %s não tem", ad.ID(), h.Name, ad.Name()))
+			plan.Conflicts = append(plan.Conflicts, i18n.Sprintf("%s: the hook %s requires hook support (fallback: fail), and %s has none", ad.ID(), h.Name, ad.Name()))
 		case "skip":
-			plan.Notes = append(plan.Notes, fmt.Sprintf("%s: sem suporte a hooks; o hook %s foi pulado (fallback: skip)", ad.ID(), h.Name))
+			plan.Notes = append(plan.Notes, i18n.Sprintf("%s: no hook support; the hook %s was skipped (fallback: skip)", ad.ID(), h.Name))
 		case "rule":
 			b, err := os.ReadFile(h.RulePath())
 			if err != nil {
@@ -278,12 +281,12 @@ func planHookFallbacks(plan *Plan, lock *lockfile.Lock, p *manifest.Pack, ad ada
 	}
 	ra, ok := ad.(adapter.RulesAdapter)
 	if !ok {
-		plan.Notes = append(plan.Notes, fmt.Sprintf("%s: sem hooks e sem rules; os hooks com fallback: rule foram pulados", ad.ID()))
+		plan.Notes = append(plan.Notes, i18n.Sprintf("%s: no hooks and no rules; the hooks with fallback: rule were skipped", ad.ID()))
 		return nil
 	}
 	root, err := ra.RulesRoot(scope, env)
 	if errors.Is(err, adapter.ErrUnsupported) {
-		plan.Notes = append(plan.Notes, fmt.Sprintf("%s: fallback rule pulado: %v", ad.ID(), err))
+		plan.Notes = append(plan.Notes, i18n.Sprintf("%s: rule fallback skipped: %v", ad.ID(), err))
 		return nil
 	}
 	if err != nil {
@@ -299,19 +302,19 @@ func planHookFallbacks(plan *Plan, lock *lockfile.Lock, p *manifest.Pack, ad ada
 			return err
 		}
 	}
-	plan.Notes = append(plan.Notes, fmt.Sprintf("%s: sem suporte a hooks; %d hook(s) instalado(s) como rule (fallback: rule)", ad.ID(), len(outs)))
+	plan.Notes = append(plan.Notes, i18n.Sprintf("%s: no hook support; %d hook(s) installed as a rule (fallback: rule)", ad.ID(), len(outs)))
 	plan.Notes = append(plan.Notes, notes...)
 	return fp.finish()
 }
 
-// copyTree planeja a cópia de src para dst (sem links simbólicos).
+// copyTree plans the copy of src to dst (without symbolic links).
 func copyTree(fp *filePlanner, src, dst string) error {
 	return filepath.WalkDir(src, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if d.Type()&fs.ModeSymlink != 0 {
-			return fmt.Errorf("%s: links simbólicos não são permitidos", path)
+			return i18n.Errorf("%s: symbolic links aren't allowed", path)
 		}
 		if d.IsDir() {
 			return nil
@@ -333,18 +336,18 @@ func hashBytes(b []byte) string {
 	return hex.EncodeToString(h[:])
 }
 
-// toolCategories junta as ferramentas que os hooks do evento filtram: os do
-// pack que está sendo instalado e os de outros packs já instalados em dir.
-// Um hook sem filtro de ferramenta devolve "" (o matcher vira "*"). Na
-// desinstalação o matcher pode ficar mais largo que o necessário: isso só
-// gera confirmações a mais, nunca tira proteção.
+// toolCategories gathers the tools the event's hooks filter on: those of the
+// pack being installed and those of other packs already installed in dir.
+// A hook with no tool filter returns "" (the matcher becomes "*"). On uninstall
+// the matcher can stay wider than needed: that only causes extra confirmations,
+// never less protection.
 func toolCategories(current []manifest.Hook, event, dir, pack string) []string {
 	all := append([]manifest.Hook(nil), current...)
 	files, _ := filepath.Glob(filepath.Join(dir, "*", "*", "hook.yaml"))
 	for _, f := range files {
 		hd := filepath.Dir(f)
 		if filepath.Base(filepath.Dir(hd)) == pack {
-			continue // a versão atual vem de current
+			continue // the current version comes from current
 		}
 		if h, err := manifest.ParseHook(hd); err == nil {
 			all = append(all, h)

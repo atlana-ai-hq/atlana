@@ -2,17 +2,18 @@ package adapter
 
 import (
 	"encoding/json"
-	"fmt"
 	"path/filepath"
 	"sort"
 	"strings"
 
+	"github.com/atlana-ai-hq/atlana/internal/i18n"
+
 	"github.com/atlana-ai-hq/atlana/internal/manifest"
 )
 
-// antigravity: Google Antigravity (CLI `agy`). A raiz de customização é
-// ~/.gemini/config (user) ou <projeto>/.agents (project), com skills/<n>/SKILL.md,
-// rules/*.md e mcp_config.json (ADR 0013).
+// antigravity: Google Antigravity (CLI `agy`). The customization root is
+// ~/.gemini/config (user) or <project>/.agents (project), with skills/<n>/SKILL.md,
+// rules/*.md and mcp_config.json (ADR 0013).
 type antigravity struct{}
 
 func (antigravity) ID() string   { return "antigravity" }
@@ -39,7 +40,7 @@ func (antigravity) SkillsRoot(scope Scope, env Env) (string, error) {
 	return antigravityRoot(scope, env, "skills")
 }
 
-// Rules: arquivos planos em rules/, cada um com trigger: always_on.
+// Rules: flat files in rules/, each with trigger: always_on.
 func (antigravity) RulesRoot(scope Scope, env Env) (string, error) {
 	return antigravityRoot(scope, env, "rules")
 }
@@ -53,7 +54,7 @@ func (a antigravity) Rules(pack string, files []RuleFile, scope Scope, env Env) 
 	for _, f := range files {
 		name := "atlana-" + pack + "-" + strings.ReplaceAll(strings.TrimSuffix(f.Rel, filepath.Ext(f.Rel)), "/", "-") + ".md"
 		if prev, ok := seen[name]; ok {
-			return nil, nil, fmt.Errorf("antigravity: %s e %s viram o mesmo arquivo %s", prev, f.Rel, name)
+			return nil, nil, i18n.Errorf("antigravity: %s and %s become the same file %s", prev, f.Rel, name)
 		}
 		seen[name] = f.Rel
 		body := "---\ntrigger: always_on\n---\n\n" + strings.TrimLeft(stripFrontmatter(f.Content), "\n")
@@ -62,13 +63,13 @@ func (a antigravity) Rules(pack string, files []RuleFile, scope Scope, env Env) 
 	return out, nil, nil
 }
 
-// MCP: só ~/.gemini/config/mcp_config.json (a doc não traz config de projeto).
-// O Antigravity não expande ${VAR}: "NOME": "${NOME}" em env sai da entrada e o
-// servidor herda a variável do ambiente do agy; qualquer outro ${VAR} recusa o
-// servidor, porque o atlana nunca grava o valor do segredo.
+// MCP: only ~/.gemini/config/mcp_config.json (the docs show no project config).
+// Antigravity doesn't expand ${VAR}: "NAME": "${NAME}" in env is dropped from the
+// entry and the server inherits the variable from agy's environment; any other
+// ${VAR} refuses the server, because atlana never writes the secret's value.
 func (antigravity) MCPConfig(scope Scope, env Env) (ConfigFile, error) {
 	if scope != ScopeUser {
-		return ConfigFile{}, fmt.Errorf("MCP do Antigravity só no escopo user (~/.gemini/config/mcp_config.json): %w", ErrUnsupported)
+		return ConfigFile{}, i18n.Errorf("Antigravity MCP only in the user scope (~/.gemini/config/mcp_config.json): %w", ErrUnsupported)
 	}
 	path, err := antigravityRoot(scope, env, "mcp_config.json")
 	return ConfigFile{Path: path, Format: FormatJSON, Section: "mcpServers"}, err
@@ -76,7 +77,7 @@ func (antigravity) MCPConfig(scope Scope, env Env) (ConfigFile, error) {
 func (antigravity) MCPServer(def map[string]any, packDir string) (map[string]any, error) {
 	s := prepare(def, packDir, nil)
 	if t, _ := s["type"].(string); t == "sse" {
-		return nil, fmt.Errorf("o Antigravity não suporta SSE; use Streamable HTTP ou uma ponte stdio")
+		return nil, i18n.Errorf("Antigravity doesn't support SSE; use Streamable HTTP or a stdio bridge")
 	}
 	delete(s, "type")
 	if raw, ok := s["env"].(map[string]any); ok {
@@ -85,12 +86,12 @@ func (antigravity) MCPServer(def map[string]any, packDir string) (map[string]any
 			v := raw[k]
 			if name := envRef(v); name != "" {
 				if name != k {
-					return nil, fmt.Errorf("env.%s usa ${%s}, mas o Antigravity não expande variáveis; use o mesmo nome (%s: ${%s})", k, name, k, k)
+					return nil, i18n.Errorf("env.%s uses ${%s}, but Antigravity doesn't expand variables; use the same name (%s: ${%s})", k, name, k, k)
 				}
 				continue // herdada do ambiente
 			}
 			if str, _ := v.(string); envPlaceholder.MatchString(str) {
-				return nil, fmt.Errorf("env.%s mistura texto e ${VAR}, que o Antigravity não expande", k)
+				return nil, i18n.Errorf("env.%s mixes text and ${VAR}, which Antigravity doesn't expand", k)
 			}
 			kept[k] = v
 		}
@@ -102,31 +103,31 @@ func (antigravity) MCPServer(def map[string]any, packDir string) (map[string]any
 	if h, ok := s["headers"].(map[string]any); ok {
 		for _, k := range sortedKeys(h) {
 			if str, _ := h[k].(string); envPlaceholder.MatchString(str) {
-				return nil, fmt.Errorf("headers.%s usa ${VAR}, que o Antigravity não expande; o atlana não grava segredos na config", k)
+				return nil, i18n.Errorf("headers.%s uses ${VAR}, which Antigravity doesn't expand; atlana doesn't write secrets to the config", k)
 			}
 		}
 	}
 	return s, nil
 }
 
-// Commands: no Antigravity a skill é o slash command (/<nome>), e os workflows
-// estão descontinuados. O command vira skills/<nome>/SKILL.md.
+// Commands: in Antigravity the skill is the slash command (/<name>), and workflows
+// are deprecated. The command becomes skills/<name>/SKILL.md.
 func (a antigravity) CommandsRoot(scope Scope, env Env) (string, error) {
 	return a.SkillsRoot(scope, env)
 }
 func (antigravity) Command(c manifest.Command) (string, []byte, []string, error) {
-	body := strings.ReplaceAll(c.Body, "$ARGUMENTS", "[o texto que a pessoa digitou depois de /"+c.Name+"]")
+	body := strings.ReplaceAll(c.Body, "$ARGUMENTS", "[the text the user typed after /"+c.Name+"]")
 	var notes []string
 	if manifest.Positional.MatchString(body) {
-		notes = append(notes, fmt.Sprintf("antigravity: o command %s usa $1…$9, que o Antigravity não expande", c.Name))
+		notes = append(notes, i18n.Sprintf("antigravity: the command %s uses $1…$9, which Antigravity doesn't expand", c.Name))
 	}
 	b, err := renderAgent(map[string]any{"name": c.Name, "description": c.Description}, []string{"name", "description"}, body)
 	return filepath.Join(c.Name, "SKILL.md"), b, notes, err
 }
 
-// Subagents: agents/<nome>/agent.md com subagent: true e mainAgent: false.
-// Sem tools, o Antigravity dá só um conjunto pequeno de leitura; no atlana,
-// lista vazia é "todas", então ela vira a lista completa.
+// Subagents: agents/<name>/agent.md with subagent: true and mainAgent: false.
+// Without tools, Antigravity gives only a small read-only set; in atlana an
+// empty list means "all", so it becomes the full list.
 var antigravityTools = map[string][]string{
 	"read": {"read_file"}, "search": {"read_file"}, "edit": {"edit_file"}, "write": {"write_file"},
 	"shell": {"run_command", "manage_task"}, "web": {"search_web"},
@@ -147,7 +148,7 @@ func (antigravity) Subagent(s manifest.Subagent) (string, []byte, []string, erro
 	front["subagent"] = true
 	front["mainAgent"] = false
 	if s.Model != "inherit" {
-		notes = append(notes, fmt.Sprintf("antigravity: model %q não tem equivalente; o subagent %s usa o modelo da sessão", s.Model, s.Name))
+		notes = append(notes, i18n.Sprintf("antigravity: model %q has no equivalent; the subagent %s uses the session's model", s.Model, s.Name))
 	}
 	body := s.Body
 	if !strings.HasPrefix(strings.TrimLeft(body, "\n"), "# ") {
@@ -157,14 +158,14 @@ func (antigravity) Subagent(s manifest.Subagent) (string, []byte, []string, erro
 	return filepath.Join(s.Name, "agent.md"), b, notes, err
 }
 
-// Hooks: hooks.json da raiz, num hook nomeado "atlana" com o mesmo formato de
-// eventos do Claude Code. O Antigravity lê a decisão em JSON no stdout (o
-// dispatcher responde por ele; ver AntigravityReply).
+// Hooks: the root hooks.json, in a hook named "atlana" with the same event
+// format as Claude Code. Antigravity reads the decision as JSON on stdout (the
+// dispatcher answers for it; see AntigravityReply).
 var antigravityEvents = map[string]string{
 	"pre_tool": "PreToolUse", "post_tool": "PostToolUse",
 	"session_start": "SessionStart", "stop": "Stop",
-	// prompt_submit fica de fora: PreInvocation roda antes de cada chamada ao
-	// modelo, não só quando a pessoa envia uma mensagem.
+	// prompt_submit is left out: PreInvocation runs before every call to the
+	// model, not only when the user sends a message.
 }
 
 func (antigravity) HooksConfig(scope Scope, env Env) (ConfigFile, error) {
@@ -188,7 +189,7 @@ func (antigravity) ToolCategory(native string) string {
 	return ""
 }
 
-// HookEntry: eventos de ferramenta usam {matcher, hooks}; os outros, o handler direto.
+// HookEntry: tool events use {matcher, hooks}; the others, the handler directly.
 func (antigravity) HookEntry(nativeEvent, command string) map[string]any {
 	if nativeEvent == "PreToolUse" || nativeEvent == "PostToolUse" {
 		return toolEntry(nativeEvent, command, nativeEvent)
@@ -196,11 +197,11 @@ func (antigravity) HookEntry(nativeEvent, command string) map[string]any {
 	return map[string]any{"type": "command", "command": command}
 }
 
-// AntigravityReply traduz o resultado do dispatcher para o stdout do
-// Antigravity. Em pre_tool, a decisão é obrigatória e a ausência vira negação
-// (visto no agy 1.5.18): sem objeção, responde "ask", que devolve a chamada ao
-// fluxo normal de permissões da pessoa (respeita o "Always Allow"). Nunca
-// "allow", que pularia essas permissões. Os outros eventos recebem {}.
+// AntigravityReply translates the dispatcher's result to Antigravity's stdout.
+// In pre_tool the decision is required, and no decision means deny (seen in
+// agy 1.5.18): with no objection it answers "ask", which hands the call back to
+// the user's normal permission flow (honoring "Always Allow"). Never "allow",
+// which would skip those permissions. The other events get {}.
 func AntigravityReply(event string, code int, reason string) []byte {
 	if event != "pre_tool" {
 		return []byte("{}")
@@ -212,13 +213,13 @@ func AntigravityReply(event string, code int, reason string) []byte {
 	return []byte(`{"decision":"ask"}`)
 }
 
-// ToolMatcherAdapter é implementado por agentes cujo matcher de hook de
-// ferramenta pode ser restrito às ferramentas que os hooks usam. No
-// Antigravity, todo PreToolUse precisa de uma decisão, e "ask" pede
-// confirmação; restringir o matcher evita a pergunta nas outras ferramentas.
+// ToolMatcherAdapter is implemented by agents whose tool hook matcher can be
+// narrowed to the tools the hooks use. In Antigravity every PreToolUse needs a
+// decision, and "ask" asks for confirmation; narrowing the matcher avoids the
+// question for the other tools.
 type ToolMatcherAdapter interface {
-	// ToolMatcher devolve o matcher para as categorias (shell, edit…); "*" se
-	// alguma for "" (hook sem filtro de ferramenta) ou desconhecida.
+	// ToolMatcher returns the matcher for the categories (shell, edit…); "*" if
+	// any is "" (a hook with no tool filter) or unknown.
 	ToolMatcher(categories []string) string
 }
 

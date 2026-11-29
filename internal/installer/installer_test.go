@@ -44,10 +44,10 @@ func setup(t *testing.T, skills ...string) fixture {
 	}
 	m += "]\n"
 	write(t, filepath.Join(dir, "atlana.yaml"), m)
-	write(t, filepath.Join(dir, "skills", skills[0], "references", "guia.md"), "ref")
+	write(t, filepath.Join(dir, "skills", skills[0], "references", "guide.md"), "ref")
 	p, rep, err := manifest.Load(dir)
 	if err != nil {
-		t.Fatalf("pack de teste inválido: %v %v", err, rep.Issues)
+		t.Fatalf("invalid test pack: %v %v", err, rep.Issues)
 	}
 	env := adapter.Env{
 		Home: t.TempDir(), WorkDir: t.TempDir(),
@@ -89,14 +89,14 @@ func ops(p *Plan) map[Op]int {
 func TestPlanDoesNotTouchDisk(t *testing.T) {
 	f := setup(t, "alpha")
 	p := f.plan(t, "cursor", "claude")
-	if got := ops(p)[OpCreate]; got != 4 { // 2 arquivos x 2 agentes
-		t.Fatalf("criar = %d, esperado 4 (%+v)", got, p.Actions)
+	if got := ops(p)[OpCreate]; got != 4 { // 2 files x 2 agents
+		t.Fatalf("create = %d, want 4 (%+v)", got, p.Actions)
 	}
 	if _, err := os.Stat(filepath.Join(f.env.Home, ".cursor")); !os.IsNotExist(err) {
-		t.Fatal("o plano não pode escrever no disco")
+		t.Fatal("the plan must not write to disk")
 	}
 	if _, err := os.Stat(p.LockPath); !os.IsNotExist(err) {
-		t.Fatal("o plano não pode criar o lock")
+		t.Fatal("the plan must not create the lock")
 	}
 }
 
@@ -108,10 +108,10 @@ func TestApplyWritesFilesAndLock(t *testing.T) {
 	}
 	for _, path := range []string{
 		filepath.Join(f.env.Home, ".cursor", "skills", "alpha", "SKILL.md"),
-		filepath.Join(f.env.Home, ".claude", "skills", "alpha", "references", "guia.md"),
+		filepath.Join(f.env.Home, ".claude", "skills", "alpha", "references", "guide.md"),
 	} {
 		if _, err := os.Stat(path); err != nil {
-			t.Errorf("faltou %s", path)
+			t.Errorf("missing %s", path)
 		}
 	}
 	lock, err := lockfile.Load(p.LockPath)
@@ -119,16 +119,16 @@ func TestApplyWritesFilesAndLock(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(lock.Entries) != 2 {
-		t.Fatalf("lock com %d entradas, esperado 2", len(lock.Entries))
+		t.Fatalf("lock has %d entries, want 2", len(lock.Entries))
 	}
 	if e, ok := lock.Find("demo", "cursor", "skills"); !ok || len(e.Files) != 2 || e.InstalledAt != "2026-11-24T12:00:00Z" {
 		t.Fatalf("entrada cursor inesperada: %+v", e)
 	}
 
-	// Reinstalar sem mudanças = idempotente.
+	// Reinstalling with no changes is idempotent.
 	again := f.plan(t, "cursor", "claude")
 	if again.Changes() != 0 || ops(again)[OpUnchanged] != 4 {
-		t.Fatalf("esperava tudo igual, veio %v", ops(again))
+		t.Fatalf("want everything unchanged, got %v", ops(again))
 	}
 }
 
@@ -140,26 +140,26 @@ func TestUpdateOwnedFile(t *testing.T) {
 	write(t, filepath.Join(f.pack.Dir, "skills", "alpha", "SKILL.md"), "---\nname: alpha\ndescription: nova\n---\n")
 	p := f.plan(t, "cursor")
 	if ops(p)[OpUpdate] != 1 || len(p.Conflicts) != 0 {
-		t.Fatalf("esperava 1 atualização sem conflito: %v %v", ops(p), p.Conflicts)
+		t.Fatalf("want 1 update without conflict: %v %v", ops(p), p.Conflicts)
 	}
 }
 
 func TestConflictWithUserFile(t *testing.T) {
 	f := setup(t, "alpha")
 	userFile := filepath.Join(f.env.Home, ".claude", "skills", "alpha", "SKILL.md")
-	write(t, userFile, "minha skill")
+	write(t, userFile, "my skill")
 	p := f.plan(t, "claude")
 	if len(p.Conflicts) != 1 {
-		t.Fatalf("esperava 1 conflito, veio %v", p.Conflicts)
+		t.Fatalf("want 1 conflict, got %v", p.Conflicts)
 	}
 	if err := Apply(p, now); !errors.Is(err, ErrConflicts) {
-		t.Fatalf("Apply deveria recusar: %v", err)
+		t.Fatalf("Apply should refuse: %v", err)
 	}
-	if b, _ := os.ReadFile(userFile); string(b) != "minha skill" {
-		t.Fatal("arquivo do usuário foi alterado")
+	if b, _ := os.ReadFile(userFile); string(b) != "my skill" {
+		t.Fatal("the user's file was changed")
 	}
 	if _, err := os.Stat(filepath.Join(f.env.Home, ".claude", "skills", "alpha", "references")); !os.IsNotExist(err) {
-		t.Fatal("nada deveria ser escrito quando há conflito")
+		t.Fatal("nothing should be written when there's a conflict")
 	}
 }
 
@@ -171,16 +171,16 @@ func TestSkillRemovedFromPackIsCleanedUp(t *testing.T) {
 	f.pack.Modules.Skills = []string{"alpha"}
 	p := f.plan(t, "cursor")
 	if ops(p)[OpRemove] != 1 {
-		t.Fatalf("esperava remover beta: %v", ops(p))
+		t.Fatalf("want beta removed: %v", ops(p))
 	}
 	if err := Apply(p, now); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(f.env.Home, ".cursor", "skills", "beta")); !os.IsNotExist(err) {
-		t.Fatal("diretório vazio de beta deveria sumir")
+		t.Fatal("beta's empty directory should be gone")
 	}
 	if _, err := os.Stat(filepath.Join(f.env.Home, ".cursor", "skills")); err != nil {
-		t.Fatal("a raiz de skills não pode ser removida")
+		t.Fatal("the skills root must not be removed")
 	}
 }
 
@@ -190,30 +190,30 @@ func TestUninstall(t *testing.T) {
 		t.Fatal(err)
 	}
 	edited := filepath.Join(f.env.Home, ".claude", "skills", "alpha", "SKILL.md")
-	write(t, edited, "editado pelo usuário")
+	write(t, edited, "edited by the user")
 
 	p, err := PlanUninstall("demo", nil, adapter.ScopeUser, f.env)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if ops(p)[OpRemove] != 3 || len(p.Notes) != 1 {
-		t.Fatalf("esperava 3 remoções e 1 nota: %v %v", ops(p), p.Notes)
+		t.Fatalf("want 3 removals and 1 note: %v %v", ops(p), p.Notes)
 	}
 	if err := Apply(p, now); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(edited); err != nil {
-		t.Fatal("arquivo editado deveria ser mantido")
+		t.Fatal("the edited file should be kept")
 	}
 	if _, err := os.Stat(filepath.Join(f.env.Home, ".cursor", "skills", "alpha")); !os.IsNotExist(err) {
-		t.Fatal("skill do cursor deveria ter sido removida")
+		t.Fatal("cursor's skill should have been removed")
 	}
 	lock, _ := lockfile.Load(p.LockPath)
 	if len(lock.Entries) != 0 {
-		t.Fatalf("lock deveria ficar vazio: %+v", lock.Entries)
+		t.Fatalf("the lock should be empty: %+v", lock.Entries)
 	}
 	if _, err := PlanUninstall("demo", nil, adapter.ScopeUser, f.env); err == nil {
-		t.Fatal("desinstalar de novo deveria dizer que não está instalado")
+		t.Fatal("uninstalling again should say it isn't installed")
 	}
 }
 
@@ -231,11 +231,11 @@ func TestUninstallOnlyOneAgent(t *testing.T) {
 	}
 	lock, _ := lockfile.Load(p.LockPath)
 	if _, ok := lock.Find("demo", "cursor", "skills"); !ok || len(lock.Entries) != 1 {
-		t.Fatalf("só a entrada do claude deveria sair: %+v", lock.Entries)
+		t.Fatalf("only claude's entry should go: %+v", lock.Entries)
 	}
 }
 
-// detectOnly é um agente que ainda não instala nada.
+// detectOnly is an agent that doesn't install anything yet.
 type detectOnly struct{}
 
 func (detectOnly) ID() string                           { return "fake" }
@@ -255,7 +255,7 @@ func TestUnsupportedAndExcludedAgents(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(p.Actions) != 0 || len(p.Notes) != 2 {
-		t.Fatalf("esperava 0 ações e 2 notas: %+v %v", p.Actions, p.Notes)
+		t.Fatalf("want 0 actions and 2 notes: %+v %v", p.Actions, p.Notes)
 	}
 }
 
@@ -264,7 +264,7 @@ func TestStatus(t *testing.T) {
 	if err := Apply(f.plan(t, "cursor"), now); err != nil {
 		t.Fatal(err)
 	}
-	os.Remove(filepath.Join(f.env.Home, ".cursor", "skills", "alpha", "references", "guia.md"))
+	os.Remove(filepath.Join(f.env.Home, ".cursor", "skills", "alpha", "references", "guide.md"))
 	st, err := Status(f.env)
 	if err != nil || len(st) != 1 {
 		t.Fatalf("status: %v %v", st, err)
@@ -285,13 +285,13 @@ func TestProjectScopeLock(t *testing.T) {
 		t.Fatal(err)
 	}
 	if p.LockPath != filepath.Join(f.env.WorkDir, "atlana.lock") {
-		t.Fatalf("lock do projeto em %s", p.LockPath)
+		t.Fatalf("project lock at %s", p.LockPath)
 	}
 	if err := Apply(p, now); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(f.env.WorkDir, ".cursor", "skills", "alpha", "SKILL.md")); err != nil {
-		t.Fatal("skill deveria estar no projeto")
+		t.Fatal("the skill should be in the project")
 	}
 }
 
@@ -300,20 +300,20 @@ func TestGrokExport(t *testing.T) {
 	root := filepath.Join(f.env.Home, ".config", "atlana", "exports", "grok", "skills")
 	p := f.plan(t, "grok")
 	if ops(p)[OpCreate] != 2 || len(p.Targets) != 1 || p.Targets[0].Root != root {
-		t.Fatalf("plano inesperado: %v %+v", ops(p), p.Targets)
+		t.Fatalf("unexpected plan: %v %+v", ops(p), p.Targets)
 	}
 	if _, err := os.Stat(root); !os.IsNotExist(err) {
-		t.Fatal("o plano não pode escrever no disco")
+		t.Fatal("the plan must not write to disk")
 	}
 	if err := Apply(p, now); err != nil {
 		t.Fatal(err)
 	}
 	skill := filepath.Join(root, "alpha", "SKILL.md")
-	if _, err := os.Stat(filepath.Join(root, "alpha", "references", "guia.md")); err != nil {
-		t.Fatal("pasta da skill incompleta")
+	if _, err := os.Stat(filepath.Join(root, "alpha", "references", "guide.md")); err != nil {
+		t.Fatal("incomplete skill folder")
 	}
 
-	write(t, skill, "editado")
+	write(t, skill, "edited")
 	st, err := Status(f.env)
 	if err != nil || len(st) != 1 || st[0].Entry.Agent != "grok" || st[0].States[skill] != StateModified {
 		t.Fatalf("status inesperado: %+v %v", st, err)
@@ -327,10 +327,10 @@ func TestGrokExport(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(skill); err != nil {
-		t.Fatal("arquivo editado deveria ser mantido")
+		t.Fatal("the edited file should be kept")
 	}
 	if _, err := os.Stat(filepath.Join(root, "alpha", "references")); !os.IsNotExist(err) {
-		t.Fatal("arquivo intacto deveria ter sido removido")
+		t.Fatal("the untouched file should have been removed")
 	}
 }
 
@@ -344,17 +344,17 @@ func TestProjectScopeLeavesHome(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(f.env.WorkDir, ".claude", "skills", "alpha", "SKILL.md")); err != nil {
-		t.Fatal("skill não instalada no projeto")
+		t.Fatal("skill not installed in the project")
 	}
 	if _, err := os.Stat(filepath.Join(f.env.Home, ".claude")); !os.IsNotExist(err) {
-		t.Fatal("escopo project não pode tocar no HOME")
+		t.Fatal("the project scope must not touch HOME")
 	}
 }
 
 func setupRules(t *testing.T) fixture {
 	t.Helper()
 	f := setup(t, "alpha")
-	write(t, filepath.Join(f.pack.Dir, "AGENTS.md"), "# Regras do demo\n")
+	write(t, filepath.Join(f.pack.Dir, "AGENTS.md"), "# Demo rules\n")
 	f.pack.Modules.Rules = []string{"AGENTS.md"}
 	return f
 }
@@ -371,31 +371,31 @@ func (f fixture) planScope(t *testing.T, scope adapter.Scope, mods []manifest.Mo
 func TestRulesInstallAndUninstall(t *testing.T) {
 	f := setupRules(t)
 	userClaude := filepath.Join(f.env.WorkDir, "CLAUDE.md")
-	write(t, userClaude, "meu CLAUDE.md")
+	write(t, userClaude, "my CLAUDE.md")
 	rules := []manifest.Module{manifest.ModuleRules}
 
 	p := f.planScope(t, adapter.ScopeProject, rules, "claude", "cursor", "antigravity", "codex")
 	if ops(p)[OpCreate] != 4 || len(p.Conflicts) != 0 {
-		t.Fatalf("plano inesperado: %v %v", ops(p), p.Conflicts)
+		t.Fatalf("unexpected plan: %v %v", ops(p), p.Conflicts)
 	}
-	if len(p.Notes) != 1 { // codex (referência manual)
+	if len(p.Notes) != 1 { // codex (manual reference)
 		t.Fatalf("notas inesperadas: %v", p.Notes)
 	}
 	if err := Apply(p, now); err != nil {
 		t.Fatal(err)
 	}
 	claudeRule := filepath.Join(f.env.WorkDir, ".claude", "rules", "atlana-demo", "AGENTS.md")
-	if b, _ := os.ReadFile(claudeRule); string(b) != "# Regras do demo\n" {
-		t.Fatalf("rule do claude: %q", b)
+	if b, _ := os.ReadFile(claudeRule); string(b) != "# Demo rules\n" {
+		t.Fatalf("claude's rule: %q", b)
 	}
 	if b, _ := os.ReadFile(filepath.Join(f.env.WorkDir, ".cursor", "rules", "atlana-demo-AGENTS.mdc")); !strings.Contains(string(b), "alwaysApply: true") {
 		t.Fatalf("mdc: %q", b)
 	}
-	if b, _ := os.ReadFile(userClaude); string(b) != "meu CLAUDE.md" {
-		t.Fatal("CLAUDE.md da pessoa não pode mudar")
+	if b, _ := os.ReadFile(userClaude); string(b) != "my CLAUDE.md" {
+		t.Fatal("the user's CLAUDE.md must not change")
 	}
 	if again := f.planScope(t, adapter.ScopeProject, rules, "claude", "cursor", "antigravity", "codex"); again.Changes() != 0 {
-		t.Fatalf("reinstalar deveria ser idempotente: %v", ops(again))
+		t.Fatalf("reinstalling should be idempotent: %v", ops(again))
 	}
 
 	u, err := PlanUninstall("demo", nil, adapter.ScopeProject, f.env)
@@ -406,29 +406,29 @@ func TestRulesInstallAndUninstall(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Dir(claudeRule)); !os.IsNotExist(err) {
-		t.Fatal("pasta atlana-demo deveria ter sido removida")
+		t.Fatal("the atlana-demo folder should have been removed")
 	}
 	if _, err := os.Stat(filepath.Join(f.env.WorkDir, ".claude", "rules")); err != nil {
-		t.Fatal("a raiz .claude/rules não deve ser apagada")
+		t.Fatal("the .claude/rules root must not be deleted")
 	}
 }
 
 func TestRulesConflictAndCursorUserScope(t *testing.T) {
 	f := setupRules(t)
-	write(t, filepath.Join(f.env.Home, ".claude", "rules", "atlana-demo", "AGENTS.md"), "de outra pessoa")
+	write(t, filepath.Join(f.env.Home, ".claude", "rules", "atlana-demo", "AGENTS.md"), "someone else's")
 	p := f.planScope(t, adapter.ScopeUser, []manifest.Module{manifest.ModuleRules}, "claude", "cursor")
 	if len(p.Conflicts) != 1 || !errors.Is(Apply(p, now), ErrConflicts) {
-		t.Fatalf("esperava 1 conflito: %v", p.Conflicts)
+		t.Fatalf("want 1 conflict: %v", p.Conflicts)
 	}
 	if len(p.Notes) != 1 || !strings.Contains(p.Notes[0], "cursor") {
-		t.Fatalf("cursor no escopo user deveria virar nota: %v", p.Notes)
+		t.Fatalf("cursor in the user scope should become a note: %v", p.Notes)
 	}
 }
 
 func TestGrokSkipsRules(t *testing.T) {
 	f := setupRules(t)
 	p := f.plan(t, "grok")
-	if ops(p)[OpCreate] != 2 || len(p.Notes) != 1 { // só as skills
+	if ops(p)[OpCreate] != 2 || len(p.Notes) != 1 { // skills only
 		t.Fatalf("grok: %v %v", ops(p), p.Notes)
 	}
 }
@@ -455,10 +455,10 @@ func TestMCPMergeKeepsUserConfig(t *testing.T) {
 
 	p := f.planScope(t, adapter.ScopeUser, onlyMCP, "claude", "codex", "cursor", "antigravity")
 	if ops(p)[OpCreate] != 4 || len(p.Conflicts) != 0 {
-		t.Fatalf("plano: %v %v %v", ops(p), p.Conflicts, p.Notes)
+		t.Fatalf("plan: %v %v %v", ops(p), p.Conflicts, p.Notes)
 	}
 	if b, _ := os.ReadFile(claudeJSON); strings.Contains(string(b), "demo") {
-		t.Fatal("o plano não pode escrever")
+		t.Fatal("the plan must not write")
 	}
 	if err := Apply(p, now); err != nil {
 		t.Fatal(err)
@@ -466,11 +466,11 @@ func TestMCPMergeKeepsUserConfig(t *testing.T) {
 	b, _ := os.ReadFile(claudeJSON)
 	for _, want := range []string{`"numStartups": 7`, `"mine"`, `"demo"`, `"projects"`, `"${TOKEN}"`} {
 		if !strings.Contains(string(b), want) {
-			t.Errorf(".claude.json sem %s:\n%s", want, b)
+			t.Errorf(".claude.json without %s:\n%s", want, b)
 		}
 	}
 	if st, _ := os.Stat(claudeJSON); st.Mode().Perm() != 0o600 {
-		t.Errorf("permissão mudou para %v", st.Mode().Perm())
+		t.Errorf("permissions changed to %v", st.Mode().Perm())
 	}
 	if b, _ := os.ReadFile(codexTOML); !strings.HasPrefix(string(b), "model = \"o3\"\n\n[mcp_servers.demo]\n") || !strings.Contains(string(b), `env_vars = ["TOKEN"]`) {
 		t.Fatalf("config.toml:\n%s", b)
@@ -481,10 +481,10 @@ func TestMCPMergeKeepsUserConfig(t *testing.T) {
 
 	lock, _ := lockfile.Load(p.LockPath)
 	if e, ok := lock.Find("demo", "claude", "mcp"); !ok || len(e.Keys) != 1 || len(e.Files) != 0 {
-		t.Fatalf("lock deveria guardar a chave, não o arquivo: %+v", e)
+		t.Fatalf("the lock should hold the key, not the file: %+v", e)
 	}
 	if again := f.planScope(t, adapter.ScopeUser, onlyMCP, "claude", "codex", "cursor", "antigravity"); again.Changes() != 0 {
-		t.Fatalf("reinstalar deveria ser idempotente: %v", ops(again))
+		t.Fatalf("reinstalling should be idempotent: %v", ops(again))
 	}
 
 	st, err := Status(f.env)
@@ -508,29 +508,29 @@ func TestMCPMergeKeepsUserConfig(t *testing.T) {
 	}
 	b, _ = os.ReadFile(claudeJSON)
 	if strings.Contains(string(b), `"demo"`) || !strings.Contains(string(b), `"mine"`) || !strings.Contains(string(b), `"numStartups": 7`) {
-		t.Fatalf("uninstall deveria tirar só o nosso servidor:\n%s", b)
+		t.Fatalf("uninstall should take out only our server:\n%s", b)
 	}
 	if b, _ := os.ReadFile(codexTOML); string(b) != "model = \"o3\"\n" {
-		t.Fatalf("config.toml depois do uninstall: %q", b)
+		t.Fatalf("config.toml after uninstall: %q", b)
 	}
 }
 
 func TestMCPConflictWithUserServer(t *testing.T) {
 	f := setupMCP(t)
-	write(t, filepath.Join(f.env.WorkDir, ".mcp.json"), `{"mcpServers": {"demo": {"command": "outro"}}}`)
+	write(t, filepath.Join(f.env.WorkDir, ".mcp.json"), `{"mcpServers": {"demo": {"command": "other"}}}`)
 	p := f.planScope(t, adapter.ScopeProject, onlyMCP, "claude")
 	if len(p.Conflicts) != 1 || !errors.Is(Apply(p, now), ErrConflicts) {
-		t.Fatalf("esperava conflito: %v", p.Conflicts)
+		t.Fatalf("want a conflict: %v", p.Conflicts)
 	}
 }
 
 func TestMCPInvalidConfigIsConflict(t *testing.T) {
 	f := setupMCP(t)
-	write(t, filepath.Join(f.env.Home, ".gemini", "config", "mcp_config.json"), `{ // comentário
+	write(t, filepath.Join(f.env.Home, ".gemini", "config", "mcp_config.json"), `{ // comment
 }`)
 	p := f.planScope(t, adapter.ScopeUser, onlyMCP, "antigravity")
-	if len(p.Conflicts) != 1 || !strings.Contains(p.Conflicts[0], "não dá para editar") {
-		t.Fatalf("JSON inválido deveria virar conflito: %v", p.Conflicts)
+	if len(p.Conflicts) != 1 || !strings.Contains(p.Conflicts[0], "can't edit") {
+		t.Fatalf("invalid JSON should become a conflict: %v", p.Conflicts)
 	}
 }
 
@@ -541,27 +541,27 @@ func TestMCPUpdateEditedAndStale(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Nova versão do pack: o servidor é nosso e intacto, então atualiza.
+	// New pack version: the server is ours and untouched, so it updates.
 	write(t, filepath.Join(f.pack.Dir, "mcp.json"), `{"mcpServers": {"demo": {"command": "npx", "args": ["-y", "demo@2"]}}}`)
 	p := f.planScope(t, adapter.ScopeUser, onlyMCP, "cursor")
 	if ops(p)[OpUpdate] != 1 {
-		t.Fatalf("esperava atualizar: %v %v", ops(p), p.Conflicts)
+		t.Fatalf("want an update: %v %v", ops(p), p.Conflicts)
 	}
 
-	// Alguém (o próprio agente) grava a config entre o plano e o apply.
+	// Someone (the agent itself) writes the config between the plan and the apply.
 	b, _ := os.ReadFile(cfg)
 	write(t, cfg, strings.Replace(string(b), "{", `{"theme": "dark",`, 1))
 	if err := Apply(p, now); !errors.Is(err, ErrStale) {
-		t.Fatalf("esperava ErrStale, veio %v", err)
+		t.Fatalf("want ErrStale, got %v", err)
 	}
 	if b, _ := os.ReadFile(cfg); !strings.Contains(string(b), `"theme": "dark"`) {
-		t.Fatal("a edição concorrente não pode ser perdida")
+		t.Fatal("the concurrent edit must not be lost")
 	}
 
-	// A pessoa edita o nosso servidor: uninstall mantém e avisa.
-	write(t, cfg, `{"mcpServers": {"demo": {"command": "editado"}}}`)
+	// The user edits our server: uninstall keeps it and warns.
+	write(t, cfg, `{"mcpServers": {"demo": {"command": "edited"}}}`)
 	u, _ := PlanUninstall("demo", nil, adapter.ScopeUser, f.env)
-	if ops(u)[OpRemove] != 0 || len(u.Notes) != 1 || !strings.Contains(u.Notes[0], "editado") {
+	if ops(u)[OpRemove] != 0 || len(u.Notes) != 1 || !strings.Contains(u.Notes[0], "edited") {
 		t.Fatalf("uninstall: %v %v", ops(u), u.Notes)
 	}
 }
@@ -576,13 +576,13 @@ func TestMCPServerRemovedFromPack(t *testing.T) {
 	f.pack.Modules.MCP = []string{"demo"}
 	p := f.planScope(t, adapter.ScopeUser, onlyMCP, "antigravity")
 	if ops(p)[OpRemove] != 1 || ops(p)[OpUnchanged] != 1 {
-		t.Fatalf("esperava remover extra: %v", ops(p))
+		t.Fatalf("want extra removed: %v", ops(p))
 	}
 	if err := Apply(p, now); err != nil {
 		t.Fatal(err)
 	}
 	if b, _ := os.ReadFile(filepath.Join(f.env.Home, ".gemini", "config", "mcp_config.json")); strings.Contains(string(b), "extra") {
-		t.Fatalf("extra deveria ter saído:\n%s", b)
+		t.Fatalf("extra should have gone:\n%s", b)
 	}
 }
 
@@ -590,11 +590,11 @@ func setupAgentsHooks(t *testing.T) fixture {
 	t.Helper()
 	f := setupMCP(t)
 	f.env.Exe = "/usr/local/bin/atlana"
-	write(t, filepath.Join(f.pack.Dir, "agents", "planner.md"), "---\nname: planner\ndescription: Planeja.\ntools: [read, search]\nmodel: smart\n---\n\nVocê planeja.\n")
+	write(t, filepath.Join(f.pack.Dir, "agents", "planner.md"), "---\nname: planner\ndescription: Plans.\ntools: [read, search]\nmodel: smart\n---\n\nYou plan.\n")
 	write(t, filepath.Join(f.pack.Dir, "hooks", "guard", "hook.yaml"), "name: guard\nevent: pre_tool\nmatch:\n  tool: [edit, write]\n  path: [\".plan/**\"]\nrun: ./run.sh\nfallback: rule\n")
 	write(t, filepath.Join(f.pack.Dir, "hooks", "guard", "run.sh"), "#!/bin/sh\nexit 2\n")
 	os.Chmod(filepath.Join(f.pack.Dir, "hooks", "guard", "run.sh"), 0o755)
-	write(t, filepath.Join(f.pack.Dir, "hooks", "guard", "rule.md"), "Não edite arquivos em .plan/.\n")
+	write(t, filepath.Join(f.pack.Dir, "hooks", "guard", "rule.md"), "Don't edit files in .plan/.\n")
 	write(t, filepath.Join(f.pack.Dir, "hooks", "bye", "hook.yaml"), "name: bye\nevent: stop\nrun: ./run.sh\nfallback: skip\n")
 	write(t, filepath.Join(f.pack.Dir, "hooks", "bye", "run.sh"), "#!/bin/sh\n")
 	os.Chmod(filepath.Join(f.pack.Dir, "hooks", "bye", "run.sh"), 0o755)
@@ -615,14 +615,14 @@ func TestSubagentsInstall(t *testing.T) {
 	if b, _ := os.ReadFile(filepath.Join(f.env.WorkDir, ".agents", "agents", "planner", "agent.md")); !strings.Contains(string(b), "subagent: true") {
 		t.Fatalf("antigravity:\n%s", b)
 	}
-	if !strings.Contains(strings.Join(p.Notes, "\n"), "cursor: os subagents vêm de claude") {
-		t.Fatalf("cursor deveria ser pulado com nota: %v", p.Notes)
+	if !strings.Contains(strings.Join(p.Notes, "\n"), "cursor: the subagents come from claude") {
+		t.Fatalf("cursor should be skipped with a note: %v", p.Notes)
 	}
 	if _, err := os.Stat(filepath.Join(f.env.WorkDir, ".cursor", "agents", "planner.md")); err == nil {
-		t.Fatal("cursor não deveria duplicar o que lê de .claude/agents")
+		t.Fatal("cursor shouldn't duplicate what it reads from .claude/agents")
 	}
 
-	// Sem o Claude: Cursor em .cursor/agents (readonly) e Codex em .codex/agents (TOML).
+	// Without Claude: Cursor in .cursor/agents (readonly) and Codex in .codex/agents (TOML).
 	g := setupAgentsHooks(t)
 	q := g.planScope(t, adapter.ScopeProject, []manifest.Module{manifest.ModuleAgents}, "cursor", "codex")
 	if err := Apply(q, now); err != nil {
@@ -632,9 +632,9 @@ func TestSubagentsInstall(t *testing.T) {
 		t.Fatalf("cursor:\n%s", b)
 	}
 	b, _ := os.ReadFile(filepath.Join(g.env.WorkDir, ".codex", "agents", "planner.toml"))
-	for _, want := range []string{`name = "planner"`, "developer_instructions = ", "Não edite nem crie arquivos.", "[features]\nshell_tool = false"} {
+	for _, want := range []string{`name = "planner"`, "developer_instructions = ", "Don't edit or create files.", "[features]\nshell_tool = false"} {
 		if !strings.Contains(string(b), want) {
-			t.Fatalf("codex sem %q:\n%s", want, b)
+			t.Fatalf("codex without %q:\n%s", want, b)
 		}
 	}
 }
@@ -644,11 +644,11 @@ func TestHooksNeedExplicitOnly(t *testing.T) {
 	p := f.plan(t, "claude")
 	for _, a := range p.Actions {
 		if a.Module == manifest.ModuleHooks {
-			t.Fatalf("hooks entraram sem --only hooks: %+v", a)
+			t.Fatalf("hooks were installed without --only hooks: %+v", a)
 		}
 	}
-	if !strings.Contains(strings.Join(p.Notes, "\n"), "só são instalados com --only hooks") {
-		t.Fatalf("faltou a nota: %v", p.Notes)
+	if !strings.Contains(strings.Join(p.Notes, "\n"), "are installed only with --only hooks") {
+		t.Fatalf("missing the note: %v", p.Notes)
 	}
 }
 
@@ -670,17 +670,17 @@ func TestHooksInstallKeepsUserHooks(t *testing.T) {
 	dir := filepath.Join(f.env.Home, ".config", "atlana", "hooks", "claude")
 	for _, want := range []string{`"theme": "dark"`, `"meu-hook"`, `"PreToolUse"`, `"Stop"`, "--event pre_tool --dir '" + dir + "'", "--event stop"} {
 		if !strings.Contains(got, want) {
-			t.Errorf("settings.json sem %s:\n%s", want, got)
+			t.Errorf("settings.json without %s:\n%s", want, got)
 		}
 	}
 	if _, err := os.Stat(filepath.Join(dir, "demo", "guard", "run.sh")); err != nil {
-		t.Fatal("script do hook não copiado")
+		t.Fatal("hook script not copied")
 	}
 	if st, _ := os.Stat(filepath.Join(dir, "demo", "guard", "run.sh")); st.Mode()&0o111 == 0 {
 		t.Fatal("script perdeu o +x")
 	}
 	if again := f.planScope(t, adapter.ScopeUser, mods, "claude"); again.Changes() != 0 {
-		t.Fatalf("reinstalar deveria ser idempotente: %v", ops(again))
+		t.Fatalf("reinstalling should be idempotent: %v", ops(again))
 	}
 
 	stat, _ := Status(f.env)
@@ -702,7 +702,7 @@ func TestHooksInstallKeepsUserHooks(t *testing.T) {
 	b, _ = os.ReadFile(settings)
 	got = string(b)
 	if strings.Contains(got, "hook dispatch") || strings.Contains(got, `"demo"`) || !strings.Contains(got, `"meu-hook"`) || !strings.Contains(got, `"theme": "dark"`) {
-		t.Fatalf("uninstall deveria tirar só o que é nosso:\n%s", got)
+		t.Fatalf("uninstall should take out only what's ours:\n%s", got)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "demo")); !os.IsNotExist(err) {
 		t.Fatal("hooks copiados deveriam sair")
@@ -722,7 +722,7 @@ func TestHooksTwoPacksShareDispatcher(t *testing.T) {
 		t.Fatal(err)
 	}
 	settings := filepath.Join(a.env.WorkDir, ".claude", "settings.json")
-	if raw, _ := os.ReadFile(settings); strings.Count(string(raw), "hook dispatch") != 2 { // PreToolUse e Stop, sem duplicar
+	if raw, _ := os.ReadFile(settings); strings.Count(string(raw), "hook dispatch") != 2 { // PreToolUse and Stop, without duplicates
 		t.Fatalf("dispatcher duplicado:\n%s", raw)
 	}
 	u, _ := PlanUninstall("demo", nil, adapter.ScopeProject, a.env)
@@ -730,7 +730,7 @@ func TestHooksTwoPacksShareDispatcher(t *testing.T) {
 		t.Fatal(err)
 	}
 	if raw, _ := os.ReadFile(settings); strings.Count(string(raw), "hook dispatch") != 2 {
-		t.Fatalf("o outro pack ainda usa o dispatcher:\n%s", raw)
+		t.Fatalf("the other pack still uses the dispatcher:\n%s", raw)
 	}
 }
 
@@ -744,19 +744,19 @@ func TestHookFallbacks(t *testing.T) {
 	if err := Apply(p, now); err != nil {
 		t.Fatal(err)
 	}
-	if b, _ := os.ReadFile(filepath.Join(f.env.WorkDir, ".cursor", "rules", "atlana-demo-hooks-guard.mdc")); !strings.Contains(string(b), "Não edite arquivos em .plan/") {
-		t.Fatalf("fallback rule no cursor:\n%s", b)
+	if b, _ := os.ReadFile(filepath.Join(f.env.WorkDir, ".cursor", "rules", "atlana-demo-hooks-guard.mdc")); !strings.Contains(string(b), "Don't edit files in .plan/") {
+		t.Fatalf("rule fallback in cursor:\n%s", b)
 	}
 	notes := strings.Join(p.Notes, "\n")
-	for _, want := range []string{"o hook bye foi pulado (fallback: skip)", "grok: sem hooks e sem rules"} {
+	for _, want := range []string{"the hook bye was skipped (fallback: skip)", "grok: no hooks and no rules"} {
 		if !strings.Contains(notes, want) {
-			t.Errorf("faltou nota %q:\n%s", want, notes)
+			t.Errorf("missing note %q:\n%s", want, notes)
 		}
 	}
 
 	write(t, filepath.Join(f.pack.Dir, "hooks", "bye", "hook.yaml"), "name: bye\nevent: stop\nrun: ./run.sh\nfallback: fail\n")
 	if p := f.planScope(t, adapter.ScopeProject, only, "codex"); len(p.Conflicts) != 1 {
-		t.Fatalf("fallback fail deveria bloquear: %v", p.Conflicts)
+		t.Fatalf("fallback fail should block: %v", p.Conflicts)
 	}
 }
 
@@ -786,24 +786,24 @@ func TestOpenCodeRulesAndHooks(t *testing.T) {
 	got := string(b)
 	for _, want := range []string{`"~/meu.md"`, `"theme": "t"`, `"demo"`, filepath.Join(root, "*.md")} {
 		if !strings.Contains(got, want) {
-			t.Errorf("opencode.json sem %s:\n%s", want, got)
+			t.Errorf("opencode.json without %s:\n%s", want, got)
 		}
 	}
 	plugin := filepath.Join(f.env.Home, ".config", "opencode", "plugins", "atlana-demo.js")
 	js, err := os.ReadFile(plugin)
 	if err != nil {
-		t.Fatal("plugin não gerado")
+		t.Fatal("plugin not generated")
 	}
 	for _, want := range []string{`"tool.execute.before"`, `session.idle`, `"--pack", PACK`, `const EXE = "/usr/local/bin/atlana"`} {
 		if !strings.Contains(string(js), want) {
-			t.Errorf("plugin sem %s:\n%s", want, js)
+			t.Errorf("plugin without %s:\n%s", want, js)
 		}
 	}
 	if strings.Contains(string(js), "tool.execute.after") {
-		t.Error("post_tool não é usado pelo pack")
+		t.Error("the pack doesn't use post_tool")
 	}
 	if again := f.planScope(t, adapter.ScopeUser, mods, "opencode"); again.Changes() != 0 {
-		t.Fatalf("reinstalar deveria ser idempotente: %v", ops(again))
+		t.Fatalf("reinstalling should be idempotent: %v", ops(again))
 	}
 
 	u, _ := PlanUninstall("demo", nil, adapter.ScopeUser, f.env)
@@ -813,11 +813,11 @@ func TestOpenCodeRulesAndHooks(t *testing.T) {
 	b, _ = os.ReadFile(cfg)
 	got = string(b)
 	if strings.Contains(got, "atlana-demo") || strings.Contains(got, `"demo"`) || !strings.Contains(got, `"~/meu.md"`) || !strings.Contains(got, `"theme": "t"`) {
-		t.Fatalf("uninstall deveria tirar só o que é nosso:\n%s", got)
+		t.Fatalf("uninstall should take out only what's ours:\n%s", got)
 	}
 	for _, p := range []string{plugin, root} {
 		if _, err := os.Stat(p); !os.IsNotExist(err) {
-			t.Errorf("%s deveria ter saído", p)
+			t.Errorf("%s should have gone", p)
 		}
 	}
 }
@@ -840,7 +840,7 @@ func TestOpenCodeProjectRulesEntryIsRelative(t *testing.T) {
 
 func TestCommandsInstall(t *testing.T) {
 	f := setupAgentsHooks(t)
-	write(t, filepath.Join(f.pack.Dir, "commands", "commit.md"), "---\ndescription: Commit.\n---\nCommit de $ARGUMENTS.\n")
+	write(t, filepath.Join(f.pack.Dir, "commands", "commit.md"), "---\ndescription: Commit.\n---\nCommit $ARGUMENTS.\n")
 	f.pack.Modules.Commands = []string{"commit"}
 	only := []manifest.Module{manifest.ModuleCommands}
 	p := f.planScope(t, adapter.ScopeProject, only, "claude", "cursor", "opencode", "codex")
@@ -849,11 +849,11 @@ func TestCommandsInstall(t *testing.T) {
 	}
 	for _, path := range []string{".claude/commands/commit.md", ".cursor/commands/commit.md", ".opencode/commands/commit.md"} {
 		if _, err := os.Stat(filepath.Join(f.env.WorkDir, filepath.FromSlash(path))); err != nil {
-			t.Errorf("faltou %s", path)
+			t.Errorf("missing %s", path)
 		}
 	}
-	if !strings.Contains(strings.Join(p.Notes, "\n"), "codex: os custom prompts do Codex foram descontinuados") {
-		t.Errorf("nota do codex: %v", p.Notes)
+	if !strings.Contains(strings.Join(p.Notes, "\n"), "codex: Codex custom prompts are deprecated") {
+		t.Errorf("codex note: %v", p.Notes)
 	}
 	if again := f.planScope(t, adapter.ScopeProject, only, "claude", "cursor", "opencode"); again.Changes() != 0 {
 		t.Fatalf("idempotente: %v", ops(again))
@@ -863,7 +863,7 @@ func TestCommandsInstall(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(f.env.WorkDir, ".claude", "commands", "commit.md")); !os.IsNotExist(err) {
-		t.Fatal("uninstall deveria remover o command")
+		t.Fatal("uninstall should remove the command")
 	}
 }
 
@@ -886,10 +886,10 @@ func TestAntigravityHookMatcher(t *testing.T) {
 		t.Fatal(err)
 	}
 	if m := matcher(); m != "edit_file|write_file" {
-		t.Fatalf("só as ferramentas do hook: %q", m)
+		t.Fatalf("only the hook's tools: %q", m)
 	}
 
-	// Outro pack com hook de shell: o matcher compartilhado vira a união.
+	// Another pack with a shell hook: the shared matcher becomes the union.
 	d := t.TempDir()
 	write(t, filepath.Join(d, "atlana.yaml"), "apiVersion: atlana/v1\nkind: Pack\nname: shellguard\nversion: 0.1.0\ndescription: d\nmodules:\n  hooks: [noforce]\n")
 	write(t, filepath.Join(d, "hooks", "noforce", "hook.yaml"), "name: noforce\nevent: pre_tool\nmatch:\n  tool: [shell]\nrun: ./run.sh\nfallback: skip\n")
@@ -907,10 +907,10 @@ func TestAntigravityHookMatcher(t *testing.T) {
 		t.Fatal(err)
 	}
 	if m := matcher(); m != "edit_file|run_command|write_file" {
-		t.Fatalf("união: %q", m)
+		t.Fatalf("union: %q", m)
 	}
 
-	// Um hook sem filtro de ferramenta volta para "*".
+	// A hook with no tool filter goes back to "*".
 	write(t, filepath.Join(d, "hooks", "noforce", "hook.yaml"), "name: noforce\nevent: pre_tool\nrun: ./run.sh\nfallback: skip\n")
 	p2, _, _ = manifest.Load(d)
 	plan, _ = PlanInstall(InstallRequest{Pack: p2, Agents: agents(t, "antigravity"), Modules: hooks, Scope: adapter.ScopeProject, Env: f.env})
@@ -918,7 +918,7 @@ func TestAntigravityHookMatcher(t *testing.T) {
 		t.Fatal(err)
 	}
 	if m := matcher(); m != "*" {
-		t.Fatalf("sem filtro: %q", m)
+		t.Fatalf("no filter: %q", m)
 	}
 }
 
@@ -928,34 +928,34 @@ func TestOpenCodeSkillsNotDuplicated(t *testing.T) {
 	exists := func(p string) bool { _, err := os.Stat(p); return err == nil }
 	skills := []manifest.Module{manifest.ModuleSkills}
 
-	// Sozinho: o OpenCode recebe as skills na pasta dele.
+	// Alone: OpenCode gets the skills in its own folder.
 	if err := Apply(f.planScope(t, adapter.ScopeUser, skills, "opencode"), now); err != nil {
 		t.Fatal(err)
 	}
 	if !exists(ocSkill) {
-		t.Fatal("opencode sozinho deveria instalar em ~/.config/opencode/skills")
+		t.Fatal("opencode alone should install into ~/.config/opencode/skills")
 	}
 
-	// Com o Claude: o OpenCode lê ~/.claude/skills, então a cópia dele sai.
+	// With Claude: OpenCode reads ~/.claude/skills, so its own copy goes.
 	p := f.planScope(t, adapter.ScopeUser, skills, "claude", "opencode")
-	if !strings.Contains(strings.Join(p.Notes, "\n"), "opencode: as skills vêm de claude") {
-		t.Fatalf("nota: %v", p.Notes)
+	if !strings.Contains(strings.Join(p.Notes, "\n"), "opencode: the skills come from claude") {
+		t.Fatalf("note: %v", p.Notes)
 	}
 	if err := Apply(p, now); err != nil {
 		t.Fatal(err)
 	}
 	if exists(ocSkill) || !exists(filepath.Join(f.env.Home, ".claude", "skills", "alpha", "SKILL.md")) {
-		t.Fatal("a cópia do opencode deveria sair e a do claude ficar")
+		t.Fatal("opencode's copy should go and claude's should stay")
 	}
 
-	// Depois, --agent opencode sozinho continua pulando (o lock tem o claude).
+	// Later, --agent opencode alone keeps skipping (the lock has claude).
 	if again := f.planScope(t, adapter.ScopeUser, skills, "opencode"); again.Changes() != 0 {
-		t.Fatalf("opencode com claude no lock: %v", ops(again))
+		t.Fatalf("opencode with claude in the lock: %v", ops(again))
 	}
 
-	// Codex (.agents/skills) também cobre; o desligamento externo do OpenCode desfaz.
+	// Codex (.agents/skills) also covers it; OpenCode's external-skills switch undoes that.
 	g := setup(t, "beta")
-	if p := g.planScope(t, adapter.ScopeProject, skills, "codex", "opencode"); !strings.Contains(strings.Join(p.Notes, "\n"), "vêm de codex") {
+	if p := g.planScope(t, adapter.ScopeProject, skills, "codex", "opencode"); !strings.Contains(strings.Join(p.Notes, "\n"), "come from codex") {
 		t.Fatalf("codex: %v", p.Notes)
 	}
 	g.env.Getenv = func(k string) string {
@@ -972,7 +972,7 @@ func TestOpenCodeSkillsNotDuplicated(t *testing.T) {
 		}
 	}
 	if !found {
-		t.Fatalf("com OPENCODE_DISABLE_EXTERNAL_SKILLS o opencode instala: %v", p.Notes)
+		t.Fatalf("with OPENCODE_DISABLE_EXTERNAL_SKILLS opencode installs: %v", p.Notes)
 	}
 }
 
@@ -992,18 +992,18 @@ func TestUninstallRemovedAgent(t *testing.T) {
 	}
 	u, err := PlanUninstall("demo", nil, adapter.ScopeUser, f.env)
 	if err != nil {
-		t.Fatalf("agente removido não pode travar o uninstall: %v", err)
+		t.Fatalf("a removed agent must not block uninstall: %v", err)
 	}
-	if !strings.Contains(strings.Join(u.Notes, "\n"), "tire \"demo\" de "+settings+" à mão") {
-		t.Fatalf("nota: %v", u.Notes)
+	if !strings.Contains(strings.Join(u.Notes, "\n"), "remove \"demo\" from "+settings+" by hand") {
+		t.Fatalf("note: %v", u.Notes)
 	}
 	if err := Apply(u, now); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(skill); !os.IsNotExist(err) {
-		t.Fatal("o arquivo do lock deveria sair")
+		t.Fatal("the lock's file should go")
 	}
 	if b, _ := os.ReadFile(settings); !strings.Contains(string(b), `"demo"`) {
-		t.Fatal("a config não pode ser editada sem adaptador")
+		t.Fatal("the config must not be edited without an adapter")
 	}
 }

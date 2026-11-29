@@ -1,14 +1,13 @@
-// Package source resolve origens remotas de packs (github:owner/repo//path@ref)
-// para um diretório local, usando o git da própria pessoa.
+// Package source resolves remote pack sources (github:owner/repo//path@ref)
+// to a local directory, using the user's own git.
 //
-// A autenticação é a que ela já tem: credenciais do git, `gh` (como credential
-// helper, se estiver logado) ou SSH. O atlana nunca lê nem grava tokens.
+// Authentication is whatever they already have: git credentials, `gh` (as a
+// credential helper, if logged in) or SSH. atlana never reads or writes tokens.
 package source
 
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -16,13 +15,15 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/atlana-ai-hq/atlana/internal/i18n"
 )
 
-// Origin é uma origem remota parseada.
+// Origin is a parsed remote source.
 type Origin struct {
 	Owner, Repo string
-	Path        string // subdiretório dentro do repo ("" = raiz)
-	Ref         string // branch, tag ou commit ("" = branch padrão)
+	Path        string // subdirectory inside the repo ("" = root)
+	Ref         string // branch, tag or commit ("" = default branch)
 }
 
 var (
@@ -30,33 +31,33 @@ var (
 	refRE    = regexp.MustCompile(`^[A-Za-z0-9_./-]+$`)
 )
 
-// IsOrigin diz se s parece uma origem remota (e não um caminho local).
+// IsOrigin says whether s looks like a remote source (and not a local path).
 func IsOrigin(s string) bool { return strings.HasPrefix(s, "github:") }
 
-// Parse lê "github:owner/repo[//path][@ref]".
+// Parse reads "github:owner/repo[//path][@ref]".
 func Parse(s string) (Origin, error) {
 	m := originRE.FindStringSubmatch(s)
 	if m == nil {
-		return Origin{}, fmt.Errorf("origem inválida %q (use github:owner/repo//caminho@ref)", s)
+		return Origin{}, i18n.Errorf("invalid source %q (use github:owner/repo//path@ref)", s)
 	}
 	o := Origin{Owner: m[1], Repo: strings.TrimSuffix(m[2], ".git"), Path: strings.Trim(m[4], "/"), Ref: m[6]}
 	if o.Path != "" {
 		clean := filepath.ToSlash(filepath.Clean(o.Path))
 		if clean == ".." || strings.HasPrefix(clean, "../") || filepath.IsAbs(o.Path) {
-			return Origin{}, fmt.Errorf("origem %q: o caminho precisa ficar dentro do repo", s)
+			return Origin{}, i18n.Errorf("source %q: the path must stay inside the repo", s)
 		}
 		o.Path = clean
 	}
 	if o.Ref != "" && (!refRE.MatchString(o.Ref) || strings.HasPrefix(o.Ref, "-") || strings.Contains(o.Ref, "..")) {
-		return Origin{}, fmt.Errorf("origem %q: ref inválida", s)
+		return Origin{}, i18n.Errorf("source %q: invalid ref", s)
 	}
 	return o, nil
 }
 
-// RepoID devolve "github:owner/repo", sem caminho nem ref.
+// RepoID returns "github:owner/repo", without path or ref.
 func (o Origin) RepoID() string { return "github:" + o.Owner + "/" + o.Repo }
 
-// String devolve a forma canônica.
+// String returns the canonical form.
 func (o Origin) String() string {
 	s := o.RepoID()
 	if o.Path != "" {
@@ -68,17 +69,17 @@ func (o Origin) String() string {
 	return s
 }
 
-// Fetcher busca repos com o git.
+// Fetcher fetches repos with git.
 type Fetcher struct {
 	CacheDir string
-	// URLs devolve as URLs a tentar, em ordem (padrão: HTTPS e depois SSH do GitHub).
+	// URLs returns the URLs to try, in order (default: GitHub HTTPS, then SSH).
 	URLs func(owner, repo string) []string
-	// UseGH liga o `gh auth git-credential` como credential helper.
+	// UseGH turns on `gh auth git-credential` as a credential helper.
 	UseGH   bool
 	Timeout time.Duration
 }
 
-// DefaultURLs tenta HTTPS (público, credential helper ou gh) e depois SSH.
+// DefaultURLs tries HTTPS (public, credential helper or gh) and then SSH.
 func DefaultURLs(owner, repo string) []string {
 	return []string{
 		fmt.Sprintf("https://github.com/%s/%s.git", owner, repo),
@@ -86,13 +87,13 @@ func DefaultURLs(owner, repo string) []string {
 	}
 }
 
-// Result é um pack resolvido.
+// Result is a resolved pack.
 type Result struct {
-	Dir    string // diretório local do pack (repo + Path)
+	Dir    string // local directory of the pack (repo + Path)
 	Commit string // commit exato usado
 }
 
-// Pinned devolve a origem com o commit exato, para o lock.
+// Pinned returns the source with the exact commit, for the lock.
 func (r Result) Pinned(o Origin) string {
 	o.Ref = r.Commit
 	return o.String()
@@ -105,7 +106,7 @@ func (f Fetcher) urls(o Origin) []string {
 	return DefaultURLs(o.Owner, o.Repo)
 }
 
-// git roda um comando git sem nunca pedir senha no terminal.
+// git runs a git command that never asks for a password in the terminal.
 func (f Fetcher) git(dir string, args ...string) (string, error) {
 	timeout := f.Timeout
 	if timeout == 0 {
@@ -115,7 +116,7 @@ func (f Fetcher) git(dir string, args ...string) (string, error) {
 	defer cancel()
 	var full []string
 	if f.UseGH {
-		// Soma o gh aos helpers que a pessoa já tem (não substitui).
+		// Adds gh to the helpers the user already has (doesn't replace them).
 		full = append(full, "-c", "credential.https://github.com.helper=!gh auth git-credential")
 	}
 	if dir != "" {
@@ -146,7 +147,7 @@ func firstLine(s string) string {
 	return s
 }
 
-// Access diz se o repo está acessível com a autenticação atual (git ls-remote).
+// Access says whether the repo is reachable with the current authentication (git ls-remote).
 func (f Fetcher) Access(o Origin) error {
 	var errs []string
 	for _, u := range f.urls(o) {
@@ -156,13 +157,13 @@ func (f Fetcher) Access(o Origin) error {
 			errs = append(errs, err.Error())
 		}
 	}
-	return fmt.Errorf("%s sem acesso: %s", o.RepoID(), strings.Join(errs, "; "))
+	return i18n.Errorf("%s: no access: %s", o.RepoID(), strings.Join(errs, "; "))
 }
 
-// Fetch clona (ou atualiza) o repo no cache e faz checkout do ref pedido.
+// Fetch clones (or updates) the repo in the cache and checks out the requested ref.
 func (f Fetcher) Fetch(o Origin) (Result, error) {
 	if f.CacheDir == "" {
-		return Result{}, errors.New("diretório de cache vazio")
+		return Result{}, i18n.New("empty cache directory")
 	}
 	dir := filepath.Join(f.CacheDir, "github", o.Owner, o.Repo)
 	if _, err := os.Stat(filepath.Join(dir, ".git")); err != nil {
@@ -182,10 +183,10 @@ func (f Fetcher) Fetch(o Origin) (Result, error) {
 		}
 		if !cloned {
 			os.RemoveAll(dir)
-			return Result{}, fmt.Errorf("não deu para clonar %s (para repos privados, faça login com `gh auth login` ou configure SSH): %s", o.RepoID(), strings.Join(errs, "; "))
+			return Result{}, i18n.Errorf("couldn't clone %s (for private repos, log in with `gh auth login` or set up SSH): %s", o.RepoID(), strings.Join(errs, "; "))
 		}
 	} else if _, err := f.git(dir, "fetch", "--quiet", "--tags", "--force", "origin"); err != nil {
-		return Result{}, fmt.Errorf("não deu para atualizar %s: %w", o.RepoID(), err)
+		return Result{}, i18n.Errorf("couldn't update %s: %w", o.RepoID(), err)
 	}
 
 	commit, err := f.resolve(dir, o.Ref)
@@ -200,12 +201,12 @@ func (f Fetcher) Fetch(o Origin) (Result, error) {
 		pack = filepath.Join(dir, filepath.FromSlash(o.Path))
 	}
 	if st, err := os.Stat(pack); err != nil || !st.IsDir() {
-		return Result{}, fmt.Errorf("%s: o caminho %q não existe no commit %s", o.RepoID(), o.Path, commit[:12])
+		return Result{}, i18n.Errorf("%s: the path %q doesn't exist in commit %s", o.RepoID(), o.Path, commit[:12])
 	}
 	return Result{Dir: pack, Commit: commit}, nil
 }
 
-// resolve acha o commit de um ref: branch remota, tag ou commit; vazio = branch padrão.
+// resolve finds a ref's commit: remote branch, tag or commit; empty = default branch.
 func (f Fetcher) resolve(dir, ref string) (string, error) {
 	candidates := []string{"origin/HEAD"}
 	if ref != "" {
@@ -217,7 +218,7 @@ func (f Fetcher) resolve(dir, ref string) (string, error) {
 		}
 	}
 	if ref == "" {
-		return "", errors.New("não achei a branch padrão do repo")
+		return "", i18n.New("couldn't find the repo's default branch")
 	}
-	return "", fmt.Errorf("ref %q não existe no repo", ref)
+	return "", i18n.Errorf("ref %q doesn't exist in the repo", ref)
 }

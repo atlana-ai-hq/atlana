@@ -34,7 +34,7 @@ func TestDetect(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(env.Home, ".gemini"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	// Só ~/.gemini não prova o Antigravity (a pasta é compartilhada com outras ferramentas do Google).
+	// ~/.gemini alone doesn't prove Antigravity (the folder is shared with other Google tools).
 	want := map[string]bool{"claude": true}
 	for _, ad := range All() {
 		if got := ad.Detect(env).Installed; got != want[ad.ID()] {
@@ -45,12 +45,12 @@ func TestDetect(t *testing.T) {
 	for _, id := range []string{"antigravity"} {
 		ad, _ := Get(id)
 		if !ad.Detect(env).Installed {
-			t.Errorf("%s deveria ser detectado", id)
+			t.Errorf("%s should be detected", id)
 		}
 	}
 	env2 := fakeEnv(t, "agy")
 	if ad, _ := Get("antigravity"); !ad.Detect(env2).Installed {
-		t.Error("antigravity pelo binário agy")
+		t.Error("antigravity through the agy binary")
 	}
 }
 
@@ -65,7 +65,7 @@ func TestCodexHome(t *testing.T) {
 	}
 	ad, _ := Get("codex")
 	if !ad.Detect(env).Installed {
-		t.Fatal("deveria detectar via CODEX_HOME")
+		t.Fatal("should detect through CODEX_HOME")
 	}
 }
 
@@ -107,24 +107,24 @@ func TestGrok(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !IsExporter(ad) || !ad.Supports(manifest.ModuleSkills) || ad.Supports(manifest.ModuleMCP) {
-		t.Fatal("grok deveria só exportar skills")
+		t.Fatal("grok should only export skills")
 	}
 	for _, id := range []string{"cursor", "claude"} {
 		if a, _ := Get(id); IsExporter(a) {
-			t.Errorf("%s não deveria ser exportador", id)
+			t.Errorf("%s shouldn't be an exporter", id)
 		}
 	}
 
 	env := fakeEnv(t, "grok")
-	if d := ad.Detect(env); !d.Installed || d.Evidence[0] != "binário /usr/bin/grok" {
-		t.Errorf("detecção pelo binário falhou: %+v", d)
+	if d := ad.Detect(env); !d.Installed || d.Evidence[0] != "binary /usr/bin/grok" {
+		t.Errorf("detection by binary failed: %+v", d)
 	}
 	env = fakeEnv(t)
 	if err := os.Mkdir(filepath.Join(env.Home, ".grok"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if !ad.Detect(env).Installed {
-		t.Error("detecção por ~/.grok falhou")
+		t.Error("detection by ~/.grok failed")
 	}
 
 	xdg := t.TempDir()
@@ -138,19 +138,19 @@ func TestGrok(t *testing.T) {
 		t.Errorf("XDG_CONFIG_HOME ignorado: %s", got)
 	}
 	if _, err := ad.SkillsRoot(ScopeUser, Env{}); err == nil {
-		t.Error("HOME vazio deveria dar erro")
+		t.Error("an empty HOME should be an error")
 	}
 }
 
 func TestGetUnknown(t *testing.T) {
 	if _, err := Get("vim"); err == nil {
-		t.Fatal("esperava erro")
+		t.Fatal("want an error")
 	}
 }
 
 func TestParseScope(t *testing.T) {
 	if _, err := ParseScope("global"); err == nil {
-		t.Fatal("esperava erro")
+		t.Fatal("want an error")
 	}
 }
 
@@ -162,7 +162,7 @@ func TestCrushAndOpenCode(t *testing.T) {
 
 	cr, _ := Get("crush")
 	if d := cr.Detect(env); !d.Installed {
-		t.Error("crush pelo binário")
+		t.Error("crush through its binary")
 	}
 	if got, _ := cr.SkillsRoot(ScopeUser, env); got != filepath.Join(xdg, "crush", "skills") {
 		t.Errorf("XDG: %s", got)
@@ -174,7 +174,7 @@ func TestCrushAndOpenCode(t *testing.T) {
 
 	oc, _ := Get("opencode")
 	if oc.Detect(env).Installed {
-		t.Fatal("opencode não está instalado")
+		t.Fatal("opencode isn't installed")
 	}
 	if err := os.Mkdir(filepath.Join(env.Home, ".opencode"), 0o755); err != nil {
 		t.Fatal(err)
@@ -222,14 +222,14 @@ func TestOpenCodeMCP(t *testing.T) {
 		t.Fatalf("local: %v", local)
 	}
 	if _, ok := local["env"]; ok {
-		t.Fatal("env vira environment")
+		t.Fatal("env becomes environment")
 	}
 	remote, _ := ma.MCPServer(map[string]any{"type": "http", "url": "https://x/mcp", "headers": map[string]any{"Authorization": "Bearer ${T}"}}, "/pack")
 	if remote["type"] != "remote" || remote["headers"].(map[string]any)["Authorization"] != "Bearer {env:T}" {
 		t.Fatalf("remote: %v", remote)
 	}
 	if _, err := ma.MCPServer(map[string]any{"command": "x", "cwd": "./a"}, "/pack"); err == nil {
-		t.Fatal("cwd não tem equivalente")
+		t.Fatal("cwd has no equivalent")
 	}
 }
 
@@ -250,15 +250,15 @@ func TestOpenCodeSubagent(t *testing.T) {
 	got := string(b)
 	for _, want := range []string{"description: Revisa.", "mode: subagent", "bash: ask", "edit: deny", "webfetch: deny", "Revise."} {
 		if !strings.Contains(got, want) {
-			t.Errorf("sem %q:\n%s", want, got)
+			t.Errorf("without %q:\n%s", want, got)
 		}
 	}
 	if len(notes) != 3 { // shell:readonly, mcp e model
 		t.Errorf("notas: %v", notes)
 	}
-	_, b, _, _ = aa.Subagent(manifest.Subagent{Name: "livre", Description: "Tudo.", Model: "inherit", Body: "x"})
+	_, b, _, _ = aa.Subagent(manifest.Subagent{Name: "free", Description: "Everything.", Model: "inherit", Body: "x"})
 	if strings.Contains(string(b), "permission") {
-		t.Errorf("sem tools = sem restrição:\n%s", b)
+		t.Errorf("no tools = no restriction:\n%s", b)
 	}
 }
 
@@ -271,28 +271,28 @@ func TestOpenCodeToolCategoryAndPlugin(t *testing.T) {
 		}
 	}
 	if _, ok := pa.HookEvent("prompt_submit"); ok {
-		t.Error("prompt_submit não tem formato verificado no OpenCode")
+		t.Error("prompt_submit has no verified format in OpenCode")
 	}
-	file, js := pa.HookPlugin("meu-pack", `/opt/atlana "x"`, "/h/opencode", []string{"pre_tool", "session_start"})
+	file, js := pa.HookPlugin("my-pack", `/opt/atlana "x"`, "/h/opencode", []string{"pre_tool", "session_start"})
 	got := string(js)
-	if file != "atlana-meu-pack.js" || !strings.Contains(got, "export const AtlanaHooks_meu_pack") || !strings.Contains(got, `const EXE = "/opt/atlana \"x\""`) {
+	if file != "atlana-my-pack.js" || !strings.Contains(got, "export const AtlanaHooks_my_pack") || !strings.Contains(got, `const EXE = "/opt/atlana \"x\""`) {
 		t.Fatalf("plugin:\n%s", got)
 	}
 	if !strings.Contains(got, "session.created") || strings.Contains(got, "session.idle") || strings.Contains(got, "tool.execute.after") {
-		t.Fatalf("só os eventos usados:\n%s", got)
+		t.Fatalf("only the events used:\n%s", got)
 	}
 }
 
 func TestCommands(t *testing.T) {
-	c := manifest.Command{Name: "commit", Description: "Escreve a mensagem de commit.", ArgumentHint: "[escopo]", Body: "Escreva um commit para $ARGUMENTS.\nUse \"aspas\" e <tags> & \\barras.\n"}
+	c := manifest.Command{Name: "commit", Description: "Writes the commit message.", ArgumentHint: "[scope]", Body: "Write a commit for $ARGUMENTS.\nUse \"quotes\" and <tags> & \\slashes.\n"}
 	env := fakeEnv(t)
 	cases := []struct {
 		id, root, file string
 		want           []string
 	}{
-		{"claude", filepath.Join(env.WorkDir, ".claude", "commands"), "commit.md", []string{"description: Escreve a mensagem de commit.", "argument-hint: '[escopo]'", "para $ARGUMENTS."}},
-		{"opencode", filepath.Join(env.WorkDir, ".opencode", "commands"), "commit.md", []string{"description: Escreve a mensagem de commit.", "para $ARGUMENTS."}},
-		{"cursor", filepath.Join(env.WorkDir, ".cursor", "commands"), "commit.md", []string{"Escreva um commit"}},
+		{"claude", filepath.Join(env.WorkDir, ".claude", "commands"), "commit.md", []string{"description: Writes the commit message.", "argument-hint: '[scope]'", "for $ARGUMENTS."}},
+		{"opencode", filepath.Join(env.WorkDir, ".opencode", "commands"), "commit.md", []string{"description: Writes the commit message.", "for $ARGUMENTS."}},
+		{"cursor", filepath.Join(env.WorkDir, ".cursor", "commands"), "commit.md", []string{"Write a commit"}},
 	}
 	for _, tc := range cases {
 		ad, _ := Get(tc.id)
@@ -306,14 +306,14 @@ func TestCommands(t *testing.T) {
 		}
 		for _, w := range tc.want {
 			if !strings.Contains(string(b), w) {
-				t.Errorf("%s: sem %q:\n%s", tc.id, w, b)
+				t.Errorf("%s: without %q:\n%s", tc.id, w, b)
 			}
 		}
 		if tc.id == "cursor" && (len(notes) != 1 || strings.HasPrefix(string(b), "---")) {
-			t.Errorf("cursor: Markdown puro com nota sobre $ARGUMENTS: %v\n%s", notes, b)
+			t.Errorf("cursor: plain Markdown with a note about $ARGUMENTS: %v\n%s", notes, b)
 		}
 		if tc.id == "opencode" && strings.Contains(string(b), "argument-hint") {
-			t.Error("opencode não tem argument-hint")
+			t.Error("opencode has no argument-hint")
 		}
 	}
 	ad, _ := Get("opencode")
@@ -323,7 +323,7 @@ func TestCommands(t *testing.T) {
 	for _, id := range []string{"codex", "crush", "grok"} {
 		ad, _ := Get(id)
 		if ad.Supports(manifest.ModuleCommands) {
-			t.Errorf("%s não instala commands", id)
+			t.Errorf("%s doesn't install commands", id)
 		}
 	}
 }
@@ -370,7 +370,7 @@ func TestAntigravity(t *testing.T) {
 	}
 	s, err = a.MCPServer(map[string]any{"command": "srv", "env": map[string]any{"T": "${T}"}}, "/pack")
 	if _, has := s["env"]; err != nil || has {
-		t.Errorf("env só com repasse some: %v %v", s, err)
+		t.Errorf("an env with only pass-through vanishes: %v %v", s, err)
 	}
 	for _, bad := range []map[string]any{
 		{"url": "https://x/mcp", "headers": map[string]any{"Authorization": "Bearer ${TOK}"}},
@@ -379,20 +379,20 @@ func TestAntigravity(t *testing.T) {
 		{"type": "sse", "url": "https://x/sse"},
 	} {
 		if _, err := a.MCPServer(bad, "/pack"); err == nil {
-			t.Errorf("deveria recusar %v", bad)
+			t.Errorf("should refuse %v", bad)
 		}
 	}
 	if s, err := a.MCPServer(map[string]any{"type": "http", "url": "https://x/mcp"}, "/pack"); err != nil || s["url"] != "https://x/mcp" || s["type"] != nil {
 		t.Errorf("http: %v %v", s, err)
 	}
 
-	file, b, _, err := a.Command(manifest.Command{Name: "resumir", Description: "Resume.", Body: "Foque em $ARGUMENTS.\n"})
-	if err != nil || file != filepath.Join("resumir", "SKILL.md") {
+	file, b, _, err := a.Command(manifest.Command{Name: "summarize", Description: "Summarizes.", Body: "Focus on $ARGUMENTS.\n"})
+	if err != nil || file != filepath.Join("summarize", "SKILL.md") {
 		t.Fatal(file, err)
 	}
-	for _, w := range []string{"name: resumir", "description: Resume.", "[o texto que a pessoa digitou depois de /resumir]"} {
+	for _, w := range []string{"name: summarize", "description: Summarizes.", "[the text the user typed after /summarize]"} {
 		if !strings.Contains(string(b), w) {
-			t.Errorf("command-skill sem %q:\n%s", w, b)
+			t.Errorf("command-skill without %q:\n%s", w, b)
 		}
 	}
 }
@@ -403,21 +403,21 @@ func TestAntigravityAgentsAndHooks(t *testing.T) {
 	if r, _ := a.AgentsRoot(ScopeProject, env); r != filepath.Join(env.WorkDir, ".agents", "agents") {
 		t.Errorf("agents root: %s", r)
 	}
-	file, b, notes, err := a.Subagent(manifest.Subagent{Name: "revisor", Description: "Revisa.", Tools: []string{"read", "search", "shell:readonly"}, Model: "fast", Body: "Revise o diff.\n"})
-	if err != nil || file != filepath.Join("revisor", "agent.md") {
+	file, b, notes, err := a.Subagent(manifest.Subagent{Name: "reviewer", Description: "Reviews.", Tools: []string{"read", "search", "shell:readonly"}, Model: "fast", Body: "Review the diff.\n"})
+	if err != nil || file != filepath.Join("reviewer", "agent.md") {
 		t.Fatal(file, err)
 	}
-	for _, w := range []string{"subagent: true", "mainAgent: false", "tools:\n    - read_file\n", "# revisor\n\nRevise o diff."} {
+	for _, w := range []string{"subagent: true", "mainAgent: false", "tools:\n    - read_file\n", "# reviewer\n\nReview the diff."} {
 		if !strings.Contains(string(b), w) {
-			t.Errorf("sem %q:\n%s", w, b)
+			t.Errorf("without %q:\n%s", w, b)
 		}
 	}
 	if strings.Contains(string(b), "run_command") || len(notes) != 2 {
-		t.Errorf("shell:readonly fica de fora e model avisa: %v\n%s", notes, b)
+		t.Errorf("shell:readonly is left out and model warns: %v\n%s", notes, b)
 	}
-	_, b, _, _ = a.Subagent(manifest.Subagent{Name: "tudo", Description: "Tudo.", Model: "inherit", Body: "# Título\n\nCorpo.\n"})
-	if !strings.Contains(string(b), "- search_web") || strings.Contains(string(b), "# tudo") {
-		t.Errorf("sem tools = lista completa, H1 mantido:\n%s", b)
+	_, b, _, _ = a.Subagent(manifest.Subagent{Name: "all", Description: "Everything.", Model: "inherit", Body: "# Title\n\nBody.\n"})
+	if !strings.Contains(string(b), "- search_web") || strings.Contains(string(b), "# all") {
+		t.Errorf("no tools = full list, H1 kept:\n%s", b)
 	}
 
 	cfg, _ := a.HooksConfig(ScopeUser, env)
@@ -425,7 +425,7 @@ func TestAntigravityAgentsAndHooks(t *testing.T) {
 		t.Errorf("%+v", cfg)
 	}
 	if _, ok := a.HookEvent("prompt_submit"); ok {
-		t.Error("prompt_submit não tem equivalente fiel")
+		t.Error("prompt_submit has no faithful equivalent")
 	}
 	if e := a.HookEntry("PreToolUse", "x"); e["matcher"] != "*" || e["hooks"] == nil {
 		t.Errorf("tool: %v", e)
@@ -433,11 +433,11 @@ func TestAntigravityAgentsAndHooks(t *testing.T) {
 	if e := a.HookEntry("Stop", "x"); e["command"] != "x" || e["hooks"] != nil {
 		t.Errorf("flat: %v", e)
 	}
-	if got := string(AntigravityReply("pre_tool", 2, "não edite .plan\n")); got != `{"decision":"deny","reason":"não edite .plan"}` {
+	if got := string(AntigravityReply("pre_tool", 2, "don't edit .plan\n")); got != `{"decision":"deny","reason":"don't edit .plan"}` {
 		t.Errorf("deny: %s", got)
 	}
 	if got := string(AntigravityReply("pre_tool", 0, "")); got != `{"decision":"ask"}` {
-		t.Errorf("sem objeção em pre_tool: %s (nunca allow; ausência vira negação)", got)
+		t.Errorf("no objection in pre_tool: %s (never allow; no decision means deny)", got)
 	}
 	for _, c := range []struct {
 		ev   string
@@ -466,8 +466,8 @@ func TestAntigravityToolMatcher(t *testing.T) {
 			t.Errorf("%v: %q, esperado %q", c.in, got, c.want)
 		}
 	}
-	// Claude não restringe: lá a falta de decisão segue o fluxo normal.
+	// Claude doesn't restrict: there, no decision follows the normal flow.
 	if _, ok := Adapter(claude{}).(ToolMatcherAdapter); ok {
-		t.Error("claude não deveria implementar ToolMatcherAdapter")
+		t.Error("claude shouldn't implement ToolMatcherAdapter")
 	}
 }

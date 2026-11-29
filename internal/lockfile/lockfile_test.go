@@ -10,7 +10,7 @@ func TestRoundTripAndSort(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "sub", FileName)
 	l, err := Load(path)
 	if err != nil || len(l.Entries) != 0 {
-		t.Fatalf("lock inexistente deveria vir vazio: %v", err)
+		t.Fatalf("a missing lock should come back empty: %v", err)
 	}
 	l.Put(Entry{Pack: "b", Agent: "cursor", Module: "skills", Files: []File{{Path: "/z"}, {Path: "/a"}}})
 	l.Put(Entry{Pack: "a", Agent: "claude", Module: "skills"})
@@ -23,14 +23,14 @@ func TestRoundTripAndSort(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(got.Entries) != 2 || got.Entries[0].Pack != "a" || got.Entries[1].Version != "2" || got.Entries[1].Files[0].Path != "/a" {
-		t.Fatalf("conteúdo inesperado: %+v", got.Entries)
+		t.Fatalf("unexpected content: %+v", got.Entries)
 	}
 	if owners := got.Owners("/z"); len(owners) != 1 {
 		t.Fatalf("owners = %v", owners)
 	}
 	got.Delete("a", "claude", "skills")
 	if len(got.Entries) != 1 {
-		t.Fatal("Delete falhou")
+		t.Fatal("Delete failed")
 	}
 }
 
@@ -40,7 +40,7 @@ func TestRejectsUnknownVersion(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := Load(path); err == nil {
-		t.Fatal("esperava erro de versão")
+		t.Fatal("want a version error")
 	}
 }
 

@@ -18,13 +18,14 @@ import (
 	"golang.org/x/text/message"
 	"gopkg.in/yaml.v3"
 
+	"github.com/atlana-ai-hq/atlana/internal/i18n"
 	"github.com/atlana-ai-hq/atlana/spec"
 )
 
-// FileName é o nome do manifesto dentro de um pack.
+// FileName is the name of the manifest inside a pack.
 const FileName = "atlana.yaml"
 
-// Module é um tipo de conteúdo que um pack pode oferecer.
+// Module is a kind of content a pack can offer.
 type Module string
 
 const (
@@ -36,20 +37,20 @@ const (
 	ModuleMCP      Module = "mcp"
 )
 
-// AllModules lista os módulos na ordem canônica.
+// AllModules lists the modules in canonical order.
 var AllModules = []Module{ModuleRules, ModuleSkills, ModuleAgents, ModuleHooks, ModuleCommands, ModuleMCP}
 
-// ParseModule converte texto (ex.: "skills") em Module.
+// ParseModule converts text (e.g. "skills") into a Module.
 func ParseModule(s string) (Module, error) {
 	for _, m := range AllModules {
 		if string(m) == s {
 			return m, nil
 		}
 	}
-	return "", fmt.Errorf("módulo desconhecido %q (válidos: rules, skills, agents, hooks, commands, mcp)", s)
+	return "", i18n.Errorf("unknown module %q (valid: rules, skills, agents, hooks, commands, mcp)", s)
 }
 
-// Pack é a forma tipada de atlana.yaml.
+// Pack is the typed form of atlana.yaml.
 type Pack struct {
 	APIVersion  string   `yaml:"apiVersion"`
 	Kind        string   `yaml:"kind"`
@@ -63,11 +64,11 @@ type Pack struct {
 	Requires    Requires `yaml:"requires"`
 	Targets     Targets  `yaml:"targets"`
 
-	// Dir é o diretório absoluto do pack (não vem do YAML).
+	// Dir is the pack's absolute directory (not from the YAML).
 	Dir string `yaml:"-"`
 }
 
-// Modules lista o conteúdo de cada módulo.
+// Modules lists the content of each module.
 type Modules struct {
 	Rules    []string `yaml:"rules"`
 	Skills   []string `yaml:"skills"`
@@ -77,7 +78,7 @@ type Modules struct {
 	MCP      []string `yaml:"mcp"`
 }
 
-// Items devolve os itens declarados para um módulo.
+// Items returns the items declared for a module.
 func (m Modules) Items(mod Module) []string {
 	switch mod {
 	case ModuleRules:
@@ -96,21 +97,21 @@ func (m Modules) Items(mod Module) []string {
 	return nil
 }
 
-// Requires descreve dependências. Env guarda só nomes, nunca valores.
+// Requires describes dependencies. Env holds names only, never values.
 type Requires struct {
 	Packs []string `yaml:"packs"`
 	Bins  []string `yaml:"bins"`
 	Env   []string `yaml:"env"`
 }
 
-// Targets restringe ou ajusta agentes.
+// Targets restricts or adjusts agents.
 type Targets struct {
 	Include   []string       `yaml:"include"`
 	Exclude   []string       `yaml:"exclude"`
 	Overrides map[string]any `yaml:"overrides"`
 }
 
-// Allows diz se o pack aceita ser instalado no agente.
+// Allows says whether the pack accepts being installed into the agent.
 func (t Targets) Allows(agent string) bool {
 	for _, a := range t.Exclude {
 		if a == agent {
@@ -128,12 +129,12 @@ func (t Targets) Allows(agent string) bool {
 	return false
 }
 
-// SkillDir devolve o diretório de uma skill do pack.
+// SkillDir returns the directory of one of the pack's skills.
 func (p *Pack) SkillDir(name string) string {
 	return filepath.Join(p.Dir, "skills", name)
 }
 
-// Issue é um problema encontrado na validação.
+// Issue is a problem found during validation.
 type Issue struct {
 	File    string
 	Message string
@@ -141,27 +142,27 @@ type Issue struct {
 }
 
 func (i Issue) String() string {
-	level := "erro"
+	level := i18n.T("error")
 	if i.Warning {
-		level = "aviso"
+		level = i18n.T("warning")
 	}
 	return fmt.Sprintf("%s: %s: %s", level, i.File, i.Message)
 }
 
-// Report agrupa os problemas de um pack.
+// Report groups a pack's problems.
 type Report struct {
 	Issues []Issue
 }
 
 func (r *Report) errorf(file, format string, args ...any) {
-	r.Issues = append(r.Issues, Issue{File: file, Message: fmt.Sprintf(format, args...)})
+	r.Issues = append(r.Issues, Issue{File: file, Message: i18n.Sprintf(format, args...)})
 }
 
 func (r *Report) warnf(file, format string, args ...any) {
-	r.Issues = append(r.Issues, Issue{File: file, Message: fmt.Sprintf(format, args...), Warning: true})
+	r.Issues = append(r.Issues, Issue{File: file, Message: i18n.Sprintf(format, args...), Warning: true})
 }
 
-// Errors conta só os erros (avisos não bloqueiam).
+// Errors counts errors only (warnings don't block).
 func (r *Report) Errors() int {
 	n := 0
 	for _, i := range r.Issues {
@@ -172,10 +173,10 @@ func (r *Report) Errors() int {
 	return n
 }
 
-// OK é verdadeiro quando não há erros.
+// OK is true when there are no errors.
 func (r *Report) OK() bool { return r.Errors() == 0 }
 
-// printer formata as mensagens do validador de schema.
+// printer formats the schema validator's messages.
 var printer = message.NewPrinter(language.English)
 
 var (
@@ -202,10 +203,10 @@ func packSchema() (*jsonschema.Schema, error) {
 	return schema, schemaErr
 }
 
-// ErrInvalid indica que o pack tem erros de validação.
-var ErrInvalid = errors.New("pack inválido")
+// ErrInvalid means the pack has validation errors.
+var ErrInvalid = i18n.Sentinel("invalid pack")
 
-// Load lê e valida um pack. Retorna o pack, o relatório e ErrInvalid se houver erros.
+// Load reads and validates a pack. It returns the pack, the report and ErrInvalid if there are errors.
 func Load(dir string) (*Pack, *Report, error) {
 	abs, err := filepath.Abs(dir)
 	if err != nil {
@@ -220,7 +221,7 @@ func Load(dir string) (*Pack, *Report, error) {
 
 	var doc any
 	if err := yaml.Unmarshal(raw, &doc); err != nil {
-		rep.errorf(mf, "YAML inválido: %v", err)
+		rep.errorf(mf, "invalid YAML: %v", err)
 		return nil, rep, ErrInvalid
 	}
 	jsonDoc, err := toJSONCompatible(doc)
@@ -252,7 +253,7 @@ func Load(dir string) (*Pack, *Report, error) {
 	}
 	p.Dir = abs
 	if p.APIVersion == spec.LegacyAPIVersion {
-		rep.warnf(mf, "apiVersion %s está obsoleta; troque por %s (o formato é o mesmo)", spec.LegacyAPIVersion, spec.APIVersion)
+		rep.warnf(mf, "apiVersion %s is deprecated; change it to %s (the format is the same)", spec.LegacyAPIVersion, spec.APIVersion)
 	}
 	if p.Visibility == "" {
 		p.Visibility = "public"
@@ -276,11 +277,11 @@ func leaves(ve *jsonschema.ValidationError) []*jsonschema.ValidationError {
 	return out
 }
 
-// toJSONCompatible passa o YAML por JSON para normalizar tipos (map[string]any, float64...).
+// toJSONCompatible round-trips the YAML through JSON to normalize types (map[string]any, float64...).
 func toJSONCompatible(v any) (any, error) {
 	b, err := json.Marshal(v)
 	if err != nil {
-		return nil, fmt.Errorf("manifesto não é representável em JSON: %v", err)
+		return nil, i18n.Errorf("the manifest can't be represented as JSON: %v", err)
 	}
 	return jsonschema.UnmarshalJSON(bytes.NewReader(b))
 }
@@ -290,11 +291,11 @@ func checkContent(p *Pack, rep *Report) {
 
 	for _, r := range p.Modules.Rules {
 		if !safeRel(r) {
-			rep.errorf(mf, "rules: caminho %q precisa ser relativo e ficar dentro do pack", r)
+			rep.errorf(mf, "rules: path %q must be relative and stay inside the pack", r)
 			continue
 		}
 		if !isFile(filepath.Join(p.Dir, r)) {
-			rep.errorf(mf, "rules: arquivo %q não existe", r)
+			rep.errorf(mf, "rules: file %q doesn't exist", r)
 		}
 	}
 
@@ -304,7 +305,7 @@ func checkContent(p *Pack, rep *Report) {
 		dir := p.SkillDir(s)
 		skillFile := filepath.Join(dir, "SKILL.md")
 		if !isFile(skillFile) {
-			rep.errorf(mf, "skills: %q declarada, mas %s não existe", s, rel(p.Dir, skillFile))
+			rep.errorf(mf, "skills: %q is declared, but %s doesn't exist", s, rel(p.Dir, skillFile))
 			continue
 		}
 		for _, is := range ValidateSkill(dir) {
@@ -314,7 +315,7 @@ func checkContent(p *Pack, rep *Report) {
 	if entries, err := os.ReadDir(filepath.Join(p.Dir, "skills")); err == nil {
 		for _, e := range entries {
 			if e.IsDir() && !declared[e.Name()] {
-				rep.warnf(mf, "skills/%s existe mas não está em modules.skills (não será instalada)", e.Name())
+				rep.warnf(mf, "skills/%s exists but isn't in modules.skills (it won't be installed)", e.Name())
 			}
 		}
 	}
@@ -336,7 +337,7 @@ func checkContent(p *Pack, rep *Report) {
 func checkMCP(p *Pack, rep *Report) {
 	file := filepath.Join(p.Dir, "mcp.json")
 	if !isFile(file) {
-		rep.errorf(filepath.Join(p.Dir, FileName), "mcp: módulo declarado, mas mcp.json não existe")
+		rep.errorf(filepath.Join(p.Dir, FileName), "mcp: the module is declared, but mcp.json doesn't exist")
 		return
 	}
 	servers, err := p.MCPServers()
@@ -351,13 +352,13 @@ func checkMCP(p *Pack, rep *Report) {
 	for _, k := range p.Modules.MCP {
 		s, ok := servers[k]
 		if !ok {
-			rep.errorf(file, "mcpServers não tem a chave %q declarada em modules.mcp", k)
+			rep.errorf(file, "mcpServers doesn't have the key %q declared in modules.mcp", k)
 			continue
 		}
 		_, hasCmd := s["command"].(string)
 		_, hasURL := s["url"].(string)
 		if hasCmd == hasURL {
-			rep.errorf(file, "mcpServers.%s: precisa de exatamente um entre command e url", k)
+			rep.errorf(file, "mcpServers.%s: needs exactly one of command and url", k)
 		}
 		for _, field := range []string{"env", "headers"} {
 			raw, ok := s[field]
@@ -366,19 +367,19 @@ func checkMCP(p *Pack, rep *Report) {
 			}
 			m, ok := raw.(map[string]any)
 			if !ok {
-				rep.errorf(file, "mcpServers.%s.%s precisa ser um objeto", k, field)
+				rep.errorf(file, "mcpServers.%s.%s must be an object", k, field)
 				continue
 			}
 			for name, v := range m {
 				str, _ := v.(string)
 				vars, ok := SecretRefs(field, str)
 				if !ok {
-					rep.errorf(file, "mcpServers.%s.%s.%s: use só referência a variável (${NOME}%s), nunca o valor", k, field, name, map[bool]string{true: " ou Bearer ${NOME}", false: ""}[field == "headers"])
+					rep.errorf(file, "mcpServers.%s.%s.%s: use only a variable reference (${NAME}%s), never the value", k, field, name, map[bool]string{true: i18n.T(" or Bearer ${NAME}"), false: ""}[field == "headers"])
 					continue
 				}
 				for _, vr := range vars {
 					if !declaredEnv[vr] {
-						rep.warnf(file, "mcpServers.%s.%s.%s usa ${%s}, que não está em requires.env", k, field, name, vr)
+						rep.warnf(file, "mcpServers.%s.%s.%s uses ${%s}, which isn't in requires.env", k, field, name, vr)
 					}
 				}
 			}
@@ -391,8 +392,8 @@ var (
 	bearerRef = regexp.MustCompile(`^Bearer \$\{([A-Za-z_][A-Za-z0-9_]*)\}$`)
 )
 
-// SecretRefs valida um valor de env ou header: só "${NOME}" (e, em headers,
-// "Bearer ${NOME}"). Devolve os nomes de variáveis citados.
+// SecretRefs validates an env or header value: only "${NAME}" (and, in headers,
+// "Bearer ${NAME}"). It returns the variable names it references.
 func SecretRefs(field, v string) ([]string, bool) {
 	if m := envRef.FindStringSubmatch(v); m != nil {
 		return []string{m[1]}, true
@@ -405,7 +406,7 @@ func SecretRefs(field, v string) ([]string, bool) {
 	return nil, false
 }
 
-// MCPServers lê mcp.json do pack (formato Agent Plugins: mcpServers).
+// MCPServers reads the pack's mcp.json (Agent Plugins format: mcpServers).
 func (p *Pack) MCPServers() (map[string]map[string]any, error) {
 	raw, err := os.ReadFile(filepath.Join(p.Dir, "mcp.json"))
 	if err != nil {
@@ -415,13 +416,13 @@ func (p *Pack) MCPServers() (map[string]map[string]any, error) {
 		MCPServers map[string]map[string]any `json:"mcpServers"`
 	}
 	if err := json.Unmarshal(raw, &doc); err != nil {
-		return nil, fmt.Errorf("mcp.json inválido: %w", err)
+		return nil, i18n.Errorf("invalid mcp.json: %w", err)
 	}
 	return doc.MCPServers, nil
 }
 
-// Find procura packs (diretórios com atlana.yaml) a partir de root.
-// Se root já é um pack, devolve só ele.
+// Find looks for packs (directories with atlana.yaml) under root.
+// If root is itself a pack, it returns only root.
 func Find(root string) ([]string, error) {
 	if isFile(filepath.Join(root, FileName)) {
 		return []string{root}, nil

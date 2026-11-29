@@ -8,7 +8,7 @@ import (
 )
 
 func sub(tools []string, model string) manifest.Subagent {
-	return manifest.Subagent{Name: "planner", Description: "Planeja: em etapas.", Tools: tools, Model: model, Body: "Você planeja.\n"}
+	return manifest.Subagent{Name: "planner", Description: "Plans: in steps.", Tools: tools, Model: model, Body: "You plan.\n"}
 }
 
 func TestClaudeSubagent(t *testing.T) {
@@ -17,19 +17,19 @@ func TestClaudeSubagent(t *testing.T) {
 		t.Fatal(file, err)
 	}
 	got := string(b)
-	for _, want := range []string{"name: planner\n", "description: 'Planeja: em etapas.'\n", "tools: Read, Grep, Glob\n", "model: haiku\n", "---\n\nVocê planeja.\n"} {
+	for _, want := range []string{"name: planner\n", "description: 'Plans: in steps.'\n", "tools: Read, Grep, Glob\n", "model: haiku\n", "---\n\nYou plan.\n"} {
 		if !strings.Contains(got, want) {
-			t.Errorf("faltou %q:\n%s", want, got)
+			t.Errorf("missing %q:\n%s", want, got)
 		}
 	}
 	if len(notes) != 1 || !strings.Contains(notes[0], "shell:readonly") {
 		t.Errorf("notas: %v", notes)
 	}
 	if _, b, _, _ := (claude{}).Subagent(sub(nil, "inherit")); strings.Contains(string(b), "tools:") {
-		t.Error("sem tools = herda todas, sem a chave")
+		t.Error("no tools = inherits all, without the key")
 	}
 	if _, _, _, err := (claude{}).Subagent(sub([]string{"mcp"}, "inherit")); err == nil {
-		t.Error("lista que some por inteiro não pode virar 'todas as ferramentas'")
+		t.Error("a list that vanishes entirely must not become 'every tool'")
 	}
 }
 
@@ -48,7 +48,7 @@ func TestHookEventsAndTools(t *testing.T) {
 		t.Error("categorias")
 	}
 	if _, ok := Adapter(cursor{}).(HooksAdapter); ok {
-		t.Error("cursor ainda não liga hooks")
+		t.Error("cursor doesn't wire hooks yet")
 	}
 	tool := (claude{}).HookEntry("PreToolUse", "cmd")
 	stop := (claude{}).HookEntry("Stop", "cmd")

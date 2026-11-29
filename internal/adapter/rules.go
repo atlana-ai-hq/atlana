@@ -4,32 +4,34 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+
+	"github.com/atlana-ai-hq/atlana/internal/i18n"
 )
 
-// RuleFile é um arquivo de rules do pack (ex.: AGENTS.md), já lido.
+// RuleFile is one of the pack's rule files (e.g. AGENTS.md), already read.
 type RuleFile struct {
-	Rel     string // caminho relativo ao pack, com "/"
+	Rel     string // path relative to the pack, with "/"
 	Content []byte
 }
 
-// RuleOutput é um arquivo que o adaptador quer gravar para as rules.
+// RuleOutput is a file the adapter wants to write for the rules.
 type RuleOutput struct {
 	Path    string
 	Content []byte
 }
 
-// RulesAdapter é implementado por adaptadores que instalam rules.
+// RulesAdapter is implemented by adapters that install rules.
 //
-// Rules nunca vão para CLAUDE.md, GEMINI.md ou AGENTS.md da pessoa: cada
-// adaptador grava só arquivos próprios, dentro de RulesRoot (ADR 0003).
+// Rules never go into the user's CLAUDE.md, GEMINI.md or AGENTS.md: each adapter
+// writes only its own files, inside RulesRoot (ADR 0003).
 type RulesAdapter interface {
-	// RulesRoot é o diretório onde ficam os arquivos de rules (limite da limpeza de pastas vazias).
+	// RulesRoot is the directory where the rule files go (the limit for pruning empty folders).
 	RulesRoot(scope Scope, env Env) (string, error)
-	// Rules traduz as rules do pack em arquivos e em avisos para a pessoa.
+	// Rules translates the pack's rules into files and into warnings for the user.
 	Rules(pack string, files []RuleFile, scope Scope, env Env) ([]RuleOutput, []string, error)
 }
 
-// copyRules grava cada rule sem mudanças em <root>/atlana-<pack>/<rel>.
+// copyRules writes each rule unchanged to <root>/atlana-<pack>/<rel>.
 func copyRules(root, pack string, files []RuleFile) []RuleOutput {
 	out := make([]RuleOutput, 0, len(files))
 	for _, f := range files {
@@ -38,7 +40,7 @@ func copyRules(root, pack string, files []RuleFile) []RuleOutput {
 	return out
 }
 
-// claude: ~/.claude/rules ou <projeto>/.claude/rules, que o Claude Code carrega sozinho.
+// claude: ~/.claude/rules or <project>/.claude/rules, which Claude Code loads on its own.
 func (claude) RulesRoot(scope Scope, env Env) (string, error) {
 	return scopedDir(scope, env, ".claude", "rules")
 }
@@ -50,11 +52,11 @@ func (c claude) Rules(pack string, files []RuleFile, scope Scope, env Env) ([]Ru
 	return copyRules(root, pack, files), nil, nil
 }
 
-// cursor: <projeto>/.cursor/rules/atlana-<pack>-<slug>.mdc com alwaysApply.
-// Rules de usuário do Cursor ficam nas configurações do app, não em arquivo.
+// cursor: <project>/.cursor/rules/atlana-<pack>-<slug>.mdc with alwaysApply.
+// Cursor's user rules live in the app's settings, not in a file.
 func (cursor) RulesRoot(scope Scope, env Env) (string, error) {
 	if scope != ScopeProject {
-		return "", fmt.Errorf("rules do Cursor só no escopo project (as de usuário ficam nas configurações do app): %w", ErrUnsupported)
+		return "", i18n.Errorf("Cursor rules only in the project scope (user rules live in the app's settings): %w", ErrUnsupported)
 	}
 	return scopedDir(scope, env, ".cursor", "rules")
 }
@@ -71,15 +73,15 @@ func (c cursor) Rules(pack string, files []RuleFile, scope Scope, env Env) ([]Ru
 	return out, nil, nil
 }
 
-// CursorRule gera o .mdc (alwaysApply) de uma rule: nome do arquivo e conteúdo.
+// CursorRule generates a rule's .mdc (alwaysApply): file name and content.
 func CursorRule(pack string, f RuleFile) (string, []byte) {
 	slug := strings.ReplaceAll(strings.TrimSuffix(f.Rel, filepath.Ext(f.Rel)), "/", "-")
-	body := fmt.Sprintf("---\ndescription: %s (%s, instalado pelo atlana)\nalwaysApply: true\n---\n\n%s", f.Rel, pack, stripFrontmatter(f.Content))
+	body := fmt.Sprintf("---\ndescription: %s (%s, installed by atlana)\nalwaysApply: true\n---\n\n%s", f.Rel, pack, stripFrontmatter(f.Content))
 	return "atlana-" + pack + "-" + slug + ".mdc", []byte(body)
 }
 
-// codex: <CODEX_HOME|~/.codex>/atlana ou <projeto>/.codex/atlana. O AGENTS.md do
-// Codex não importa outros arquivos, então a pessoa referencia à mão.
+// codex: <CODEX_HOME|~/.codex>/atlana or <project>/.codex/atlana. Codex's
+// AGENTS.md doesn't import other files, so the user references them by hand.
 func (codex) RulesRoot(scope Scope, env Env) (string, error) {
 	if scope == ScopeUser && env.Getenv != nil {
 		if h := env.Getenv("CODEX_HOME"); h != "" {
@@ -94,11 +96,11 @@ func (c codex) Rules(pack string, files []RuleFile, scope Scope, env Env) ([]Rul
 		return nil, nil, err
 	}
 	out := copyRules(root, pack, files)
-	notes := []string{fmt.Sprintf("codex: o AGENTS.md não importa arquivos; referencie ou copie o conteúdo de %s no seu AGENTS.md", filepath.Join(root, "atlana-"+pack))}
+	notes := []string{i18n.Sprintf("codex: AGENTS.md doesn't import files; reference or copy the contents of %s in your AGENTS.md", filepath.Join(root, "atlana-"+pack))}
 	return out, notes, nil
 }
 
-// stripFrontmatter remove um frontmatter YAML inicial, para não duplicar o do .mdc.
+// stripFrontmatter removes a leading YAML frontmatter, so it doesn't duplicate the .mdc's.
 func stripFrontmatter(b []byte) string {
 	s := string(b)
 	if !strings.HasPrefix(s, "---\n") {

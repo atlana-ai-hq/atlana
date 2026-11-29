@@ -52,7 +52,7 @@ func TestMCPConfigPaths(t *testing.T) {
 		}
 	}
 	if _, ok := Adapter(grok{}).(MCPAdapter); ok {
-		t.Error("grok não deveria instalar MCP no v1")
+		t.Error("grok shouldn't install MCP in v1")
 	}
 }
 
@@ -62,7 +62,7 @@ func TestMCPTranslations(t *testing.T) {
 		t.Errorf("claude local: %v", c)
 	}
 	if r := server(t, "claude", remote()); r["type"] != "http" {
-		t.Errorf("claude remoto sem type: %v", r)
+		t.Errorf("remote claude without type: %v", r)
 	}
 	if cu := server(t, "cursor", local()); cu["env"].(map[string]any)["TOKEN"] != "${env:TOKEN}" {
 		t.Errorf("cursor env: %v", cu)
@@ -79,8 +79,8 @@ func TestMCPTranslations(t *testing.T) {
 
 func TestCodexRejectsRenamedEnv(t *testing.T) {
 	def := map[string]any{"command": "x", "env": map[string]any{"API_KEY": "${MY_KEY}"}}
-	if _, err := (codex{}).MCPServer(def, "/p"); err == nil || !strings.Contains(err.Error(), "mesmo nome") {
-		t.Fatalf("esperava erro de renomear variável: %v", err)
+	if _, err := (codex{}).MCPServer(def, "/p"); err == nil || !strings.Contains(err.Error(), "same name") {
+		t.Fatalf("want a renamed-variable error: %v", err)
 	}
 }
 
@@ -88,6 +88,6 @@ func TestPrepareDoesNotMutateInput(t *testing.T) {
 	def := local()
 	server(t, "cursor", def)
 	if def["env"].(map[string]any)["TOKEN"] != "${TOKEN}" || def["command"] != "${PLUGIN_ROOT}/bin/srv" {
-		t.Fatal("prepare não pode alterar a definição do pack")
+		t.Fatal("prepare must not change the pack's definition")
 	}
 }

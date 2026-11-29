@@ -3,21 +3,22 @@ package configmerge
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
+
+	"github.com/atlana-ai-hq/atlana/internal/i18n"
 )
 
-// Match diz se um item de array (já decodificado) é o nosso para a chave name.
+// Match says whether an array item (already decoded) is ours for the key name.
 type Match func(name string, item map[string]any) bool
 
-// arrayDoc edita um item por chave dentro de <section>.<name>: [ ... ] num JSON,
-// como hooks.PreToolUse: [{matcher, hooks: [...]}]. Os outros itens do array e
-// as outras chaves ficam como estavam; o nosso item é achado por match.
+// arrayDoc edits one item by key inside <section>.<name>: [ ... ] in a JSON file,
+// like hooks.PreToolUse: [{matcher, hooks: [...]}]. The array's other items and
+// the other keys stay as they were; our item is found by match.
 type arrayDoc struct {
 	*jsonDoc
 	match Match
 }
 
-// ParseArrayItems abre raw para editar itens de array em section (só JSON).
+// ParseArrayItems opens raw to edit array items in section (JSON only).
 func ParseArrayItems(raw []byte, section string, match Match) (Doc, error) {
 	d, err := parseJSON(raw, section)
 	if err != nil {
@@ -26,7 +27,7 @@ func ParseArrayItems(raw []byte, section string, match Match) (Doc, error) {
 	for _, k := range d.servers.keys {
 		var items []json.RawMessage
 		if err := json.Unmarshal(d.servers.vals[k], &items); err != nil {
-			return nil, fmt.Errorf("%s.%s precisa ser uma lista: %w", section, k, err)
+			return nil, i18n.Errorf("%s.%s must be a list: %w", section, k, err)
 		}
 	}
 	return &arrayDoc{jsonDoc: d, match: match}, nil
@@ -35,7 +36,7 @@ func ParseArrayItems(raw []byte, section string, match Match) (Doc, error) {
 func (d *arrayDoc) items(name string) []json.RawMessage {
 	var items []json.RawMessage
 	if raw, ok := d.servers.vals[name]; ok {
-		_ = json.Unmarshal(raw, &items) // validado em ParseArrayItems
+		_ = json.Unmarshal(raw, &items) // validated in ParseArrayItems
 	}
 	return items
 }

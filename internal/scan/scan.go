@@ -1,9 +1,9 @@
-// Package scan procura, antes de publicar, o que não pode ir para um repositório
-// público: nomes de uma lista local (empregador, projetos internos) e packs
-// marcados como privados. Segredos ficam com o gitleaks no CI.
+// Package scan looks, before publishing, for what can't go into a public
+// repository: names from a local list (employer, internal projects) and packs
+// marked as private. Secrets are left to gitleaks in CI.
 //
-// A lista de nomes nunca fica no repo: vem de ~/.config/atlana/private-names.txt
-// ou de ATLANA_PRIVATE_NAMES (vírgulas), que no CI é um secret.
+// The list of names is never in the repo: it comes from ~/.config/atlana/private-names.txt
+// or from ATLANA_PRIVATE_NAMES (comma-separated), which is a secret in CI.
 package scan
 
 import (
@@ -20,22 +20,28 @@ import (
 	"github.com/atlana-ai-hq/atlana/internal/manifest"
 )
 
-// NamesFile é o arquivo local com um nome por linha (# comenta).
+// NamesFile is the local file with one name per line (# starts a comment).
 const NamesFile = "private-names.txt"
 
-// EnvVar é a variável com nomes separados por vírgula.
+// EnvVar is the variable with comma-separated names.
 const EnvVar = "ATLANA_PRIVATE_NAMES"
 
-// Finding é um achado. Index é a posição do nome na lista (para relatório sem expor o nome).
+// Kinds of finding.
+const (
+	KindName        = "name"
+	KindPrivatePack = "private-pack"
+)
+
+// Finding is one result. Index is the name's position in the list (to report it without exposing the name).
 type Finding struct {
 	File  string
 	Line  int
 	Index int
 	Name  string
-	Kind  string // "nome" ou "pack-privado"
+	Kind  string // KindName or KindPrivatePack
 }
 
-// LoadNames junta os nomes do arquivo local (se existir) e da variável.
+// LoadNames merges the names from the local file (if any) and from the variable.
 func LoadNames(configDir string, getenv func(string) string) ([]string, error) {
 	var names []string
 	f, err := os.Open(filepath.Join(configDir, NamesFile))
@@ -66,7 +72,7 @@ func LoadNames(configDir string, getenv func(string) string) ([]string, error) {
 
 var skipDirs = map[string]bool{".git": true, "dist": true, "node_modules": true, "bin": true}
 
-// Scan percorre root e devolve os achados, em ordem de arquivo e linha.
+// Scan walks root and returns the findings, ordered by file and line.
 func Scan(root string, names []string) ([]Finding, error) {
 	res := make([]*regexp.Regexp, len(names))
 	for i, n := range names {
@@ -75,7 +81,7 @@ func Scan(root string, names []string) ([]Finding, error) {
 	var out []Finding
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if errors.Is(err, fs.ErrPermission) && path != root {
-			return filepath.SkipDir // pasta sem permissão de leitura: não é conteúdo do repo
+			return filepath.SkipDir // folder we can't read: not repo content
 		}
 		if err != nil {
 			return err
@@ -92,7 +98,7 @@ func Scan(root string, names []string) ([]Finding, error) {
 		rel, _ := filepath.Rel(root, path)
 		if d.Name() == manifest.FileName {
 			if p, _, err := manifest.Load(filepath.Dir(path)); err == nil && p.Visibility == "private" {
-				out = append(out, Finding{File: rel, Line: 1, Index: -1, Kind: "pack-privado"})
+				out = append(out, Finding{File: rel, Line: 1, Index: -1, Kind: KindPrivatePack})
 			}
 		}
 		if len(res) == 0 {
@@ -107,12 +113,12 @@ func Scan(root string, names []string) ([]Finding, error) {
 			return err
 		}
 		if bytes.IndexByte(b[:min(len(b), 8000)], 0) >= 0 {
-			return nil // binário
+			return nil // binary
 		}
 		for ln, line := range strings.Split(string(b), "\n") {
 			for i, re := range res {
 				if re.MatchString(line) {
-					out = append(out, Finding{File: rel, Line: ln + 1, Index: i, Name: names[i], Kind: "nome"})
+					out = append(out, Finding{File: rel, Line: ln + 1, Index: i, Name: names[i], Kind: KindName})
 				}
 			}
 		}

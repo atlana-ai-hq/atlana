@@ -1,19 +1,19 @@
-// Package spec embute os JSON Schemas do formato Atlana, para que a CLI
-// valide manifests contra exatamente o mesmo arquivo publicado em spec/.
+// Package spec embeds the JSON Schemas of the Atlana format, so the CLI
+// validates manifests against exactly the same file published in spec/.
 package spec
 
 import _ "embed"
 
-// APIVersion é a versão de manifesto atual (ADR 0008).
+// APIVersion is the current manifest version (ADR 0008).
 const APIVersion = "atlana/v1"
 
-// LegacyAPIVersion ainda é aceita, com aviso, para packs anteriores à v1.
+// LegacyAPIVersion is still accepted, with a warning, for packs from before v1.
 const LegacyAPIVersion = "atlana/v1alpha1"
 
-// Supported diz se a CLI lê manifestos com essa apiVersion.
+// Supported says whether the CLI reads manifests with this apiVersion.
 func Supported(v string) bool { return v == APIVersion || v == LegacyAPIVersion }
 
-// PackSchema é o JSON Schema de atlana.yaml.
+// PackSchema is the JSON Schema of atlana.yaml.
 //
 //go:embed schemas/atlana.schema.json
 var PackSchema []byte

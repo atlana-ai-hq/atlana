@@ -5,17 +5,19 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/atlana-ai-hq/atlana/internal/i18n"
+
 	"github.com/atlana-ai-hq/atlana/internal/manifest"
 )
 
-// writes diz se a lista abstrata pede alguma ferramenta que muda arquivos.
+// writes says whether the abstract list asks for any tool that changes files.
 func writes(tools []string) bool {
 	return slices.Contains(tools, "edit") || slices.Contains(tools, "write")
 }
 
-// cursor: subagents em .cursor/agents/<nome>.md. O Cursor não tem lista de
-// ferramentas: o único controle é readonly (sem edição e sem shell que muda
-// estado), que vale quando o pack não pede edit, write nem shell.
+// cursor: subagents in .cursor/agents/<name>.md. Cursor has no tool list: the
+// only control is readonly (no edits and no state-changing shell), which applies
+// when the pack asks for no edit, write or shell.
 func (cursor) AgentsRoot(scope Scope, env Env) (string, error) {
 	return scopedDir(scope, env, ".cursor", "agents")
 }
@@ -27,21 +29,21 @@ func (cursor) Subagent(s manifest.Subagent) (string, []byte, []string, error) {
 		case !writes(s.Tools) && !slices.Contains(s.Tools, "shell"):
 			front["readonly"] = true
 		case !writes(s.Tools):
-			notes = append(notes, fmt.Sprintf("cursor: o subagent %s pede shell sem edit/write; o Cursor não separa os dois, então ele fica com todas as ferramentas da sessão", s.Name))
+			notes = append(notes, i18n.Sprintf("cursor: the subagent %s asks for shell without edit/write; Cursor doesn't separate the two, so it gets every tool of the session", s.Name))
 		default:
-			notes = append(notes, fmt.Sprintf("cursor: o Cursor não restringe ferramentas por lista; o subagent %s fica com todas as da sessão", s.Name))
+			notes = append(notes, i18n.Sprintf("cursor: Cursor doesn't restrict tools by list; the subagent %s gets every tool of the session", s.Name))
 		}
 	}
 	if s.Model != "inherit" {
-		notes = append(notes, fmt.Sprintf("cursor: model %q não tem alias estável; o subagent %s usa o modelo da sessão", s.Model, s.Name))
+		notes = append(notes, i18n.Sprintf("cursor: model %q has no stable alias; the subagent %s uses the session's model", s.Model, s.Name))
 	}
 	b, err := renderAgent(front, []string{"name", "description", "model", "readonly"}, s.Body)
 	return s.Name + ".md", b, notes, err
 }
 
-// codex: subagents em .codex/agents/<nome>.toml (name, description,
-// developer_instructions). O sandbox e as aprovações vêm sempre da sessão pai;
-// o arquivo só consegue desligar ferramentas (features.shell_tool).
+// codex: subagents in .codex/agents/<name>.toml (name, description,
+// developer_instructions). The sandbox and approvals always come from the parent
+// session; the file can only turn tools off (features.shell_tool).
 func (codex) AgentsRoot(scope Scope, env Env) (string, error) {
 	return scopedDir(scope, env, ".codex", "agents")
 }
@@ -52,19 +54,19 @@ func (codex) Subagent(s manifest.Subagent) (string, []byte, []string, error) {
 	fmt.Fprintf(&b, "name = %s\ndescription = %s\n", tomlString(s.Name), tomlString(s.Description))
 	if len(s.Tools) > 0 {
 		if !writes(s.Tools) {
-			body = "Não edite nem crie arquivos.\n\n" + body
-			notes = append(notes, fmt.Sprintf("codex: o Codex não bloqueia edição num subagent (o sandbox é o da sessão); o subagent %s recebe a instrução de não editar", s.Name))
+			body = "Don't edit or create files.\n\n" + body
+			notes = append(notes, i18n.Sprintf("codex: Codex can't block edits in a subagent (the sandbox is the session's); the subagent %s is told not to edit", s.Name))
 		}
 		if !slices.Contains(s.Tools, "shell") && !slices.Contains(s.Tools, "shell:readonly") {
 			b.WriteString("\n[features]\nshell_tool = false\n")
 		} else if slices.Contains(s.Tools, "shell:readonly") && !slices.Contains(s.Tools, "shell") {
-			notes = append(notes, fmt.Sprintf("codex: shell:readonly não tem equivalente; o subagent %s fica com o shell da sessão", s.Name))
+			notes = append(notes, i18n.Sprintf("codex: shell:readonly has no equivalent; the subagent %s gets the session's shell", s.Name))
 		}
 	}
 	if s.Model != "inherit" {
-		notes = append(notes, fmt.Sprintf("codex: model %q não tem alias estável; o subagent %s usa o modelo da sessão", s.Model, s.Name))
+		notes = append(notes, i18n.Sprintf("codex: model %q has no stable alias; the subagent %s uses the session's model", s.Model, s.Name))
 	}
-	// developer_instructions precisa vir antes de qualquer tabela.
+	// developer_instructions must come before any table.
 	out := strings.Replace(b.String(), "\n[features]", "developer_instructions = "+tomlString(body)+"\n\n[features]", 1)
 	if !strings.Contains(out, "developer_instructions") {
 		out += "developer_instructions = " + tomlString(body) + "\n"

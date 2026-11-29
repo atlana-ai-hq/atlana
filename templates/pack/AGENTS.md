@@ -1,6 +1,6 @@
-# Regras do meu-pack
+# my-pack rules
 
-Escreva aqui as instruções que o agente deve seguir sempre neste contexto.
+Write here the instructions the agent should always follow in this context.
 
-- Prefira mudanças pequenas e revisáveis.
-- Explique o porquê de cada decisão não óbvia.
+- Prefer small, reviewable changes.
+- Explain the reason for every non-obvious decision.

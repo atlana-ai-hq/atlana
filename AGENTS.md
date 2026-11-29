@@ -1,48 +1,50 @@
 # AGENTS.md
 
-Instruções para agentes de código (e pessoas) que editam este repositório.
+Instructions for coding agents (and people) who edit this repository.
 
-## O que é
+## What it is
 
-CLI em Go (`cmd/atlana`) que valida packs no formato Atlana e os instala em agentes de IA. A spec fica em `spec/`; o schema `spec/schemas/atlana.schema.json` é embutido na CLI via `spec/spec.go`.
+A Go CLI (`cmd/atlana`) that validates packs in the Atlana format and installs them into AI agents. The spec lives in `spec/`; the schema `spec/schemas/atlana.schema.json` is embedded in the CLI through `spec/spec.go`.
 
-## Mapa
+## Map
 
-- `cmd/atlana/`: `main`, só monta o `cli.App` com o ambiente real.
-- `internal/cli/`: comandos (biblioteca padrão `flag`, sem framework).
-- `internal/manifest/`: carrega `atlana.yaml`, valida contra o schema e valida `SKILL.md`.
-- `internal/adapter/`: um adaptador por agente (`Detect`, `Supports`, `SkillsRoot`). Tudo que vem do sistema passa por `adapter.Env`.
-- `internal/installer/`: planner (`PlanInstall`, `PlanUninstall`), `Apply` e `Status`.
-- `internal/lockfile/`: formato e leitura/escrita do `atlana.lock`.
-- `internal/configmerge/`: merge não destrutivo de configs de agentes (JSON, TOML e itens de array).
-- `internal/hookrun/`: dispatcher que os agentes chamam nos hooks (`atlana hook dispatch`).
-- `internal/source/`: origens `github:owner/repo//caminho@ref`, buscadas com o git da pessoa para um cache.
-- `internal/registry/`: registry local do Hub (`hub.yaml`).
-- `internal/build/`: `atlana build`, plugins nativos (Claude, Cursor, Agent Plugins) em `dist/`.
-- `internal/scan/`: `atlana scan`, nomes privados (lista local, nunca no repo) e packs `private`.
-- `templates/pack/`: esqueleto de pack com todos os módulos; precisa passar em `atlana validate`.
-- `docs/`: guias de autoria, migração e release (`docs/autoria.md`, `docs/migracao.md`, `docs/release.md`).
-- `packs/`: packs de exemplo; todos precisam passar em `atlana validate`.
-- `docs/adr/`: decisões de arquitetura.
+- `cmd/atlana/`: `main`; it only builds the `cli.App` with the real environment and picks the language.
+- `internal/cli/`: the commands (standard library `flag`, no framework).
+- `internal/i18n/`: message translation. English is the source text and the catalog key; `pt_br_*.go` holds the Brazilian Portuguese catalog.
+- `internal/manifest/`: loads `atlana.yaml`, validates it against the schema and validates `SKILL.md`.
+- `internal/adapter/`: one adapter per agent (`Detect`, `Supports`, `SkillsRoot`). Everything that comes from the system goes through `adapter.Env`.
+- `internal/installer/`: the planner (`PlanInstall`, `PlanUninstall`), `Apply` and `Status`.
+- `internal/lockfile/`: the `atlana.lock` format, reading and writing.
+- `internal/configmerge/`: non-destructive merge of agent configs (JSON, TOML and array items).
+- `internal/hookrun/`: the dispatcher agents call from hooks (`atlana hook dispatch`).
+- `internal/source/`: `github:owner/repo//path@ref` sources, fetched into a cache with the user's own git.
+- `internal/registry/`: the Hub's local registry (`hub.yaml`).
+- `internal/build/`: `atlana build`, native plugins (Claude, Cursor, Agent Plugins) in `dist/`.
+- `internal/scan/`: `atlana scan`, private names (a local list, never in the repo) and `private` packs.
+- `templates/pack/`: a pack skeleton with every module; it must pass `atlana validate`.
+- `docs/`: authoring, migration and release guides (`docs/authoring.md`, `docs/migration.md`, `docs/release.md`). The authoring and migration guides, the spec and the README also have `*.pt-BR.md` copies.
+- `packs/`: example packs; all of them must pass `atlana validate`.
+- `docs/adr/`: architecture decisions.
 
-## Comandos
+## Commands
 
 ```bash
-gofmt -l .                       # precisa sair vazio
+gofmt -l .                       # must print nothing
 go vet ./...
 go test -race ./...
 go run ./cmd/atlana validate packs
 go run ./cmd/atlana validate templates
-go run ./cmd/atlana scan .         # nomes privados de ~/.config/atlana/private-names.txt
+go run ./cmd/atlana scan .         # private names from ~/.config/atlana/private-names.txt
 ```
 
-## Regras
+## Rules
 
-- Calcular o plano **nunca** escreve no disco. Só `installer.Apply` escreve. (Buscar uma origem remota escreve só no cache `~/.cache/atlana`, antes do plano.)
-- Nunca sobrescrever ou apagar arquivo que não está no lock com o mesmo hash.
-- Testes não podem tocar no HOME real: use `adapter.Env` com `t.TempDir()` e `LookPath` falso.
-- Mudou o formato? Atualize juntos `spec/README.md`, o schema, os testes e, se for decisão relevante, um ADR novo.
-- Novo agente: crie o adaptador em `internal/adapter/`, registre em `All()`, cubra `Detect` e caminhos nos testes e atualize a tabela de suporte do README.
-- Dependências novas só com justificativa no PR. Hoje são três: `yaml.v3`, `jsonschema/v6` e `x/text`.
-- Packs deste repo são públicos e MIT: só conteúdo autoral ou com licença compatível e origem registrada. Nada de segredos, nomes internos de empresas ou conteúdo pessoal.
-- Mensagens de commit no padrão Conventional Commits.
+- Computing a plan **never** writes to disk. Only `installer.Apply` writes. (Fetching a remote source writes only to the `~/.cache/atlana` cache, before the plan.)
+- Never overwrite or delete a file that isn't in the lock with the same hash.
+- Tests must not touch the real HOME: use `adapter.Env` with `t.TempDir()` and a fake `LookPath`.
+- Changed the format? Update `spec/README.md`, the schema and the tests together, plus a new ADR if it's a relevant decision. Keep `spec/README.pt-BR.md` in sync.
+- New agent: create the adapter in `internal/adapter/`, register it in `All()`, cover `Detect` and paths in tests, and update the README's support table.
+- Code, comments, tests and docs are in English. User-facing messages go through `internal/i18n` with a pt-BR catalog entry (`TestCatalogCoversCode` checks it). Files written into agents are always in English, so hashes don't depend on the locale.
+- New dependencies only with a reason in the PR. Today there are three: `yaml.v3`, `jsonschema/v6` and `x/text`.
+- Packs in this repo are public and MIT: only original content or content under a compatible license with its source recorded. No secrets, internal company names or personal content.
+- Commit messages follow Conventional Commits.

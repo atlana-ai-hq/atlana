@@ -1,4 +1,4 @@
-// Package cli implementa os comandos da atlana com a biblioteca padrão (flag).
+// Package cli implements the atlana commands with the standard library (flag).
 package cli
 
 import (
@@ -20,6 +20,7 @@ import (
 	"github.com/atlana-ai-hq/atlana/internal/adapter"
 	"github.com/atlana-ai-hq/atlana/internal/build"
 	"github.com/atlana-ai-hq/atlana/internal/hookrun"
+	"github.com/atlana-ai-hq/atlana/internal/i18n"
 	"github.com/atlana-ai-hq/atlana/internal/installer"
 	"github.com/atlana-ai-hq/atlana/internal/manifest"
 	"github.com/atlana-ai-hq/atlana/internal/registry"
@@ -28,13 +29,13 @@ import (
 	"github.com/atlana-ai-hq/atlana/spec"
 )
 
-// Version é sobrescrita no build de release via -ldflags "-X .../internal/cli.Version=x.y.z".
+// Version is set by the release build via -ldflags "-X .../internal/cli.Version=x.y.z".
 var Version = devVersion
 
 const devVersion = "0.1.0-dev"
 
-// currentVersion usa a versão do módulo quando o binário veio de
-// `go install ...@vX.Y.Z`, que não passa -ldflags.
+// currentVersion uses the module version when the binary came from
+// `go install ...@vX.Y.Z`, which doesn't pass -ldflags.
 func currentVersion() string {
 	bi, _ := debug.ReadBuildInfo()
 	main := ""
@@ -51,56 +52,58 @@ func resolveVersion(stamped, module string) string {
 	return strings.TrimPrefix(module, "v")
 }
 
-// App carrega as dependências do processo; nos testes, tudo é falso.
+// App holds the process dependencies; in tests they are all fakes.
 type App struct {
 	Stdout io.Writer
 	Stderr io.Writer
 	Stdin  io.Reader
 	Env    adapter.Env
 	Now    func() time.Time
-	// Interactive diz se podemos perguntar "Aplicar?" no terminal.
+	// Interactive says whether we can ask "Apply?" in the terminal.
 	Interactive bool
-	// Fetcher busca origens remotas; nil = git da pessoa, com cache em ~/.cache/atlana.
+	// Fetcher fetches remote sources; nil = the user's git, cached in ~/.cache/atlana.
 	Fetcher *source.Fetcher
 }
 
-// ErrUsage indica erro de uso (exit 2).
-var ErrUsage = errors.New("uso inválido")
+// ErrUsage marks a usage error (exit 2).
+var ErrUsage = i18n.Sentinel("invalid usage")
 
-const usage = `atlana: um formato, todos os agentes.
+const usage = `atlana: one format, every agent.
 
-Uso:
-  atlana <comando> [argumentos]
+Usage:
+  atlana <command> [arguments]
 
-Comandos:
-  version                       mostra a versão
-  doctor                        detecta agentes instalados e o que cada adaptador suporta
-  validate [caminho]            valida packs (atlana.yaml + SKILL.md); padrão: .
-  install <pack> [flags]        planeja e instala um pack: caminho local, github:owner/repo//caminho@ref
-                                ou <nome-no-registry>//caminho@ref
-  uninstall <nome-do-pack>      remove exatamente o que o atlana.lock registrou
-  status                        mostra o que está instalado e se foi editado
-  registry list [--all]         projetos do registry local (privados só com acesso)
-  registry add <nome> <origem> [--private]
-  registry remove <nome>
-  build <pack> --target <t>     gera plugin nativo em dist/: claude-plugin, cursor-plugin,
+Commands:
+  version                       show the version
+  doctor                        detect installed agents and what each adapter supports
+  validate [path]               validate packs (atlana.yaml + SKILL.md); default: .
+  install <pack> [flags]        plan and install a pack: local path, github:owner/repo//path@ref
+                                or <registry-name>//path@ref
+  uninstall <pack-name>         remove exactly what atlana.lock recorded
+  status                        show what is installed and whether it was edited
+  registry list [--all]         projects in the local registry (private ones only with access)
+  registry add <name> <source> [--private]
+  registry remove <name>
+  build <pack> --target <t>     build a native plugin in dist/: claude-plugin, cursor-plugin,
                                 agent-plugin (--out, --only)
-  scan [caminho] [--show]       procura nomes privados (lista local) e packs privados antes de publicar
-  hook dispatch [flags]         uso interno: chamado pelos agentes quando um hook dispara
+  scan [path] [--show]          look for private names (local list) and private packs before publishing
+  hook dispatch [flags]         internal: called by agents when a hook fires
 
-Flags de install/uninstall:
-  --agent cursor,claude         agentes alvo (padrão: os detectados)
-  --only skills                 módulos (rules,skills,agents,hooks,commands,mcp);
-                                hooks só entram quando pedidos aqui
-  --scope user|project          onde instalar (padrão: user)
-  --dry-run                     só mostra o plano
-  --yes                         aplica sem perguntar (CI)
+install/uninstall flags:
+  --agent cursor,claude         target agents (default: the detected ones)
+  --only skills                 modules (rules,skills,agents,hooks,commands,mcp);
+                                hooks are installed only when listed here
+  --scope user|project          where to install (default: user)
+  --dry-run                     only show the plan
+  --yes                         apply without asking (CI)
+
+Messages are in English; set ATLANA_LANG=pt-BR (or a pt_* locale) for Portuguese.
 `
 
-// Run executa a CLI e devolve o código de saída.
+// Run runs the CLI and returns the exit code.
 func (a *App) Run(args []string) int {
 	if len(args) == 0 {
-		fmt.Fprint(a.Stderr, usage)
+		fmt.Fprint(a.Stderr, i18n.T(usage))
 		return 2
 	}
 	var err error
@@ -126,10 +129,10 @@ func (a *App) Run(args []string) int {
 	case "status":
 		err = a.status()
 	case "help", "--help", "-h":
-		fmt.Fprint(a.Stdout, usage)
+		fmt.Fprint(a.Stdout, i18n.T(usage))
 		return 0
 	default:
-		fmt.Fprintf(a.Stderr, "comando desconhecido %q\n\n%s", args[0], usage)
+		fmt.Fprintf(a.Stderr, "%s\n\n%s", i18n.Sprintf("unknown command %q", args[0]), i18n.T(usage))
 		return 2
 	}
 	if err == nil {
@@ -157,15 +160,15 @@ func (a *App) version() error {
 
 func (a *App) doctor() error {
 	tw := tabwriter.NewWriter(a.Stdout, 0, 2, 2, ' ', 0)
-	fmt.Fprintln(tw, "AGENTE\tID\tDETECTADO\tMÓDULOS SUPORTADOS\tEVIDÊNCIA")
+	fmt.Fprintln(tw, i18n.T("AGENT\tID\tDETECTED\tSUPPORTED MODULES\tEVIDENCE"))
 	for _, ad := range adapter.All() {
 		d := ad.Detect(a.Env)
-		found := "não"
+		found := i18n.T("no")
 		if d.Installed {
-			found = "sim"
+			found = i18n.T("yes")
 		}
 		if adapter.IsExporter(ad) {
-			found += " (só exporta)"
+			found += i18n.T(" (export only)")
 		}
 		var mods []string
 		for _, m := range manifest.AllModules {
@@ -175,7 +178,7 @@ func (a *App) doctor() error {
 		}
 		supported := strings.Join(mods, ",")
 		if supported == "" {
-			supported = "(só detecção por enquanto)"
+			supported = i18n.T("(detection only for now)")
 		}
 		ev := strings.Join(d.Evidence, "; ")
 		if ev == "" {
@@ -189,7 +192,7 @@ func (a *App) doctor() error {
 func (a *App) validate(args []string) error {
 	root := "."
 	if len(args) > 1 {
-		return fmt.Errorf("%w: validate aceita um caminho", ErrUsage)
+		return i18n.Errorf("%w: validate takes one path", ErrUsage)
 	}
 	if len(args) == 1 {
 		root = args[0]
@@ -199,7 +202,7 @@ func (a *App) validate(args []string) error {
 		return err
 	}
 	if len(dirs) == 0 {
-		return fmt.Errorf("nenhum %s encontrado em %s", manifest.FileName, root)
+		return i18n.Errorf("no %s found in %s", manifest.FileName, root)
 	}
 	failed := 0
 	for _, dir := range dirs {
@@ -211,14 +214,14 @@ func (a *App) validate(args []string) error {
 			fmt.Fprintf(a.Stdout, "ok    %s (%s@%s)\n", dir, p.Name, p.Version)
 		} else {
 			failed++
-			fmt.Fprintf(a.Stdout, "FALHA %s (%d erro(s))\n", dir, rep.Errors())
+			fmt.Fprintln(a.Stdout, i18n.Sprintf("FAIL  %s (%d error(s))", dir, rep.Errors()))
 		}
 		for _, is := range rep.Issues {
 			fmt.Fprintln(a.Stdout, "  "+is.String())
 		}
 	}
 	if failed > 0 {
-		return fmt.Errorf("%d de %d pack(s) inválido(s)", failed, len(dirs))
+		return i18n.Errorf("%d of %d pack(s) invalid", failed, len(dirs))
 	}
 	return nil
 }
@@ -231,7 +234,7 @@ type planFlags struct {
 	yes    bool
 }
 
-// parseInterspersed aceita flags antes ou depois do argumento posicional.
+// parseInterspersed accepts flags before or after the positional argument.
 func parseInterspersed(fs *flag.FlagSet, args []string) ([]string, error) {
 	var pos []string
 	for {
@@ -249,13 +252,13 @@ func parseInterspersed(fs *flag.FlagSet, args []string) ([]string, error) {
 func newPlanFlagSet(name string, pf *planFlags, withOnly bool) *flag.FlagSet {
 	fs := flag.NewFlagSet(name, flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
-	fs.StringVar(&pf.agents, "agent", "", "agentes alvo separados por vírgula")
+	fs.StringVar(&pf.agents, "agent", "", "comma-separated target agents")
 	if withOnly {
-		fs.StringVar(&pf.only, "only", "", "módulos separados por vírgula")
+		fs.StringVar(&pf.only, "only", "", "comma-separated modules")
 	}
-	fs.StringVar(&pf.scope, "scope", "user", "user ou project")
-	fs.BoolVar(&pf.dryRun, "dry-run", false, "só mostra o plano")
-	fs.BoolVar(&pf.yes, "yes", false, "aplica sem perguntar")
+	fs.StringVar(&pf.scope, "scope", "user", "user or project")
+	fs.BoolVar(&pf.dryRun, "dry-run", false, "only show the plan")
+	fs.BoolVar(&pf.yes, "yes", false, "apply without asking")
 	return fs
 }
 
@@ -276,7 +279,7 @@ func (a *App) install(args []string) error {
 		return err
 	}
 	if len(pos) != 1 {
-		return fmt.Errorf("%w: use `atlana install <caminho-do-pack> [flags]`", ErrUsage)
+		return i18n.Errorf("%w: use `atlana install <pack-path> [flags]`", ErrUsage)
 	}
 	scope, err := adapter.ParseScope(pf.scope)
 	if err != nil {
@@ -306,7 +309,7 @@ func (a *App) install(args []string) error {
 				fmt.Fprintln(a.Stderr, "  "+is.String())
 			}
 		}
-		return fmt.Errorf("não dá para instalar %s: %w", pos[0], err)
+		return i18n.Errorf("can't install %s: %w", pos[0], err)
 	}
 
 	plan, err := installer.PlanInstall(installer.InstallRequest{
@@ -325,7 +328,7 @@ func (a *App) uninstall(args []string) error {
 		return err
 	}
 	if len(pos) != 1 {
-		return fmt.Errorf("%w: use `atlana uninstall <nome-do-pack> [flags]`", ErrUsage)
+		return i18n.Errorf("%w: use `atlana uninstall <pack-name> [flags]`", ErrUsage)
 	}
 	scope, err := adapter.ParseScope(pf.scope)
 	if err != nil {
@@ -363,7 +366,7 @@ func (a *App) resolveAgents(ids []string) ([]adapter.Adapter, error) {
 		}
 	}
 	if len(out) == 0 {
-		return nil, errors.New("nenhum agente detectado; use --agent (veja `atlana doctor`)")
+		return nil, i18n.New("no agent detected; use --agent (see `atlana doctor`)")
 	}
 	return out, nil
 }
@@ -374,40 +377,40 @@ func (a *App) confirmAndApply(plan *installer.Plan, pf planFlags) error {
 		return installer.ErrConflicts
 	}
 	if pf.dryRun {
-		fmt.Fprintln(a.Stdout, "\n--dry-run: nada foi alterado.")
+		fmt.Fprintln(a.Stdout, "\n"+i18n.T("--dry-run: nothing was changed."))
 		return nil
 	}
 	if plan.Changes() == 0 && plan.Kind == installer.KindInstall {
-		// Ainda assim atualiza o lock (ex.: arquivos idênticos que passam a ser nossos).
+		// Still update the lock (e.g. identical files that atlana now owns).
 		if err := installer.Apply(plan, a.Now()); err != nil {
 			return err
 		}
-		fmt.Fprintln(a.Stdout, "\nTudo já está atualizado.")
+		fmt.Fprintln(a.Stdout, "\n"+i18n.T("Everything is already up to date."))
 		printExports(a.Stdout, plan)
 		return nil
 	}
 	if !pf.yes {
 		if !a.Interactive {
-			return fmt.Errorf("%w: sem terminal interativo; revise o plano e rode de novo com --yes (ou use --dry-run)", ErrUsage)
+			return i18n.Errorf("%w: no interactive terminal; review the plan and run again with --yes (or use --dry-run)", ErrUsage)
 		}
-		fmt.Fprint(a.Stdout, "\nAplicar? [s/N] ")
+		fmt.Fprint(a.Stdout, "\n"+i18n.T("Apply? [y/N] "))
 		line, _ := bufio.NewReader(a.Stdin).ReadString('\n')
 		switch strings.ToLower(strings.TrimSpace(line)) {
-		case "s", "sim", "y", "yes":
+		case "y", "yes", "s", "sim":
 		default:
-			fmt.Fprintln(a.Stdout, "Cancelado; nada foi alterado.")
+			fmt.Fprintln(a.Stdout, i18n.T("Cancelled; nothing was changed."))
 			return nil
 		}
 	}
 	if err := installer.Apply(plan, a.Now()); err != nil {
 		return err
 	}
-	fmt.Fprintf(a.Stdout, "\nFeito. Lock: %s\n", plan.LockPath)
+	fmt.Fprintln(a.Stdout, "\n"+i18n.Sprintf("Done. Lock: %s", plan.LockPath))
 	printExports(a.Stdout, plan)
 	return nil
 }
 
-// printExports avisa onde ficaram as skills de agentes que só exportam (ex.: Grok Bot).
+// printExports says where skills went for export-only agents (e.g. Grok Bot).
 func printExports(w io.Writer, p *installer.Plan) {
 	if p.Kind != installer.KindInstall {
 		return
@@ -417,20 +420,20 @@ func printExports(w io.Writer, p *installer.Plan) {
 		if err != nil || !adapter.IsExporter(ad) {
 			continue
 		}
-		fmt.Fprintf(w, "%s: skills exportadas em %s; envie cada pasta pelo próprio %s.\n", t.Agent, t.Root, ad.Name())
+		fmt.Fprintln(w, i18n.Sprintf("%s: skills exported to %s; upload each folder in %s.", t.Agent, t.Root, ad.Name()))
 	}
 }
 
 func printPlan(w io.Writer, p *installer.Plan) {
-	verb := "Instalar"
-	if p.Kind == installer.KindUninstall {
-		verb = "Desinstalar"
-	}
 	ver := ""
 	if p.PackVersion != "" {
 		ver = "@" + p.PackVersion
 	}
-	fmt.Fprintf(w, "Plano: %s %s%s (escopo %s)\n", verb, p.PackName, ver, p.Scope)
+	if p.Kind == installer.KindUninstall {
+		fmt.Fprintln(w, i18n.Sprintf("Plan: uninstall %s%s (scope %s)", p.PackName, ver, p.Scope))
+	} else {
+		fmt.Fprintln(w, i18n.Sprintf("Plan: install %s%s (scope %s)", p.PackName, ver, p.Scope))
+	}
 	counts := map[installer.Op]int{}
 	for _, act := range p.Actions {
 		counts[act.Op]++
@@ -438,24 +441,24 @@ func printPlan(w io.Writer, p *installer.Plan) {
 		if act.Key != "" {
 			target += " → " + act.Key
 		}
-		fmt.Fprintf(w, "  %-9s [%s/%s] %s\n", act.Op, act.Agent, act.Module, target)
+		fmt.Fprintf(w, "  %-9s [%s/%s] %s\n", act.Op.Label(), act.Agent, act.Module, target)
 	}
 	for _, n := range p.Notes {
-		fmt.Fprintln(w, "  nota:", n)
+		fmt.Fprintln(w, "  "+i18n.T("note:"), n)
 	}
 	for _, c := range p.Conflicts {
-		fmt.Fprintln(w, "  CONFLITO:", c)
+		fmt.Fprintln(w, "  "+i18n.T("CONFLICT:"), c)
 	}
 	var parts []string
 	for _, op := range []installer.Op{installer.OpCreate, installer.OpUpdate, installer.OpRemove, installer.OpUnchanged} {
 		if counts[op] > 0 {
-			parts = append(parts, fmt.Sprintf("%d %s", counts[op], op))
+			parts = append(parts, fmt.Sprintf("%d %s", counts[op], op.Label()))
 		}
 	}
 	if len(parts) == 0 {
-		parts = []string{"nenhuma mudança"}
+		parts = []string{i18n.T("no changes")}
 	}
-	fmt.Fprintf(w, "Resumo: %s · lock: %s\n", strings.Join(parts, ", "), p.LockPath)
+	fmt.Fprintln(w, i18n.Sprintf("Summary: %s · lock: %s", strings.Join(parts, ", "), p.LockPath))
 }
 
 func (a *App) status() error {
@@ -464,11 +467,11 @@ func (a *App) status() error {
 		return err
 	}
 	if len(entries) == 0 {
-		fmt.Fprintln(a.Stdout, "Nada instalado pelo atlana.")
+		fmt.Fprintln(a.Stdout, i18n.T("Nothing installed by atlana."))
 		return nil
 	}
 	tw := tabwriter.NewWriter(a.Stdout, 0, 2, 2, ' ', 0)
-	fmt.Fprintln(tw, "PACK\tVERSÃO\tAGENTE\tMÓDULO\tESCOPO\tITENS\tESTADO")
+	fmt.Fprintln(tw, i18n.T("PACK\tVERSION\tAGENT\tMODULE\tSCOPE\tITEMS\tSTATE"))
 	for _, e := range entries {
 		counts := map[installer.FileState]int{}
 		for _, s := range e.States {
@@ -478,7 +481,7 @@ func (a *App) status() error {
 		var bad []string
 		for _, s := range []installer.FileState{installer.StateModified, installer.StateMissing} {
 			if counts[s] > 0 {
-				bad = append(bad, fmt.Sprintf("%d %s", counts[s], s))
+				bad = append(bad, fmt.Sprintf("%d %s", counts[s], i18n.T(string(s))))
 			}
 		}
 		if len(bad) > 0 {
@@ -490,43 +493,43 @@ func (a *App) status() error {
 	return tw.Flush()
 }
 
-// IsTerminal verifica, sem dependências, se f é um terminal.
+// IsTerminal reports, without dependencies, whether f is a terminal.
 func IsTerminal(f *os.File) bool {
 	st, err := f.Stat()
 	return err == nil && st.Mode()&os.ModeCharDevice != 0
 }
 
-// hook dispatch: lê o payload do agente no stdin e roda os hooks instalados.
-// Devolve o exit code direto (2 = negar), sem passar pelo tratamento de erro comum.
+// hook dispatch: reads the agent's payload on stdin and runs the installed hooks.
+// It returns the exit code directly (2 = deny), skipping the usual error handling.
 func (a *App) hook(args []string) int {
 	if len(args) == 0 || args[0] != "dispatch" {
-		fmt.Fprintln(a.Stderr, "uso: atlana hook dispatch --agent <id> --event <evento> --dir <diretório>")
+		fmt.Fprintln(a.Stderr, i18n.T("usage: atlana hook dispatch --agent <id> --event <event> --dir <directory>"))
 		return 2
 	}
 	fs := flag.NewFlagSet("hook dispatch", flag.ContinueOnError)
 	fs.SetOutput(a.Stderr)
-	agent := fs.String("agent", "", "agente que chamou")
-	event := fs.String("event", "", "evento canônico (pre_tool…)")
-	dir := fs.String("dir", "", "diretório dos hooks instalados")
-	pack := fs.String("pack", "", "só os hooks deste pack (agentes com um plugin por pack)")
+	agent := fs.String("agent", "", "calling agent")
+	event := fs.String("event", "", "canonical event (pre_tool…)")
+	dir := fs.String("dir", "", "directory of the installed hooks")
+	pack := fs.String("pack", "", "only this pack's hooks (agents with one plugin per pack)")
 	if err := fs.Parse(args[1:]); err != nil || *agent == "" || *event == "" || *dir == "" {
-		fmt.Fprintln(a.Stderr, "uso: atlana hook dispatch --agent <id> --event <evento> --dir <diretório>")
+		fmt.Fprintln(a.Stderr, i18n.T("usage: atlana hook dispatch --agent <id> --event <event> --dir <directory>"))
 		return 2
 	}
 	ad, err := adapter.Get(*agent)
 	if err != nil {
 		fmt.Fprintln(a.Stderr, "atlana hook:", err)
-		return 0 // nunca travar o agente por erro nosso
+		return 0 // never block the agent because of our own error
 	}
 	ha, ok := ad.(interface{ ToolCategory(string) string })
 	if !ok || !ad.Supports(manifest.ModuleHooks) {
-		fmt.Fprintln(a.Stderr, "atlana hook: o agente não tem hooks:", *agent)
+		fmt.Fprintln(a.Stderr, "atlana hook:", i18n.Sprintf("the agent has no hooks: %s", *agent))
 		return 0
 	}
 	payload := map[string]any{}
 	if raw, err := io.ReadAll(a.Stdin); err == nil && len(bytes.TrimSpace(raw)) > 0 {
 		if err := json.Unmarshal(raw, &payload); err != nil {
-			fmt.Fprintln(a.Stderr, "atlana hook: payload inválido:", err)
+			fmt.Fprintln(a.Stderr, "atlana hook:", i18n.Sprintf("invalid payload: %v", err))
 		}
 	}
 	ev := hookrun.Normalize(*agent, *event, payload, ha.ToolCategory)
@@ -535,7 +538,7 @@ func (a *App) hook(args []string) int {
 		packs = []string{*pack}
 	}
 	if *agent == "antigravity" {
-		// O Antigravity lê a decisão em JSON no stdout, não o exit code.
+		// Antigravity reads the decision as JSON on stdout, not the exit code.
 		var reason bytes.Buffer
 		code := hookrun.Dispatch(*dir, ev, io.MultiWriter(a.Stderr, &reason), packs...)
 		fmt.Fprintln(a.Stdout, string(adapter.AntigravityReply(*event, code, reason.String())))
@@ -544,8 +547,8 @@ func (a *App) hook(args []string) int {
 	return hookrun.Dispatch(*dir, ev, a.Stderr, packs...)
 }
 
-// resolvePack devolve o diretório local do pack e a origem para o lock ("" = local).
-// Ordem: origem github:…, caminho local, nome no registry.
+// resolvePack returns the pack's local directory and the source for the lock ("" = local).
+// Order: github:… source, local path, registry name.
 func (a *App) resolvePack(ref string) (string, string, error) {
 	if source.IsOrigin(ref) {
 		o, err := source.Parse(ref)
@@ -570,19 +573,19 @@ func (a *App) resolvePack(ref string) (string, string, error) {
 		return "", "", fmt.Errorf("%w: %v", ErrUsage, err)
 	}
 	if !ok {
-		return "", "", fmt.Errorf("%q não é um diretório, uma origem github: nem um nome do registry (veja `atlana registry list`)", ref)
+		return "", "", i18n.Errorf("%q is not a directory, a github: source or a registry name (see `atlana registry list`)", ref)
 	}
 	return a.fetch(o)
 }
 
 func (a *App) fetch(o source.Origin) (string, string, error) {
 	f := a.fetcher()
-	fmt.Fprintf(a.Stdout, "Buscando %s…\n", o)
+	fmt.Fprintln(a.Stdout, i18n.Sprintf("Fetching %s…", o))
 	res, err := f.Fetch(o)
 	if err != nil {
 		return "", "", err
 	}
-	fmt.Fprintf(a.Stdout, "Origem: %s @ %s\n\n", o, res.Commit[:12])
+	fmt.Fprintln(a.Stdout, i18n.Sprintf("Source: %s @ %s", o, res.Commit[:12])+"\n")
 	return res.Dir, res.Pinned(o), nil
 }
 
@@ -615,7 +618,7 @@ func (a *App) registryPath() string {
 }
 
 func (a *App) registry(args []string) error {
-	const use = "use `atlana registry list [--all] | add <nome> <origem> [--private] | remove <nome>`"
+	use := i18n.T("use `atlana registry list [--all] | add <name> <source> [--private] | remove <name>`")
 	if len(args) == 0 {
 		return fmt.Errorf("%w: %s", ErrUsage, use)
 	}
@@ -628,17 +631,17 @@ func (a *App) registry(args []string) error {
 	case "list":
 		fs := flag.NewFlagSet("registry list", flag.ContinueOnError)
 		fs.SetOutput(io.Discard)
-		all := fs.Bool("all", false, "mostra também os privados sem acesso")
+		all := fs.Bool("all", false, "also show private projects you can't access")
 		if err := fs.Parse(args[1:]); err != nil || fs.NArg() > 0 {
 			return fmt.Errorf("%w: %s", ErrUsage, use)
 		}
 		if len(reg.Projects) == 0 {
-			fmt.Fprintf(a.Stdout, "Registry vazio (%s). Adicione com `atlana registry add <nome> github:owner/repo`.\n", path)
+			fmt.Fprintln(a.Stdout, i18n.Sprintf("Empty registry (%s). Add one with `atlana registry add <name> github:owner/repo`.", path))
 			return nil
 		}
 		f := a.fetcher()
 		tw := tabwriter.NewWriter(a.Stdout, 0, 2, 2, ' ', 0)
-		fmt.Fprintln(tw, "NOME\tORIGEM\tVISIBILIDADE\tACESSO")
+		fmt.Fprintln(tw, i18n.T("NAME\tSOURCE\tVISIBILITY\tACCESS"))
 		hidden := 0
 		for _, p := range reg.Projects {
 			access := "-"
@@ -649,7 +652,7 @@ func (a *App) registry(args []string) error {
 						hidden++
 						continue
 					}
-					access = "sem acesso"
+					access = i18n.T("no access")
 				} else {
 					access = "ok"
 				}
@@ -660,13 +663,13 @@ func (a *App) registry(args []string) error {
 			return err
 		}
 		if hidden > 0 {
-			fmt.Fprintf(a.Stdout, "\n%d projeto(s) privado(s) escondido(s): sem acesso com o seu gh/SSH (veja com --all).\n", hidden)
+			fmt.Fprintln(a.Stdout, "\n"+i18n.Sprintf("%d private project(s) hidden: no access with your gh/SSH (see them with --all).", hidden))
 		}
 		return nil
 	case "add":
 		fs := flag.NewFlagSet("registry add", flag.ContinueOnError)
 		fs.SetOutput(io.Discard)
-		private := fs.Bool("private", false, "repo privado (só aparece com acesso)")
+		private := fs.Bool("private", false, "private repo (listed only with access)")
 		pos, err := parseInterspersed(fs, args[1:])
 		if err != nil || len(pos) != 2 {
 			return fmt.Errorf("%w: %s", ErrUsage, use)
@@ -681,34 +684,34 @@ func (a *App) registry(args []string) error {
 		if err := reg.Save(path); err != nil {
 			return err
 		}
-		fmt.Fprintf(a.Stdout, "%s → %s (%s) salvo em %s\n", pos[0], pos[1], vis, path)
+		fmt.Fprintln(a.Stdout, i18n.Sprintf("%s → %s (%s) saved to %s", pos[0], pos[1], vis, path))
 		return nil
 	case "remove":
 		if len(args) != 2 {
 			return fmt.Errorf("%w: %s", ErrUsage, use)
 		}
 		if !reg.Remove(args[1]) {
-			return fmt.Errorf("%q não está no registry", args[1])
+			return i18n.Errorf("%q is not in the registry", args[1])
 		}
 		if err := reg.Save(path); err != nil {
 			return err
 		}
-		fmt.Fprintf(a.Stdout, "%s removido do registry\n", args[1])
+		fmt.Fprintln(a.Stdout, i18n.Sprintf("%s removed from the registry", args[1]))
 		return nil
 	}
 	return fmt.Errorf("%w: %s", ErrUsage, use)
 }
 
-// ErrFindings indica que o scan achou algo (exit 1).
-var ErrFindings = errors.New("o scan achou conteúdo que não pode ir para o público")
+// ErrFindings means the scan found something (exit 1).
+var ErrFindings = i18n.Sentinel("the scan found content that can't be made public")
 
 func (a *App) scan(args []string) error {
 	fs := flag.NewFlagSet("scan", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
-	show := fs.Bool("show", false, "mostra o nome achado (não use em CI público: o log é público)")
+	show := fs.Bool("show", false, "show the name found (don't use in public CI: the log is public)")
 	pos, err := parseInterspersed(fs, args)
 	if err != nil || len(pos) > 1 {
-		return fmt.Errorf("%w: use `atlana scan [caminho] [--show]`", ErrUsage)
+		return i18n.Errorf("%w: use `atlana scan [path] [--show]`", ErrUsage)
 	}
 	root := a.Env.WorkDir
 	if len(pos) == 1 {
@@ -722,8 +725,8 @@ func (a *App) scan(args []string) error {
 		return err
 	}
 	if len(names) == 0 {
-		fmt.Fprintf(a.Stdout, "aviso: nenhum nome privado configurado (%s ou %s); só os packs privados são checados.\n",
-			filepath.Join(filepath.Dir(a.registryPath()), scan.NamesFile), scan.EnvVar)
+		fmt.Fprintln(a.Stdout, i18n.Sprintf("warning: no private names configured (%s or %s); only private packs are checked.",
+			filepath.Join(filepath.Dir(a.registryPath()), scan.NamesFile), scan.EnvVar))
 	}
 	found, err := scan.Scan(root, names)
 	if err != nil {
@@ -731,28 +734,28 @@ func (a *App) scan(args []string) error {
 	}
 	for _, f := range found {
 		switch {
-		case f.Kind == "pack-privado":
-			fmt.Fprintf(a.Stdout, "%s: pack com visibility: private num repo que vai ser público\n", f.File)
+		case f.Kind == scan.KindPrivatePack:
+			fmt.Fprintln(a.Stdout, i18n.Sprintf("%s: pack with visibility: private in a repo that will be public", f.File))
 		case *show:
-			fmt.Fprintf(a.Stdout, "%s:%d: nome privado %q\n", f.File, f.Line, f.Name)
+			fmt.Fprintln(a.Stdout, i18n.Sprintf("%s:%d: private name %q", f.File, f.Line, f.Name))
 		default:
-			fmt.Fprintf(a.Stdout, "%s:%d: nome privado #%d da lista\n", f.File, f.Line, f.Index+1)
+			fmt.Fprintln(a.Stdout, i18n.Sprintf("%s:%d: private name #%d from the list", f.File, f.Line, f.Index+1))
 		}
 	}
 	if len(found) > 0 {
-		return fmt.Errorf("%w (%d achado(s))", ErrFindings, len(found))
+		return i18n.Errorf("%w (%d finding(s))", ErrFindings, len(found))
 	}
-	fmt.Fprintf(a.Stdout, "ok: nada privado em %s (%d nome(s) checado(s))\n", root, len(names))
+	fmt.Fprintln(a.Stdout, i18n.Sprintf("ok: nothing private in %s (%d name(s) checked)", root, len(names)))
 	return nil
 }
 
 func (a *App) build(args []string) error {
-	const use = "use `atlana build <pack> --target claude-plugin,cursor-plugin [--out dist] [--only skills,hooks]`"
+	use := i18n.T("use `atlana build <pack> --target claude-plugin,cursor-plugin [--out dist] [--only skills,hooks]`")
 	fs := flag.NewFlagSet("build", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
-	targets := fs.String("target", "", "targets separados por vírgula")
-	out := fs.String("out", "dist", "diretório de saída")
-	only := fs.String("only", "", "módulos; hooks só entram quando pedidos aqui")
+	targets := fs.String("target", "", "comma-separated targets")
+	out := fs.String("out", "dist", "output directory")
+	only := fs.String("only", "", "modules; hooks are included only when listed here")
 	pos, err := parseInterspersed(fs, args)
 	if err != nil || len(pos) != 1 || *targets == "" {
 		return fmt.Errorf("%w: %s", ErrUsage, use)
@@ -784,7 +787,7 @@ func (a *App) build(args []string) error {
 				fmt.Fprintln(a.Stderr, "  "+is.String())
 			}
 		}
-		return fmt.Errorf("não dá para gerar %s: %w", pos[0], err)
+		return i18n.Errorf("can't build %s: %w", pos[0], err)
 	}
 	outDir := *out
 	if !filepath.IsAbs(outDir) {
@@ -799,9 +802,9 @@ func (a *App) build(args []string) error {
 		if err != nil {
 			return fmt.Errorf("%s: %w", t, err)
 		}
-		fmt.Fprintf(a.Stdout, "%s: %d arquivo(s) em %s\n", t, len(res.Files), dst)
+		fmt.Fprintln(a.Stdout, i18n.Sprintf("%s: %d file(s) in %s", t, len(res.Files), dst))
 		for _, n := range res.Notes {
-			fmt.Fprintln(a.Stdout, "  nota:", n)
+			fmt.Fprintln(a.Stdout, "  "+i18n.T("note:"), n)
 		}
 	}
 	return nil

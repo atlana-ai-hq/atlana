@@ -5,7 +5,7 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: write # publicar o release e os binários
+  contents: write # publish the release and the binaries
 
 jobs:
   release:
@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # changelog e versão vêm das tags
+          fetch-depth: 0 # the changelog and version come from the tags
 
       - uses: actions/setup-go@v5
         with:
@@ -31,7 +31,7 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Opcionais: sem eles, o release sai sem tap e sem assinatura no macOS.
+          # Optional: without them, the release ships with no tap and no macOS signature.
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
           MACOS_SIGN_P12: ${{ secrets.MACOS_SIGN_P12 }}
           MACOS_SIGN_PASSWORD: ${{ secrets.MACOS_SIGN_PASSWORD }}

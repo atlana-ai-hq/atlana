@@ -1,40 +1,41 @@
 package adapter
 
 import (
-	"fmt"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
+
+	"github.com/atlana-ai-hq/atlana/internal/i18n"
 )
 
-// Formatos de arquivo de config (os mesmos valores de configmerge.Format).
+// Config file formats (the same values as configmerge.Format).
 const (
 	FormatJSON = "json"
 	FormatTOML = "toml"
 )
 
-// ConfigFile diz em que arquivo e seção de config um agente guarda um módulo (MCP, hooks).
+// ConfigFile says in which config file and section an agent keeps a module (MCP, hooks).
 type ConfigFile struct {
 	Path    string
-	Format  string // FormatJSON ou FormatTOML
+	Format  string // FormatJSON or FormatTOML
 	Section string // ex.: "mcpServers"
 }
 
-// MCPAdapter é implementado por adaptadores que instalam servidores MCP.
+// MCPAdapter is implemented by adapters that install MCP servers.
 //
-// O servidor entra por merge na config do agente; nada fora dele muda, e a
-// propriedade fica no atlana.lock (ADR 0004).
+// The server is merged into the agent's config; nothing else in it changes, and
+// ownership is kept in atlana.lock (ADR 0004).
 type MCPAdapter interface {
 	MCPConfig(scope Scope, env Env) (ConfigFile, error)
-	// MCPServer traduz um servidor no formato Agent Plugins para o do agente.
+	// MCPServer translates a server in the Agent Plugins format to the agent's.
 	MCPServer(def map[string]any, packDir string) (map[string]any, error)
 }
 
 var envPlaceholder = regexp.MustCompile(`\$\{([A-Za-z_][A-Za-z0-9_]*)\}`)
 
-// prepare copia o servidor, troca ${PLUGIN_ROOT} pelo diretório do pack e
-// aplica ref a cada ${VAR} dentro de env e headers.
+// prepare copies the server, replaces ${PLUGIN_ROOT} with the pack's directory
+// and applies ref to each ${VAR} inside env and headers.
 func prepare(def map[string]any, packDir string, ref func(name string) string) map[string]any {
 	var walk func(v any, inSecret bool) any
 	walk = func(v any, inSecret bool) any {
@@ -69,8 +70,8 @@ func prepare(def map[string]any, packDir string, ref func(name string) string) m
 	return out
 }
 
-// claude: ~/.claude.json (user) ou <projeto>/.mcp.json (project). O Claude Code
-// expande ${VAR}; servidores remotos precisam de "type".
+// claude: ~/.claude.json (user) or <project>/.mcp.json (project). Claude Code
+// expands ${VAR}; remote servers need "type".
 func (claude) MCPConfig(scope Scope, env Env) (ConfigFile, error) {
 	var path string
 	var err error
@@ -91,7 +92,7 @@ func (claude) MCPServer(def map[string]any, packDir string) (map[string]any, err
 	return s, nil
 }
 
-// cursor: ~/.cursor/mcp.json ou <projeto>/.cursor/mcp.json; variáveis como ${env:VAR}.
+// cursor: ~/.cursor/mcp.json or <project>/.cursor/mcp.json; variables as ${env:VAR}.
 func (cursor) MCPConfig(scope Scope, env Env) (ConfigFile, error) {
 	path, err := scopedDir(scope, env, ".cursor", "mcp.json")
 	return ConfigFile{Path: path, Format: FormatJSON, Section: "mcpServers"}, err
@@ -100,9 +101,9 @@ func (cursor) MCPServer(def map[string]any, packDir string) (map[string]any, err
 	return prepare(def, packDir, func(n string) string { return "${env:" + n + "}" }), nil
 }
 
-// codex: config.toml em $CODEX_HOME (ou ~/.codex) ou em <projeto>/.codex. O Codex
-// não expande ${VAR}: env vira env_vars (repassa a variável do ambiente) e
-// headers viram bearer_token_env_var / env_http_headers.
+// codex: config.toml in $CODEX_HOME (or ~/.codex) or in <project>/.codex. Codex
+// doesn't expand ${VAR}: env becomes env_vars (passes the variable through from
+// the environment) and headers become bearer_token_env_var / env_http_headers.
 func (codex) MCPConfig(scope Scope, env Env) (ConfigFile, error) {
 	var path string
 	var err error
@@ -122,7 +123,7 @@ func (codex) MCPServer(def map[string]any, packDir string) (map[string]any, erro
 		for _, k := range sortedKeys(raw) {
 			m := envRef(raw[k])
 			if m != k {
-				return nil, fmt.Errorf("env %s=%v: o Codex só repassa a variável com o mesmo nome (use %s: ${%s})", k, raw[k], k, k)
+				return nil, i18n.Errorf("env %s=%v: Codex only passes through the variable with the same name (use %s: ${%s})", k, raw[k], k, k)
 			}
 			vars = append(vars, k)
 		}
@@ -141,7 +142,7 @@ func (codex) MCPServer(def map[string]any, packDir string) (map[string]any, erro
 			}
 			name := envRef(v)
 			if name == "" {
-				return nil, fmt.Errorf("header %s: o Codex só aceita ${VAR} ou Bearer ${VAR}", k)
+				return nil, i18n.Errorf("header %s: Codex only accepts ${VAR} or Bearer ${VAR}", k)
 			}
 			envHeaders[k] = name
 		}
@@ -152,7 +153,7 @@ func (codex) MCPServer(def map[string]any, packDir string) (map[string]any, erro
 	return s, nil
 }
 
-// envRef devolve NOME se v for exatamente "${NOME}".
+// envRef returns NAME if v is exactly "${NAME}".
 func envRef(v any) string {
 	s, _ := v.(string)
 	m := envPlaceholder.FindStringSubmatch(s)

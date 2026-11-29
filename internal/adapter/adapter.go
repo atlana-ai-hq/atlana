@@ -1,20 +1,21 @@
-// Package adapter traduz o formato Atlana para os caminhos e formatos de cada agente.
+// Package adapter translates the Atlana format into each agent's paths and formats.
 //
-// Adicionar um agente novo = criar um arquivo com um Adapter e registrá-lo em All().
+// Adding a new agent = creating a file with an Adapter and registering it in All().
 package adapter
 
 import (
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
 
+	"github.com/atlana-ai-hq/atlana/internal/i18n"
+
 	"github.com/atlana-ai-hq/atlana/internal/manifest"
 )
 
-// Scope define onde instalar: no usuário (~) ou no projeto atual.
+// Scope defines where to install: for the user (~) or in the current project.
 type Scope string
 
 const (
@@ -22,26 +23,26 @@ const (
 	ScopeProject Scope = "project"
 )
 
-// ParseScope converte texto em Scope.
+// ParseScope converts text into a Scope.
 func ParseScope(s string) (Scope, error) {
 	switch Scope(s) {
 	case ScopeUser, ScopeProject:
 		return Scope(s), nil
 	}
-	return "", fmt.Errorf("escopo inválido %q (use user ou project)", s)
+	return "", i18n.Errorf("invalid scope %q (use user or project)", s)
 }
 
-// Env isola tudo que vem do sistema, para que os adaptadores sejam testáveis com um HOME falso.
+// Env isolates everything that comes from the system, so adapters are testable with a fake HOME.
 type Env struct {
 	Home     string
 	WorkDir  string
 	LookPath func(string) (string, error)
 	Getenv   func(string) string
-	// Exe é o caminho absoluto do binário atlana, usado pelos hooks instalados.
+	// Exe is the absolute path of the atlana binary, used by installed hooks.
 	Exe string
 }
 
-// SystemEnv monta o Env a partir do processo atual.
+// SystemEnv builds the Env from the current process.
 func SystemEnv() (Env, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -58,34 +59,34 @@ func SystemEnv() (Env, error) {
 	return Env{Home: home, WorkDir: wd, LookPath: exec.LookPath, Getenv: os.Getenv, Exe: exe}, nil
 }
 
-// Detection é o resultado de Detect: se o agente parece instalado e por quê.
+// Detection is the result of Detect: whether the agent looks installed, and why.
 type Detection struct {
 	Installed bool
 	Evidence  []string
 }
 
-// Adapter é o contrato de cada agente.
+// Adapter is each agent's contract.
 type Adapter interface {
-	// ID é o identificador usado em --agent (ex.: "cursor").
+	// ID is the identifier used in --agent (e.g. "cursor").
 	ID() string
-	// Name é o nome para humanos.
+	// Name is the human-readable name.
 	Name() string
-	// Detect verifica binários e diretórios de configuração, sem efeitos colaterais.
+	// Detect checks binaries and config directories, without side effects.
 	Detect(env Env) Detection
-	// Supports diz se este adaptador já sabe instalar o módulo.
+	// Supports says whether this adapter can install the module yet.
 	Supports(m manifest.Module) bool
-	// SkillsRoot devolve o diretório onde as skills ficam para o escopo.
+	// SkillsRoot returns the directory where skills go for the scope.
 	SkillsRoot(scope Scope, env Env) (string, error)
 }
 
-// All devolve todos os adaptadores conhecidos, ordenados por ID.
+// All returns every known adapter, sorted by ID.
 func All() []Adapter {
 	list := []Adapter{antigravity{}, cursor{}, claude{}, codex{}, crush{}, grok{}, opencode{}}
 	sort.Slice(list, func(i, j int) bool { return list[i].ID() < list[j].ID() })
 	return list
 }
 
-// Get busca um adaptador por ID.
+// Get finds an adapter by ID.
 func Get(id string) (Adapter, error) {
 	ids := make([]string, 0, 8)
 	for _, a := range All() {
@@ -94,25 +95,24 @@ func Get(id string) (Adapter, error) {
 		}
 		ids = append(ids, a.ID())
 	}
-	return nil, fmt.Errorf("agente desconhecido %q (conhecidos: %s)", id, strings.Join(ids, ", "))
+	return nil, i18n.Errorf("unknown agent %q (known: %s)", id, strings.Join(ids, ", "))
 }
 
-// detectBy procura binários no PATH e diretórios de configuração.
-// detectBy procura binários no PATH e caminhos (pastas ou arquivos) de config.
+// detectBy looks for binaries on the PATH and for config paths (folders or files).
 func detectBy(env Env, bins []string, dirs []string) Detection {
 	var d Detection
 	if env.LookPath != nil {
 		for _, b := range bins {
 			if p, err := env.LookPath(b); err == nil {
-				d.Evidence = append(d.Evidence, "binário "+p)
+				d.Evidence = append(d.Evidence, "binary "+p)
 			}
 		}
 	}
 	for _, dir := range dirs {
 		if st, err := os.Stat(dir); err == nil {
-			kind := "diretório "
+			kind := "directory "
 			if !st.IsDir() {
-				kind = "arquivo "
+				kind = "file "
 			}
 			d.Evidence = append(d.Evidence, kind+dir)
 		}
@@ -121,7 +121,7 @@ func detectBy(env Env, bins []string, dirs []string) Detection {
 	return d
 }
 
-// scopedDir resolve <home>/<sub> ou <workdir>/<sub>.
+// scopedDir resolves <home>/<sub> or <workdir>/<sub>.
 func scopedDir(scope Scope, env Env, sub ...string) (string, error) {
 	var base string
 	switch scope {
@@ -130,10 +130,10 @@ func scopedDir(scope Scope, env Env, sub ...string) (string, error) {
 	case ScopeProject:
 		base = env.WorkDir
 	default:
-		return "", fmt.Errorf("escopo inválido %q", scope)
+		return "", i18n.Errorf("invalid scope %q", scope)
 	}
 	if base == "" {
-		return "", fmt.Errorf("diretório base vazio para o escopo %s", scope)
+		return "", i18n.Errorf("empty base directory for the %s scope", scope)
 	}
 	return filepath.Join(append([]string{base}, sub...)...), nil
 }

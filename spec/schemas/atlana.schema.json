@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/atlana-ai-hq/atlana/spec/schemas/atlana.schema.json",
   "title": "Atlana pack manifest (atlana.yaml)",
-  "description": "Manifesto de um pack Atlana, spec v1 (apiVersion atlana/v1; atlana/v1alpha1 ainda é aceita).",
+  "description": "Manifest of an Atlana pack, spec v1 (apiVersion atlana/v1; atlana/v1alpha1 is still accepted).",
   "type": "object",
   "required": ["apiVersion", "kind", "name", "version", "description"],
   "additionalProperties": false,
@@ -41,7 +41,7 @@
         "packs": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*(@.+)?$" }, "uniqueItems": true },
         "bins": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
         "env": {
-          "description": "Apenas NOMES de variáveis de ambiente. Valores nunca entram no manifesto.",
+          "description": "Only NAMES of environment variables. Values never go into the manifest.",
           "type": "array",
           "items": { "type": "string", "pattern": "^[A-Z_][A-Z0-9_]*$" },
           "uniqueItems": true
@@ -60,7 +60,7 @@
   },
   "$defs": {
     "name": {
-      "description": "Mesmas regras do campo name de Agent Skills: 1-64 chars, a-z, 0-9 e hífen, sem hífen no início/fim nem duplo.",
+      "description": "Same rules as the Agent Skills name field: 1-64 chars, a-z, 0-9 and hyphen, with no leading, trailing or double hyphen.",
       "type": "string",
       "minLength": 1,
       "maxLength": 64,

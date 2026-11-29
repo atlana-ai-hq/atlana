@@ -1,5 +1,5 @@
-# Release do atlana com GoReleaser v2 (https://goreleaser.com).
-# Teste local, sem publicar: goreleaser release --snapshot --clean
+# atlana release with GoReleaser v2 (https://goreleaser.com).
+# Local test, without publishing: goreleaser release --snapshot --clean
 version: 2
 
 project_name: atlana
@@ -47,9 +47,9 @@ changelog:
       - "^test:"
       - "^chore:"
 
-# macOS: assina e notariza só quando os secrets da Apple existem (ver
-# docs/release.md). Sem eles, o release sai sem assinatura e o Gatekeeper
-# bloqueia o binário baixado no macOS: não contorne removendo a quarentena.
+# macOS: signs and notarizes only when the Apple secrets exist (see
+# docs/release.md). Without them, the release ships unsigned and Gatekeeper
+# blocks the downloaded binary on macOS: don't work around it by removing the quarantine.
 notarize:
   macos:
     - enabled: '{{ isEnvSet "MACOS_SIGN_P12" }}'
@@ -62,8 +62,8 @@ notarize:
         key: "{{ .Env.MACOS_NOTARY_KEY }}"
         wait: true
 
-# Cask no tap atlana-ai-hq/homebrew-tap. Só publica quando o token existe
-# (HOMEBREW_TAP_GITHUB_TOKEN no CI); o token nunca fica neste arquivo.
+# Cask in the atlana-ai-hq/homebrew-tap tap. It's published only when the token
+# exists (HOMEBREW_TAP_GITHUB_TOKEN in CI); the token is never in this file.
 homebrew_casks:
   - name: atlana
     repository:
