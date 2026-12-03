@@ -17,3 +17,18 @@ func Supported(v string) bool { return v == APIVersion || v == LegacyAPIVersion 
 //
 //go:embed schemas/atlana.schema.json
 var PackSchema []byte
+
+// MoonAPIVersion is the moon.yaml version atlana validates (atlana-moons).
+const MoonAPIVersion = "moons/v1"
+
+// MoonSchema is the JSON Schema of moon.yaml, the same file atlana-moons
+// embeds; atlana-moons' CI compares its copy with this one.
+//
+//go:embed schemas/moon.schema.json
+var MoonSchema []byte
+
+// ConstellationsSchema is the JSON Schema of constellations.json, a
+// catalogue of shared moons and packs (atlana-moons US-17, US-18).
+//
+//go:embed schemas/constellations.schema.json
+var ConstellationsSchema []byte

@@ -23,6 +23,7 @@ import (
 	"github.com/atlana-ai-hq/atlana/internal/i18n"
 	"github.com/atlana-ai-hq/atlana/internal/installer"
 	"github.com/atlana-ai-hq/atlana/internal/manifest"
+	"github.com/atlana-ai-hq/atlana/internal/moon"
 	"github.com/atlana-ai-hq/atlana/internal/registry"
 	"github.com/atlana-ai-hq/atlana/internal/scan"
 	"github.com/atlana-ai-hq/atlana/internal/source"
@@ -76,9 +77,13 @@ Usage:
 Commands:
   version                       show the version
   doctor                        detect installed agents and what each adapter supports
-  validate [path]               validate packs (atlana.yaml + SKILL.md); default: .
-  install <pack> [flags]        plan and install a pack: local path, github:owner/repo//path@ref
-                                or <registry-name>//path@ref
+  validate [path]               validate packs (atlana.yaml + SKILL.md) and moons (moon.yaml); default: .
+  install <pack> [flags]        plan and install a pack: local path, github:owner/repo//path@ref,
+                                <registry-name>//path@ref or a Constellations name
+  constellations search [words] [--kind moon|pack]
+                                find shared packs and moons in the catalogues
+  constellations check [file] [--offline]
+                                check a catalogue and every entry in it (for its CI)
   uninstall <pack-name>         remove exactly what atlana.lock recorded
   status                        show what is installed and whether it was edited
   registry list [--all]         projects in the local registry (private ones only with access)
@@ -97,6 +102,9 @@ install/uninstall flags:
   --scope user|project          where to install (default: user)
   --dry-run                     only show the plan
   --yes                         apply without asking (CI)
+
+Catalogues: github:atlana-ai-hq/constellations, or the comma-separated list in
+ATLANA_CONSTELLATIONS (for example a private team catalogue first).
 
 Messages are in English; set ATLANA_LANG=pt-BR (or a pt_* locale) for Portuguese.
 `
@@ -131,6 +139,8 @@ func (a *App) Run(args []string) int {
 		err = a.status()
 	case "mcp":
 		err = a.mcp(args[1:])
+	case "constellations":
+		err = a.constellationsCmd(args[1:])
 	case "help", "--help", "-h":
 		fmt.Fprint(a.Stdout, i18n.T(usage))
 		return 0
@@ -204,10 +214,26 @@ func (a *App) validate(args []string) error {
 	if err != nil {
 		return err
 	}
-	if len(dirs) == 0 {
-		return i18n.Errorf("no %s found in %s", manifest.FileName, root)
+	moons, err := manifest.FindFile(root, moon.FileName)
+	if err != nil {
+		return err
+	}
+	if len(dirs) == 0 && len(moons) == 0 {
+		return i18n.Errorf("no %s or %s found in %s", manifest.FileName, moon.FileName, root)
 	}
 	failed := 0
+	for _, dir := range moons {
+		m, issues := moon.Check(dir)
+		if len(issues) == 0 {
+			fmt.Fprintf(a.Stdout, "ok    %s (moon %s)\n", dir, m.Name)
+		} else {
+			failed++
+			fmt.Fprintln(a.Stdout, i18n.Sprintf("FAIL  %s (%d error(s))", dir, len(issues)))
+		}
+		for _, is := range issues {
+			fmt.Fprintln(a.Stdout, "  "+is.String())
+		}
+	}
 	for _, dir := range dirs {
 		p, rep, err := manifest.Load(dir)
 		if err != nil && !errors.Is(err, manifest.ErrInvalid) {
@@ -224,7 +250,7 @@ func (a *App) validate(args []string) error {
 		}
 	}
 	if failed > 0 {
-		return i18n.Errorf("%d of %d pack(s) invalid", failed, len(dirs))
+		return i18n.Errorf("%d of %d pack(s) and moon(s) invalid", failed, len(dirs)+len(moons))
 	}
 	return nil
 }
@@ -576,6 +602,9 @@ func (a *App) resolvePack(ref string) (string, string, error) {
 		return "", "", fmt.Errorf("%w: %v", ErrUsage, err)
 	}
 	if !ok {
+		if !strings.Contains(ref, "//") {
+			return a.resolveConstellation(ref)
+		}
 		return "", "", i18n.Errorf("%q is not a directory, a github: source or a registry name (see `atlana registry list`)", ref)
 	}
 	return a.fetch(o)

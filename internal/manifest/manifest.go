@@ -423,8 +423,11 @@ func (p *Pack) MCPServers() (map[string]map[string]any, error) {
 
 // Find looks for packs (directories with atlana.yaml) under root.
 // If root is itself a pack, it returns only root.
-func Find(root string) ([]string, error) {
-	if isFile(filepath.Join(root, FileName)) {
+func Find(root string) ([]string, error) { return FindFile(root, FileName) }
+
+// FindFile is Find for any file name (moon.yaml for moons).
+func FindFile(root, fileName string) ([]string, error) {
+	if isFile(filepath.Join(root, fileName)) {
 		return []string{root}, nil
 	}
 	var out []string
@@ -439,7 +442,7 @@ func Find(root string) ([]string, error) {
 			}
 			return nil
 		}
-		if d.Name() == FileName {
+		if d.Name() == fileName {
 			out = append(out, filepath.Dir(path))
 		}
 		return nil
