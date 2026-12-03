@@ -204,6 +204,11 @@ projects:
 
 `atlana registry list` só mostra projetos `private` quando `git ls-remote` consegue acessá-los com a autenticação atual (`--all` mostra todos, com o estado). Campos desconhecidos são erro, e isso inclui qualquer tentativa de guardar um token.
 
+### Moons e Constellations
+
+- **Moons.** Uma pasta com `moon.yaml` (atlana-moons, apiVersion `moons/v1`, schema `schemas/moon.schema.json`) é um moon. O `atlana validate` verifica: o schema, as regras de provider (`provider: local` precisa de `endpoint:` e não usa `auth:`) e se as skills, scripts e servidores MCP de packs que ele cita existem dentro da pasta.
+- **Catálogos.** O `constellations.json` (schema `schemas/constellations.schema.json`) lista moons e packs compartilhados: `{"v": 1, "entries": [{name, kind: moon|pack, source, description, tags?, author?}]}`. O `source` é `github:owner/repo//caminho@ref` ou `./caminho` dentro do repo do catálogo. O `atlana constellations check` valida o arquivo e cada item; o `atlana install <nome>` instala packs dos catálogos em `ATLANA_CONSTELLATIONS` (padrão `github:atlana-ai-hq/constellations`). Veja a ADR 0020.
+
 ## 12. Plugins nativos: `atlana build` (v0.1)
 
 `atlana build <pack> --target <t>[,<t>] [--out dist] [--only …]` gera um artefato por target em `<out>/<target>/<nome>/`, para quem não quer a CLI. Os hooks só entram com `--only hooks`, como no `install`.
