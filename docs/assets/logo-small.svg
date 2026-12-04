@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="planet"><circle cx="256" cy="256" r="150"/></clipPath>
+    <linearGradient id="bandg" x1="0" y1="0" x2="0" y2="1" gradientTransform="rotate(-10 .5 .5)"><stop offset="0" stop-color="#7b5cff"/><stop offset=".5" stop-color="#5235d9"/><stop offset=".5" stop-color="#4a2fcf"/><stop offset="1" stop-color="#2b1d8f"/></linearGradient>
+    <radialGradient id="shade" cx="0.34" cy="0.30" r="0.85">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="0.45" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="0.85" stop-color="#0b0820" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#0b0820" stop-opacity="0.65"/>
+    </radialGradient>
+    <linearGradient id="ringg" gradientUnits="userSpaceOnUse" x1="-240" y1="0" x2="240" y2="0">
+      <stop offset="0" stop-color="#9d85ff"/><stop offset="0.5" stop-color="#d9ccff"/><stop offset="1" stop-color="#9d85ff"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(256 256) rotate(-10) scale(1 0.34)" fill="none"><circle r="232" stroke="url(#ringg)" stroke-width="44" opacity="1"/></g>
+  <circle cx="256" cy="256" r="150" fill="url(#bandg)"/>
+  
+  <g clip-path="url(#planet)"><g transform="translate(256 272) rotate(-10) scale(1 0.34)" fill="none"><path d="M -232 0 A 232 232 0 0 0 232 0" stroke="#0b0820" stroke-width="44" opacity="0.4"/></g></g>
+  <circle cx="256" cy="256" r="150" fill="url(#shade)"/>
+  <circle cx="256" cy="256" r="148.5" fill="none" stroke="#c9b8ff" stroke-opacity="0.55" stroke-width="3"/>
+  <g transform="translate(256 256) rotate(-10) scale(1 0.34)" fill="none"><path d="M -232 0 A 232 232 0 0 0 232 0" stroke="url(#ringg)" stroke-width="44" opacity="1"/></g>
+</svg>
