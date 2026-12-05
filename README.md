@@ -78,6 +78,16 @@ To register it in every detected agent that takes MCP, install the `atlana-mcp` 
 atlana install packs/atlana-mcp --only mcp
 ```
 
+### Create a moon
+
+`atlana new moon` writes a moon folder for [atlana-moons](https://atlana-ai-hq.github.io/) (default `./.moons/moons/<name>/moon.yaml`), checked before it is written:
+
+```bash
+atlana new moon hello --provider claude --purpose "A first moon to try." --task "Say hello"
+```
+
+`--provider`, `--purpose` and at least one `--task` are required. Optional: `--auth api_key`, `--endpoint` (only for `--provider local`), `--model`, `--channel`, `--budget`, `--max-tokens`, `--dir` and `--force`. `moons new <name>` takes the same flags and writes the same file.
+
 ## Writing a pack
 
 ```
