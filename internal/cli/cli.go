@@ -84,6 +84,8 @@ Commands:
                                 find shared packs and moons in the catalogues
   constellations check [file] [--offline]
                                 check a catalogue and every entry in it (for its CI)
+  new moon <name> --provider p --purpose "…" --task "…" [flags]
+                                write a moon folder (same flags as moons new; -h lists them)
   uninstall <pack-name>         remove exactly what atlana.lock recorded
   status                        show what is installed and whether it was edited
   registry list [--all]         projects in the local registry (private ones only with access)
@@ -141,6 +143,8 @@ func (a *App) Run(args []string) int {
 		err = a.mcp(args[1:])
 	case "constellations":
 		err = a.constellationsCmd(args[1:])
+	case "new":
+		err = a.newCmd(args[1:])
 	case "help", "--help", "-h":
 		fmt.Fprint(a.Stdout, i18n.T(usage))
 		return 0
