@@ -33,6 +33,9 @@ jobs:
       - name: go test
         run: go test -race -cover ./...
 
+      - name: Windows build (the moons hand-off has a Windows path)
+        run: GOOS=windows go vet ./...
+
       - name: atlana validate packs
         run: go run ./cmd/atlana validate packs
 

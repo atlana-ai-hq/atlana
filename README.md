@@ -88,6 +88,10 @@ atlana new moon hello --provider claude --purpose "A first moon to try." --task 
 
 `--provider`, `--purpose` and at least one `--task` are required. Optional: `--auth api_key`, `--endpoint` (only for `--provider local`), `--model`, `--channel`, `--budget`, `--max-tokens`, `--dir` and `--force`. `moons new <name>` takes the same flags and writes the same file; it also takes `--fallback` for backup models.
 
+### atlana and moons
+
+atlana creates, checks and shares moons. [moons](https://atlana-ai-hq.github.io/atlana-moons/) runs them: chat, providers, keys and usage. They are separate programs, so your keys and the runtime stay out of atlana. If moons is installed, `atlana moons …` runs it for you with the same arguments, for example `atlana moons`, `atlana moons usage` or `atlana moons login claude`. Without moons, it prints where to get it.
+
 `atlana validate` checks the whole moons/v1 format, including `provider: openrouter` (API key only) and `fallback:`, a list of up to 5 backup models with the same `provider`, `auth`, `model` and `endpoint` rules as the main model.
 
 ## Writing a pack
