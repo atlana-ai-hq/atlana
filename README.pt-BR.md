@@ -90,6 +90,20 @@ atlana new moon hello --provider claude --purpose "Um primeiro moon para testar.
 
 O `atlana validate` confere todo o formato moons/v1, incluindo `provider: openrouter` (só com chave de API) e `fallback:`, uma lista de até 5 modelos reserva com as mesmas regras de `provider`, `auth`, `model` e `endpoint` do modelo principal.
 
+### Criar pelo seu agente
+
+O pack `authoring` ensina seu agente a criar moons, skills e packs:
+
+```bash
+atlana install github:atlana-ai-hq/atlana//packs/authoring@v0.1.15
+```
+
+Depois peça ao agente: "create a moon", "create a skill" ou "create a pack". Ele também pode salvar uma cópia no seu próprio repositório de packs, numa branch nova com um commit; ele nunca faz push. Antes, diga ao atlana onde fica esse repositório:
+
+```bash
+atlana registry add my-packs github:you/packs --path ~/code/packs
+```
+
 ### atlana e moons
 
 O atlana cria, confere e compartilha moons. O [moons](https://atlana-ai-hq.github.io/atlana-moons/) os roda: chat, provedores, chaves e uso. São programas separados, então suas chaves e o runtime ficam fora do atlana. Com o moons instalado, `atlana moons …` o roda para você com os mesmos argumentos, por exemplo `atlana moons`, `atlana moons usage` ou `atlana moons login claude`. Sem o moons, ele mostra onde baixar.
