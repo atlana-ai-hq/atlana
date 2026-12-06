@@ -9,7 +9,7 @@ import (
 )
 
 // moonsSite is where moons is installed from.
-const moonsSite = "https://atlana-ai-hq.github.io/atlana-moons/"
+const moonsSite = "https://atlana-website.vercel.app/moons"
 
 // moons hands off to the installed moons binary (US-3): atlana creates,
 // checks and shares moons; moons runs them. The arguments pass unchanged.

@@ -6,7 +6,7 @@
 
 > Status: **v0.1**, format `atlana/v1`. See what each agent gets in [Supported agents](#supported-agents).
 
-[Website](https://atlana-ai-hq.github.io/) · [Português](README.pt-BR.md)
+[Website](https://atlana-website.vercel.app/) · [Português](README.pt-BR.md)
 
 ## Why
 
@@ -80,7 +80,7 @@ atlana install packs/atlana-mcp --only mcp
 
 ### Create a moon
 
-`atlana new moon` writes a moon folder for [atlana-moons](https://atlana-ai-hq.github.io/) (default `./.moons/moons/<name>/moon.yaml`), checked before it is written:
+`atlana new moon` writes a moon folder for [atlana-moons](https://atlana-website.vercel.app/moons) (default `./.moons/moons/<name>/moon.yaml`), checked before it is written:
 
 ```bash
 atlana new moon hello --provider claude --purpose "A first moon to try." --task "Say hello"
@@ -104,7 +104,7 @@ atlana registry add my-packs github:you/packs --path ~/code/packs
 
 ### atlana and moons
 
-atlana creates, checks and shares moons. [moons](https://atlana-ai-hq.github.io/atlana-moons/) runs them: chat, providers, keys and usage. They are separate programs, so your keys and the runtime stay out of atlana. If moons is installed, `atlana moons …` runs it for you with the same arguments, for example `atlana moons`, `atlana moons usage` or `atlana moons login claude`. Without moons, it prints where to get it.
+atlana creates, checks and shares moons. [moons](https://atlana-website.vercel.app/moons) runs them: chat, providers, keys and usage. They are separate programs, so your keys and the runtime stay out of atlana. If moons is installed, `atlana moons …` runs it for you with the same arguments, for example `atlana moons`, `atlana moons usage` or `atlana moons login claude`. Without moons, it prints where to get it.
 
 `atlana validate` checks the whole moons/v1 format, including `provider: openrouter` (API key only) and `fallback:`, a list of up to 5 backup models with the same `provider`, `auth`, `model` and `endpoint` rules as the main model.
 

@@ -6,7 +6,7 @@
 
 > Status: **v0.1**, formato `atlana/v1`. Veja o que cada agente recebe em [Suporte atual](#suporte-atual).
 
-[Site](https://atlana-ai-hq.github.io/) · [English](README.md)
+[Site](https://atlana-website.vercel.app/) · [English](README.md)
 
 ## Por que
 
@@ -80,7 +80,7 @@ atlana install packs/atlana-mcp --only mcp
 
 ### Criar um moon
 
-`atlana new moon` escreve a pasta de um moon para o [atlana-moons](https://atlana-ai-hq.github.io/) (padrão `./.moons/moons/<nome>/moon.yaml`), verificada antes de ser escrita:
+`atlana new moon` escreve a pasta de um moon para o [atlana-moons](https://atlana-website.vercel.app/moons) (padrão `./.moons/moons/<nome>/moon.yaml`), verificada antes de ser escrita:
 
 ```bash
 atlana new moon hello --provider claude --purpose "Um primeiro moon para testar." --task "Dizer oi"
@@ -106,7 +106,7 @@ atlana registry add my-packs github:you/packs --path ~/code/packs
 
 ### atlana e moons
 
-O atlana cria, confere e compartilha moons. O [moons](https://atlana-ai-hq.github.io/atlana-moons/) os roda: chat, provedores, chaves e uso. São programas separados, então suas chaves e o runtime ficam fora do atlana. Com o moons instalado, `atlana moons …` o roda para você com os mesmos argumentos, por exemplo `atlana moons`, `atlana moons usage` ou `atlana moons login claude`. Sem o moons, ele mostra onde baixar.
+O atlana cria, confere e compartilha moons. O [moons](https://atlana-website.vercel.app/moons) os roda: chat, provedores, chaves e uso. São programas separados, então suas chaves e o runtime ficam fora do atlana. Com o moons instalado, `atlana moons …` o roda para você com os mesmos argumentos, por exemplo `atlana moons`, `atlana moons usage` ou `atlana moons login claude`. Sem o moons, ele mostra onde baixar.
 
 ## Escrevendo um pack
 
