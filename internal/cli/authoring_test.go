@@ -18,7 +18,7 @@ func TestInstallAuthoringPackDryRun(t *testing.T) {
 			if code != 0 || !strings.Contains(out.String(), "--dry-run: nothing was changed") {
 				t.Fatalf("code=%d\n%s%s", code, out, errb)
 			}
-			for _, skill := range []string{"create-moon", "create-skill", "create-pack"} {
+			for _, skill := range []string{"atlana-create-moon", "atlana-create-skill", "atlana-create-pack"} {
 				if !strings.Contains(out.String(), skill) {
 					t.Errorf("plan without %q:\n%s", skill, out)
 				}
