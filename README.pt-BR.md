@@ -86,7 +86,13 @@ atlana install packs/atlana-mcp --only mcp
 atlana new moon hello --provider claude --purpose "Um primeiro moon para testar." --task "Dizer oi"
 ```
 
-`--provider`, `--purpose` e pelo menos uma `--task` são obrigatórios. Opcionais: `--auth api_key`, `--endpoint` (só para `--provider local`), `--model`, `--channel`, `--budget`, `--max-tokens`, `--dir` e `--force`. O `moons new <nome>` aceita as mesmas flags e escreve o mesmo arquivo.
+`--provider`, `--purpose` e pelo menos uma `--task` são obrigatórios. Opcionais: `--auth api_key`, `--endpoint` (só para `--provider local`), `--model`, `--channel`, `--budget`, `--max-tokens`, `--dir` e `--force`. O `moons new <nome>` aceita as mesmas flags e escreve o mesmo arquivo; ele também aceita `--fallback` para modelos reserva.
+
+O `atlana validate` confere todo o formato moons/v1, incluindo `provider: openrouter` (só com chave de API) e `fallback:`, uma lista de até 5 modelos reserva com as mesmas regras de `provider`, `auth`, `model` e `endpoint` do modelo principal.
+
+### atlana e moons
+
+O atlana cria, confere e compartilha moons. O [moons](https://atlana-ai-hq.github.io/atlana-moons/) os roda: chat, provedores, chaves e uso. São programas separados, então suas chaves e o runtime ficam fora do atlana. Com o moons instalado, `atlana moons …` o roda para você com os mesmos argumentos, por exemplo `atlana moons`, `atlana moons usage` ou `atlana moons login claude`. Sem o moons, ele mostra onde baixar.
 
 ## Escrevendo um pack
 
