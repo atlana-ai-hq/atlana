@@ -34,7 +34,7 @@ Do these steps after the files are created and valid.
    - `<path>/<dest>` must not exist. Otherwise ask the user. Never overwrite.
 4. **Branch:** note the current branch (`git -C <path> branch --show-current`), then run `git -C <path> switch -c atlana/skill-<name>`. If the branch exists, ask for another name.
 5. **Copy** only the files you created into `<path>/<dest>`, and add `<name>` to `modules.skills` in `<path>/packs/<pack>/atlana.yaml`. Run `atlana validate <path>/packs/<pack>` too. Then run `atlana validate <path>/<dest>`. If it fails: delete the copy, switch back to the previous branch (`git -C <path> switch <previous>`), delete the new branch (`git -C <path> branch -D atlana/skill-<name>`) and report the error.
-6. **Scan:** if the entry's `visibility` is `public`, run `atlana scan <path>/<dest>` before the commit. If it reports a match, stop and show it to the user. Do not commit.
+6. **Scan:** if the entry's `visibility` is `public`, run `atlana scan <path>/<dest>` before the commit. If it reports a match, show it to the user, then undo as in step 5 (delete the copy, switch back, delete the branch). Do not commit.
 7. **Commit:** `git -C <path> add <dest>` (that folder only, plus `packs/<pack>/atlana.yaml`), then `git -C <path> commit -m "feat: add skill <name>"`. Use the user's own git identity. No co-author lines.
 8. **Report** the branch, the files, and the push command for the user to run: `git -C <path> push -u origin atlana/skill-<name>`. Never push.
 

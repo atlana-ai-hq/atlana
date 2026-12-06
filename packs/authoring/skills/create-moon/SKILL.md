@@ -11,8 +11,8 @@ metadata:
 
 ## Steps
 
-1. Ask for the moon's name, a one-line purpose, at least one task and the provider (claude, grok, opencode, openai, gemini, openrouter or local). Optional: model, auth (`subscription` or `api_key`), endpoint (only for `local`), budget (max tokens per session).
-2. Run `atlana new moon <name> --provider <provider> --purpose "<purpose>" --task "<task>"`. Repeat `--task` for each task. Add only the flags the user gave: `--model`, `--auth`, `--endpoint` (local only), `--budget`. Do not invent other flags; check `atlana new moon -h` if unsure.
+1. Ask for the moon's name, a one-line purpose, at least one task and the provider (claude, grok, opencode, openai, gemini, openrouter or local). Optional: model, auth (`subscription` or `api_key`), endpoint (only for `local`), budget (`--budget`, max tokens per session) and context size (`--max-tokens`).
+2. Run `atlana new moon <name> --provider <provider> --purpose "<purpose>" --task "<task>"`. Repeat `--task` for each task. Add only the flags the user gave: `--model`, `--auth`, `--endpoint` (local only), `--budget`, `--max-tokens`. Do not invent other flags; check `atlana new moon -h` if unsure.
 3. Run `atlana validate .moons/moons/<name>`. If it fails, fix it with atlana (for example rerun `atlana new moon` with `--force`) and validate again.
 4. Offer to save a copy (below), with the destination `moons/<name>/`.
 5. Tell the user the next steps: `moons login <provider>`, then `atlana moons` (or `moons`).
@@ -32,7 +32,7 @@ Do these steps after the files are created and valid.
    - `<path>/<dest>` must not exist. Otherwise ask the user. Never overwrite.
 4. **Branch:** note the current branch (`git -C <path> branch --show-current`), then run `git -C <path> switch -c atlana/moon-<name>`. If the branch exists, ask for another name.
 5. **Copy** only the files you created into `<path>/<dest>`. Then run `atlana validate <path>/<dest>`. If it fails: delete the copy, switch back to the previous branch (`git -C <path> switch <previous>`), delete the new branch (`git -C <path> branch -D atlana/moon-<name>`) and report the error.
-6. **Scan:** if the entry's `visibility` is `public`, run `atlana scan <path>/<dest>` before the commit. If it reports a match, stop and show it to the user. Do not commit.
+6. **Scan:** if the entry's `visibility` is `public`, run `atlana scan <path>/<dest>` before the commit. If it reports a match, show it to the user, then undo as in step 5 (delete the copy, switch back, delete the branch). Do not commit.
 7. **Commit:** `git -C <path> add <dest>` (that folder only), then `git -C <path> commit -m "feat: add moon <name>"`. Use the user's own git identity. No co-author lines.
 8. **Report** the branch, the files, and the push command for the user to run: `git -C <path> push -u origin atlana/moon-<name>`. Never push.
 
