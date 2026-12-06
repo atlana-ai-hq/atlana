@@ -83,7 +83,7 @@ var tools = []tool{
 	{
 		Name:        "registry_list",
 		Description: "List the projects in the local Hub registry (hub.yaml). Private ones appear only when the user's git can reach them.",
-		build:       func(map[string]string) []string { return []string{"registry", "list"} },
+		build:       func(map[string]string) []string { return []string{"registry", "list", "--json"} },
 	},
 	{
 		Name: "scan",

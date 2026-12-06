@@ -138,7 +138,7 @@ Run `atlana validate packs/hello` before opening a PR. The full schema is in [`s
 
 ## Remote packs and native plugins
 
-- **Remote packs:** `atlana install github:owner/repo//path@ref` fetches with your own `git` (private repos work with `gh auth login` or SSH), caches it, and records the exact commit in the lock. The local registry (`atlana registry add|list|remove`, in `~/.config/atlana/hub.yaml`) gives short names to sources (`atlana install my-packs//packs/work`) and hides private ones you can't access ([ADR 0006](docs/adr/0006-remote-sources-and-registry.md)).
+- **Remote packs:** `atlana install github:owner/repo//path@ref` fetches with your own `git` (private repos work with `gh auth login` or SSH), caches it, and records the exact commit in the lock. The local registry (`atlana registry add|list|remove`, in `~/.config/atlana/hub.yaml`) gives short names to sources (`atlana install my-packs//packs/work`) and hides private ones you can't access ([ADR 0006](docs/adr/0006-remote-sources-and-registry.md)). `--path <dir>` records where you cloned a source (`atlana registry add my-packs github:you/packs --path ~/code/packs`); the authoring skills save copies there. `atlana registry list --json` prints the entries for scripts and skills.
 - **Native plugins:** if you don't want the CLI, `atlana build my-pack --target claude-plugin,cursor-plugin,agent-plugin` generates each plugin in `dist/` ([ADR 0007](docs/adr/0007-native-plugin-build.md)).
 
 ## Contributing
