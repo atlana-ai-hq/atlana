@@ -750,6 +750,9 @@ func (a *App) registry(args []string) error {
 			}
 		}
 		if err := reg.Add(registry.Project{Name: pos[0], Origin: pos[1], Visibility: vis, Path: dir}); err != nil {
+			if hint := githubShort(pos[1]); hint != "" {
+				return fmt.Errorf("%w: %v\n%s", ErrUsage, err, i18n.Sprintf("did you mean %s?", hint))
+			}
 			return fmt.Errorf("%w: %v", ErrUsage, err)
 		}
 		if err := reg.Save(path); err != nil {

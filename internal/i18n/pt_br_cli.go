@@ -48,6 +48,7 @@ func init() {
 		"Empty registry (%s). Add one with `atlana registry add <name> github:owner/repo`.":                            "Registry vazio (%s). Adicione com `atlana registry add <nome> github:owner/repo`.",
 		"NAME\tSOURCE\tVISIBILITY\tACCESS\tPATH":                                                                       "NOME\tORIGEM\tVISIBILIDADE\tACESSO\tPASTA",
 		"local clone: %s":                                                                                              "clone local: %s",
+		"did you mean %s?":                                                                                             "você quis dizer %s?",
 		"%s is not a folder":                                                                                           "%s não é uma pasta",
 		"%s is not the top folder of a git repo":                                                                       "%s não é a pasta raiz de um repositório git",
 		"warning: the origin of %s is not %s/%s; saved anyway (a fork or mirror is fine)":                              "aviso: o origin de %s não é %s/%s; salvo mesmo assim (um fork ou espelho serve)",

@@ -128,3 +128,16 @@ func TestSameRepo(t *testing.T) {
 		}
 	}
 }
+
+func TestRegistryAddClonURLHint(t *testing.T) {
+	for _, src := range []string{
+		"github:git@github.com:me/packs.git",
+		"git@github.com:me/packs.git",
+		"https://github.com/me/packs",
+	} {
+		a, _, errb := newApp(t)
+		if code := a.Run([]string{"registry", "add", "mine", src}); code != 2 || !strings.Contains(errb.String(), "did you mean github:me/packs?") {
+			t.Errorf("%s: exit %d, stderr %q", src, code, errb.String())
+		}
+	}
+}

@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/atlana-ai-hq/atlana/internal/i18n"
@@ -54,4 +55,18 @@ func sameRepo(url, owner, repo string) bool {
 	u := strings.ToLower(strings.TrimSuffix(strings.TrimSuffix(url, "/"), ".git"))
 	want := strings.ToLower(owner + "/" + repo)
 	return strings.HasSuffix(u, ":"+want) || strings.HasSuffix(u, "/"+want)
+}
+
+// githubRE finds owner/repo in a GitHub clone URL, with or without a
+// github: prefix pasted in front of it.
+var githubRE = regexp.MustCompile(`github\.com[:/]([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(\.git)?/?$`)
+
+// githubShort turns a pasted clone URL into the github:owner/repo form
+// atlana expects, or "" when src isn't one.
+func githubShort(src string) string {
+	m := githubRE.FindStringSubmatch(src)
+	if m == nil {
+		return ""
+	}
+	return "github:" + m[1] + "/" + m[2]
 }
