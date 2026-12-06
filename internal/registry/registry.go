@@ -31,6 +31,8 @@ type Project struct {
 	Name       string `yaml:"name"`
 	Origin     string `yaml:"origin"`
 	Visibility string `yaml:"visibility"`
+	// Path is the local clone of Origin (US-4), absolute; "" when unknown.
+	Path string `yaml:"path,omitempty"`
 }
 
 // Registry is the content of hub.yaml.
@@ -96,6 +98,9 @@ func (r *Registry) Validate() error {
 		}
 		if p.Visibility != "public" && p.Visibility != "private" {
 			return i18n.Errorf("projects[%d] (%s): visibility must be public or private", i, p.Name)
+		}
+		if p.Path != "" && !filepath.IsAbs(p.Path) {
+			return i18n.Errorf("projects[%d] (%s): path must be absolute", i, p.Name)
 		}
 	}
 	return nil

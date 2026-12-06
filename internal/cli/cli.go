@@ -89,8 +89,9 @@ Commands:
   moons [args]                  run moons, the moon runtime (installed separately)
   uninstall <pack-name>         remove exactly what atlana.lock recorded
   status                        show what is installed and whether it was edited
-  registry list [--all]         projects in the local registry (private ones only with access)
-  registry add <name> <source> [--private]
+  registry list [--all] [--json]
+                                projects in the local registry (private ones only with access)
+  registry add <name> <source> [--private] [--path <local clone>]
   registry remove <name>
   build <pack> --target <t>     build a native plugin in dist/: claude-plugin, cursor-plugin,
                                 agent-plugin (--out, --only)
@@ -657,7 +658,7 @@ func (a *App) registryPath() string {
 }
 
 func (a *App) registry(args []string) error {
-	use := i18n.T("use `atlana registry list [--all] | add <name> <source> [--private] | remove <name>`")
+	use := i18n.T("use `atlana registry list [--all] [--json] | add <name> <source> [--private] [--path <dir>] | remove <name>`")
 	if len(args) == 0 {
 		return fmt.Errorf("%w: %s", ErrUsage, use)
 	}
@@ -671,16 +672,19 @@ func (a *App) registry(args []string) error {
 		fs := flag.NewFlagSet("registry list", flag.ContinueOnError)
 		fs.SetOutput(io.Discard)
 		all := fs.Bool("all", false, "also show private projects you can't access")
+		asJSON := fs.Bool("json", false, "print JSON")
 		if err := fs.Parse(args[1:]); err != nil || fs.NArg() > 0 {
 			return fmt.Errorf("%w: %s", ErrUsage, use)
 		}
-		if len(reg.Projects) == 0 {
-			fmt.Fprintln(a.Stdout, i18n.Sprintf("Empty registry (%s). Add one with `atlana registry add <name> github:owner/repo`.", path))
-			return nil
+		type row struct {
+			Name       string `json:"name"`
+			Origin     string `json:"origin"`
+			Visibility string `json:"visibility"`
+			Access     string `json:"access"`
+			Path       string `json:"path"`
 		}
+		rows := []row{}
 		f := a.fetcher()
-		tw := tabwriter.NewWriter(a.Stdout, 0, 2, 2, ' ', 0)
-		fmt.Fprintln(tw, i18n.T("NAME\tSOURCE\tVISIBILITY\tACCESS"))
 		hidden := 0
 		for _, p := range reg.Projects {
 			access := "-"
@@ -691,12 +695,33 @@ func (a *App) registry(args []string) error {
 						hidden++
 						continue
 					}
-					access = i18n.T("no access")
+					access = "none"
 				} else {
 					access = "ok"
 				}
 			}
-			fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", p.Name, p.Origin, p.Visibility, access)
+			rows = append(rows, row{p.Name, p.Origin, p.Visibility, access, p.Path})
+		}
+		if *asJSON {
+			enc := json.NewEncoder(a.Stdout)
+			enc.SetIndent("", "  ")
+			return enc.Encode(rows)
+		}
+		if len(reg.Projects) == 0 {
+			fmt.Fprintln(a.Stdout, i18n.Sprintf("Empty registry (%s). Add one with `atlana registry add <name> github:owner/repo`.", path))
+			return nil
+		}
+		tw := tabwriter.NewWriter(a.Stdout, 0, 2, 2, ' ', 0)
+		fmt.Fprintln(tw, i18n.T("NAME\tSOURCE\tVISIBILITY\tACCESS\tPATH"))
+		for _, r := range rows {
+			access, p := r.Access, r.Path
+			if access == "none" {
+				access = i18n.T("no access")
+			}
+			if p == "" {
+				p = "-"
+			}
+			fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", r.Name, r.Origin, r.Visibility, access, p)
 		}
 		if err := tw.Flush(); err != nil {
 			return err
@@ -709,6 +734,7 @@ func (a *App) registry(args []string) error {
 		fs := flag.NewFlagSet("registry add", flag.ContinueOnError)
 		fs.SetOutput(io.Discard)
 		private := fs.Bool("private", false, "private repo (listed only with access)")
+		local := fs.String("path", "", "local clone of the repo")
 		pos, err := parseInterspersed(fs, args[1:])
 		if err != nil || len(pos) != 2 {
 			return fmt.Errorf("%w: %s", ErrUsage, use)
@@ -717,13 +743,25 @@ func (a *App) registry(args []string) error {
 		if *private {
 			vis = "private"
 		}
-		if err := reg.Add(registry.Project{Name: pos[0], Origin: pos[1], Visibility: vis}); err != nil {
+		dir := ""
+		if *local != "" {
+			if dir, err = a.repoPath(*local, pos[1]); err != nil {
+				return err
+			}
+		}
+		if err := reg.Add(registry.Project{Name: pos[0], Origin: pos[1], Visibility: vis, Path: dir}); err != nil {
+			if hint := githubShort(pos[1]); hint != "" {
+				return fmt.Errorf("%w: %v\n%s", ErrUsage, err, i18n.Sprintf("did you mean %s?", hint))
+			}
 			return fmt.Errorf("%w: %v", ErrUsage, err)
 		}
 		if err := reg.Save(path); err != nil {
 			return err
 		}
 		fmt.Fprintln(a.Stdout, i18n.Sprintf("%s → %s (%s) saved to %s", pos[0], pos[1], vis, path))
+		if dir != "" {
+			fmt.Fprintln(a.Stdout, i18n.Sprintf("local clone: %s", dir))
+		}
 		return nil
 	case "remove":
 		if len(args) != 2 {

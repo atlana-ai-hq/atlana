@@ -88,6 +88,20 @@ atlana new moon hello --provider claude --purpose "A first moon to try." --task 
 
 `--provider`, `--purpose` and at least one `--task` are required. Optional: `--auth api_key`, `--endpoint` (only for `--provider local`), `--model`, `--channel`, `--budget`, `--max-tokens`, `--dir` and `--force`. `moons new <name>` takes the same flags and writes the same file; it also takes `--fallback` for backup models.
 
+### Create from your agent
+
+The `authoring` pack teaches your agent to create moons, skills and packs:
+
+```bash
+atlana install github:atlana-ai-hq/atlana//packs/authoring@v0.1.15
+```
+
+Then ask your agent: "create a moon", "create a skill" or "create a pack". It can also save a copy in your own packs repo, on a new branch with one commit; it never pushes. Tell atlana where that repo lives first:
+
+```bash
+atlana registry add my-packs github:you/packs --path ~/code/packs
+```
+
 ### atlana and moons
 
 atlana creates, checks and shares moons. [moons](https://atlana-ai-hq.github.io/atlana-moons/) runs them: chat, providers, keys and usage. They are separate programs, so your keys and the runtime stay out of atlana. If moons is installed, `atlana moons …` runs it for you with the same arguments, for example `atlana moons`, `atlana moons usage` or `atlana moons login claude`. Without moons, it prints where to get it.
@@ -138,7 +152,7 @@ Run `atlana validate packs/hello` before opening a PR. The full schema is in [`s
 
 ## Remote packs and native plugins
 
-- **Remote packs:** `atlana install github:owner/repo//path@ref` fetches with your own `git` (private repos work with `gh auth login` or SSH), caches it, and records the exact commit in the lock. The local registry (`atlana registry add|list|remove`, in `~/.config/atlana/hub.yaml`) gives short names to sources (`atlana install my-packs//packs/work`) and hides private ones you can't access ([ADR 0006](docs/adr/0006-remote-sources-and-registry.md)).
+- **Remote packs:** `atlana install github:owner/repo//path@ref` fetches with your own `git` (private repos work with `gh auth login` or SSH), caches it, and records the exact commit in the lock. The local registry (`atlana registry add|list|remove`, in `~/.config/atlana/hub.yaml`) gives short names to sources (`atlana install my-packs//packs/work`) and hides private ones you can't access ([ADR 0006](docs/adr/0006-remote-sources-and-registry.md)). `--path <dir>` records where you cloned a source (`atlana registry add my-packs github:you/packs --path ~/code/packs`); the authoring skills save copies there. `atlana registry list --json` prints the entries for scripts and skills.
 - **Native plugins:** if you don't want the CLI, `atlana build my-pack --target claude-plugin,cursor-plugin,agent-plugin` generates each plugin in `dist/` ([ADR 0007](docs/adr/0007-native-plugin-build.md)).
 
 ## Contributing

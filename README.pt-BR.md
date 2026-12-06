@@ -90,6 +90,20 @@ atlana new moon hello --provider claude --purpose "Um primeiro moon para testar.
 
 O `atlana validate` confere todo o formato moons/v1, incluindo `provider: openrouter` (só com chave de API) e `fallback:`, uma lista de até 5 modelos reserva com as mesmas regras de `provider`, `auth`, `model` e `endpoint` do modelo principal.
 
+### Criar pelo seu agente
+
+O pack `authoring` ensina seu agente a criar moons, skills e packs:
+
+```bash
+atlana install github:atlana-ai-hq/atlana//packs/authoring@v0.1.15
+```
+
+Depois peça ao agente: "create a moon", "create a skill" ou "create a pack". Ele também pode salvar uma cópia no seu próprio repositório de packs, numa branch nova com um commit; ele nunca faz push. Antes, diga ao atlana onde fica esse repositório:
+
+```bash
+atlana registry add my-packs github:you/packs --path ~/code/packs
+```
+
 ### atlana e moons
 
 O atlana cria, confere e compartilha moons. O [moons](https://atlana-ai-hq.github.io/atlana-moons/) os roda: chat, provedores, chaves e uso. São programas separados, então suas chaves e o runtime ficam fora do atlana. Com o moons instalado, `atlana moons …` o roda para você com os mesmos argumentos, por exemplo `atlana moons`, `atlana moons usage` ou `atlana moons login claude`. Sem o moons, ele mostra onde baixar.
@@ -137,7 +151,7 @@ Rules nunca mexem no seu `CLAUDE.md` ou `AGENTS.md`: o Atlana grava só arquivos
 
 Servidores MCP entram por merge na config do agente (`~/.claude.json`/`.mcp.json`, `.cursor/mcp.json`, `.codex/config.toml`, `opencode.json`, `~/.gemini/config/mcp_config.json`): o resto do arquivo fica como estava, e o lock guarda o hash de cada servidor, não do arquivo. Em `env` e `headers` o pack só pode usar `${VAR}` (ou `Bearer ${VAR}`); valores literais são erro no `validate` ([ADR 0004](docs/adr/0004-mcp-merge-with-ownership-in-lock.md)).
 
-Packs remotos: `atlana install github:owner/repo//caminho@ref` busca com o seu `git` (repos privados funcionam com `gh auth login` ou SSH), guarda em cache e grava no lock o commit exato. O registry local (`atlana registry add|list|remove`, em `~/.config/atlana/hub.yaml`) dá nomes curtos às origens (`atlana install meus-packs//packs/work`) e esconde os privados que você não acessa ([ADR 0006](docs/adr/0006-remote-sources-and-registry.md)).
+Packs remotos: `atlana install github:owner/repo//caminho@ref` busca com o seu `git` (repos privados funcionam com `gh auth login` ou SSH), guarda em cache e grava no lock o commit exato. O registry local (`atlana registry add|list|remove`, em `~/.config/atlana/hub.yaml`) dá nomes curtos às origens (`atlana install meus-packs//packs/work`) e esconde os privados que você não acessa ([ADR 0006](docs/adr/0006-remote-sources-and-registry.md)). O `--path <pasta>` registra onde você clonou uma origem (`atlana registry add my-packs github:you/packs --path ~/code/packs`); as skills de autoria salvam cópias lá. O `atlana registry list --json` mostra as entradas para scripts e skills.
 
 Quem não quer a CLI pode receber plugins nativos: `atlana build my-pack --target claude-plugin,cursor-plugin,agent-plugin` gera cada um em `dist/` ([ADR 0007](docs/adr/0007-native-plugin-build.md)).
 

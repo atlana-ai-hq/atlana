@@ -1,0 +1,12 @@
+# Skills that let an agent create moons, skills and packs, and save a copy in your packs repo.
+apiVersion: atlana/v1
+kind: Pack
+name: authoring
+version: 0.1.0
+description: Skills for creating moons, skills and packs from your agent, with an optional copy saved on a new branch in your own packs repo.
+license: MIT
+visibility: public
+authors: [atlana-ai-hq]
+
+modules:
+  skills: [atlana-create-moon, atlana-create-skill, atlana-create-pack]
