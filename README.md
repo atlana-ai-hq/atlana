@@ -86,7 +86,9 @@ atlana install packs/atlana-mcp --only mcp
 atlana new moon hello --provider claude --purpose "A first moon to try." --task "Say hello"
 ```
 
-`--provider`, `--purpose` and at least one `--task` are required. Optional: `--auth api_key`, `--endpoint` (only for `--provider local`), `--model`, `--channel`, `--budget`, `--max-tokens`, `--dir` and `--force`. `moons new <name>` takes the same flags and writes the same file.
+`--provider`, `--purpose` and at least one `--task` are required. Optional: `--auth api_key`, `--endpoint` (only for `--provider local`), `--model`, `--channel`, `--budget`, `--max-tokens`, `--dir` and `--force`. `moons new <name>` takes the same flags and writes the same file; it also takes `--fallback` for backup models.
+
+`atlana validate` checks the whole moons/v1 format, including `provider: openrouter` (API key only) and `fallback:`, a list of up to 5 backup models with the same `provider`, `auth`, `model` and `endpoint` rules as the main model.
 
 ## Writing a pack
 

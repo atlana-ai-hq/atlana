@@ -20,6 +20,7 @@ func init() {
 		"NAME\tKIND\tDESCRIPTION\tCATALOGUE":                                                                          "NOME\tTIPO\tDESCRIÇÃO\tCATÁLOGO",
 		"Packs: `atlana install <name>`. Moons: `moons add <name>`. A name in several catalogues: owner/repo/name.":   "Packs: `atlana install <nome>`. Moons: `moons add <nome>`. Um nome em vários catálogos: owner/repo/nome.",
 		"a local moon needs `endpoint:`, the URL of an OpenAI-compatible server (for example http://localhost:11434)": "um moon local precisa de `endpoint:`, a URL de um servidor compatível com a OpenAI (por exemplo http://localhost:11434)",
+		"OpenRouter needs an API key: use `auth: api_key` or leave auth out":                                          "O OpenRouter precisa de chave de API: use `auth: api_key` ou deixe auth de fora",
 		"a local moon takes no `auth:`; leave it out":                                                                 "um moon local não usa `auth:`; tire-o",
 		"`endpoint:` is only for `provider: local`, not %s":                                                           "`endpoint:` é só para `provider: local`, não %s",
 		"`auth: local` is only for `provider: local`, not %s":                                                         "`auth: local` é só para `provider: local`, não %s",

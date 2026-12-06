@@ -31,13 +31,18 @@ const FileName = "moon.yaml"
 
 // Moon is the part of moon.yaml the checks need.
 type Moon struct {
-	APIVersion string   `yaml:"apiVersion"`
-	Name       string   `yaml:"name"`
-	Provider   string   `yaml:"provider"`
-	Auth       string   `yaml:"auth"`
-	Endpoint   string   `yaml:"endpoint"`
-	Skills     []string `yaml:"skills"`
-	Scripts    []struct {
+	APIVersion string `yaml:"apiVersion"`
+	Name       string `yaml:"name"`
+	Provider   string `yaml:"provider"`
+	Auth       string `yaml:"auth"`
+	Endpoint   string `yaml:"endpoint"`
+	Fallback   []struct {
+		Provider string `yaml:"provider"`
+		Auth     string `yaml:"auth"`
+		Endpoint string `yaml:"endpoint"`
+	} `yaml:"fallback"`
+	Skills  []string `yaml:"skills"`
+	Scripts []struct {
 		Name string `yaml:"name"`
 		Run  string `yaml:"run"`
 	} `yaml:"scripts"`
@@ -132,21 +137,18 @@ func Check(dir string) (Moon, []Issue) {
 	}
 	_ = yaml.Unmarshal(raw, &m)
 
-	// Provider rules (US-15 in atlana-moons).
-	if m.Provider == "local" {
-		if m.Endpoint == "" {
-			add("endpoint", i18n.T("a local moon needs `endpoint:`, the URL of an OpenAI-compatible server (for example http://localhost:11434)"))
+	// Provider rules (US-15, US-22 and US-23 in atlana-moons), for the moon's
+	// model and each backup model. A backup without provider uses the moon's.
+	providerRules("", m.Provider, m.Auth, m.Endpoint, add)
+	for i, f := range m.Fallback {
+		p, auth, endpoint := f.Provider, f.Auth, f.Endpoint
+		if p == "" {
+			p = m.Provider
+			if endpoint == "" && p == "local" {
+				endpoint = m.Endpoint
+			}
 		}
-		if m.Auth != "" && m.Auth != "local" {
-			add("auth", i18n.T("a local moon takes no `auth:`; leave it out"))
-		}
-	} else {
-		if m.Endpoint != "" {
-			add("endpoint", i18n.Sprintf("`endpoint:` is only for `provider: local`, not %s", m.Provider))
-		}
-		if m.Auth == "local" {
-			add("auth", i18n.Sprintf("`auth: local` is only for `provider: local`, not %s", m.Provider))
-		}
+		providerRules(fmt.Sprintf("fallback.%d.", i), p, auth, endpoint, add)
 	}
 
 	for i, s := range m.Skills {
@@ -261,4 +263,28 @@ func inside(dir, rel string) (string, error) {
 func within(dir, p string) bool {
 	r, err := filepath.Rel(dir, p)
 	return err == nil && r != ".." && !strings.HasPrefix(r, ".."+string(filepath.Separator))
+}
+
+// providerRules checks what the schema can't say: a local model needs an
+// endpoint and no auth, other providers take no endpoint, and OpenRouter
+// takes an API key only.
+func providerRules(prefix, provider, auth, endpoint string, add func(field, msg string)) {
+	if provider == "local" {
+		if endpoint == "" {
+			add(prefix+"endpoint", i18n.T("a local moon needs `endpoint:`, the URL of an OpenAI-compatible server (for example http://localhost:11434)"))
+		}
+		if auth != "" && auth != "local" {
+			add(prefix+"auth", i18n.T("a local moon takes no `auth:`; leave it out"))
+		}
+		return
+	}
+	if endpoint != "" {
+		add(prefix+"endpoint", i18n.Sprintf("`endpoint:` is only for `provider: local`, not %s", provider))
+	}
+	if auth == "local" {
+		add(prefix+"auth", i18n.Sprintf("`auth: local` is only for `provider: local`, not %s", provider))
+	}
+	if provider == "openrouter" && auth != "" && auth != "api_key" {
+		add(prefix+"auth", i18n.T("OpenRouter needs an API key: use `auth: api_key` or leave auth out"))
+	}
 }

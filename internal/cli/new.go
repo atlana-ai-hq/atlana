@@ -31,7 +31,7 @@ func (a *App) newMoon(args []string) error {
 	fs.SetOutput(a.Stderr)
 	var s moon.Spec
 	var tasks, channels strList
-	fs.StringVar(&s.Provider, "provider", "", i18n.T("claude, grok, opencode, openai, gemini or local"))
+	fs.StringVar(&s.Provider, "provider", "", i18n.T("claude, grok, opencode, openai, gemini, openrouter or local"))
 	fs.StringVar(&s.Auth, "auth", "subscription", i18n.T("subscription or api_key"))
 	fs.StringVar(&s.Endpoint, "endpoint", "", i18n.T("the server URL, only for --provider local"))
 	fs.StringVar(&s.Model, "model", "", i18n.T("the model; empty uses the provider's default"))
