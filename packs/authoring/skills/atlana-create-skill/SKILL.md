@@ -1,5 +1,5 @@
 ---
-name: create-skill
+name: atlana-create-skill
 description: Creates an agent skill (skills/<name>/SKILL.md) inside an atlana pack and can save a copy in the user's packs repo. Use when the user asks to create, write or add a skill.
 license: MIT
 metadata:
@@ -14,7 +14,7 @@ metadata:
 1. Ask for the skill name (lowercase letters, digits and dashes), a one-line description that says when to use it, and the instructions.
 2. Find the pack it belongs to:
    - If the project has an `atlana.yaml`, use that pack.
-   - Otherwise ask the user to pick a pack, or offer to create one first (the **create-pack** steps: write `<pack>/atlana.yaml` with `apiVersion: atlana/v1`, `kind: Pack`, `name`, `version: 0.1.0`, `description`, `visibility`).
+   - Otherwise ask the user to pick a pack, or offer to create one first (the **atlana-create-pack** steps: write `<pack>/atlana.yaml` with `apiVersion: atlana/v1`, `kind: Pack`, `name`, `version: 0.1.0`, `description`, `visibility`).
 3. Write `<pack>/skills/<name>/SKILL.md` with frontmatter `name` and `description`, then the instructions. Add `<name>` to `modules.skills` in `<pack>/atlana.yaml`.
 4. Run `atlana validate <pack>` and fix any error.
 5. Offer to save a copy (below), with the destination `packs/<pack>/skills/<name>/`. If `packs/<pack>/` does not exist in the home repo, offer to copy the whole pack instead (destination `packs/<pack>/`).

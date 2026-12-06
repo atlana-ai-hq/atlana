@@ -9,4 +9,4 @@ visibility: public
 authors: [atlana-ai-hq]
 
 modules:
-  skills: [create-moon, create-skill, create-pack]
+  skills: [atlana-create-moon, atlana-create-skill, atlana-create-pack]

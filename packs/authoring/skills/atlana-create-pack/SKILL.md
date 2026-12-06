@@ -1,5 +1,5 @@
 ---
-name: create-pack
+name: atlana-create-pack
 description: Creates an atlana pack (atlana.yaml plus chosen skills) and can save a copy in the user's packs repo. Use when the user asks to create, make or start a pack.
 license: MIT
 metadata:

@@ -1,5 +1,5 @@
 ---
-name: create-moon
+name: atlana-create-moon
 description: Creates a moon (a moons agent config) with atlana and can save a copy in the user's packs repo. Use when the user asks to create, make or set up a moon.
 license: MIT
 metadata:
