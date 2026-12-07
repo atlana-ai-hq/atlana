@@ -1,6 +1,7 @@
 <p align="center"><img src="docs/assets/logo.png" alt="Logo do Atlana" width="128" height="128"></p>
 
 <h1 align="center">Atlana</h1>
+<p align="center"><sub>Parte do <a href="https://github.com/atlana-ai-hq"><img src="https://raw.githubusercontent.com/atlana-ai-hq/.github/main/brand/favicon.svg" width="14" height="14" alt=""> Atlana</a></sub></p>
 
 **Um formato, todos os agentes.** Escreva skills, subagents, hooks e servidores MCP uma vez, no formato Atlana, e instale só o que quiser no Cursor, no Claude Code, no Codex, no Antigravity, no OpenCode e em outros agentes.
 
