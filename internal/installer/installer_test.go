@@ -737,18 +737,20 @@ func TestHooksTwoPacksShareDispatcher(t *testing.T) {
 func TestHookFallbacks(t *testing.T) {
 	f := setupAgentsHooks(t)
 	only := []manifest.Module{manifest.ModuleHooks}
-	p := f.planScope(t, adapter.ScopeProject, only, "cursor", "codex", "grok")
+	// Cursor and Codex wire hooks now; fallbacks apply to agents without HooksAdapter (grok, crush).
+	p := f.planScope(t, adapter.ScopeProject, only, "grok", "crush")
 	if len(p.Conflicts) != 0 {
 		t.Fatal(p.Conflicts)
 	}
 	if err := Apply(p, now); err != nil {
 		t.Fatal(err)
 	}
-	if b, _ := os.ReadFile(filepath.Join(f.env.WorkDir, ".cursor", "rules", "atlana-demo-hooks-guard.mdc")); !strings.Contains(string(b), "Don't edit files in .plan/") {
-		t.Fatalf("rule fallback in cursor:\n%s", b)
-	}
 	notes := strings.Join(p.Notes, "\n")
-	for _, want := range []string{"the hook bye was skipped (fallback: skip)", "grok: no hooks and no rules"} {
+	for _, want := range []string{
+		"the hook bye was skipped (fallback: skip)",
+		"grok: no hooks and no rules",
+		"crush: no hooks and no rules",
+	} {
 		if !strings.Contains(notes, want) {
 			t.Errorf("missing note %q:\n%s", want, notes)
 		}
@@ -1157,5 +1159,63 @@ func TestCodexHooks(t *testing.T) {
 	}
 	if st := doc.Hooks["Stop"]; len(st) != 1 || !strings.Contains(st[0].Hooks[0].Command, "--event stop") {
 		t.Fatalf("Stop: %s", b)
+	}
+}
+
+func TestCursorHooks(t *testing.T) {
+	f := setupAgentsHooks(t) // guard: pre_tool; bye: stop
+	cfg := filepath.Join(f.env.WorkDir, ".cursor", "hooks.json")
+	write(t, cfg, `{"version": 1, "hooks": {"sessionStart": [{"command": "mine.sh"}]}}`)
+	p := f.planScope(t, adapter.ScopeProject, []manifest.Module{manifest.ModuleHooks}, "cursor")
+	if len(p.Conflicts) != 0 {
+		t.Fatal(p.Conflicts)
+	}
+	if err := Apply(p, now); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Version int `json:"version"`
+		Hooks   map[string][]struct {
+			Command string
+		}
+	}
+	if err := json.Unmarshal(b, &doc); err != nil {
+		t.Fatal(err)
+	}
+	if doc.Version != 1 {
+		t.Fatalf("version: %s", b)
+	}
+	if got := doc.Hooks["sessionStart"]; len(got) != 1 || got[0].Command != "mine.sh" {
+		t.Errorf("the user's hook must stay: %s", b)
+	}
+	pre := doc.Hooks["preToolUse"]
+	if len(pre) != 1 || !strings.Contains(pre[0].Command, "--agent cursor --event pre_tool") {
+		t.Fatalf("preToolUse: %s", b)
+	}
+	if st := doc.Hooks["stop"]; len(st) != 1 || !strings.Contains(st[0].Command, "--event stop") {
+		t.Fatalf("stop: %s", b)
+	}
+}
+
+func TestCursorHooksVersionSeeded(t *testing.T) {
+	f := setupAgentsHooks(t)
+	cfg := filepath.Join(f.env.WorkDir, ".cursor", "hooks.json")
+	p := f.planScope(t, adapter.ScopeProject, []manifest.Module{manifest.ModuleHooks}, "cursor")
+	if err := Apply(p, now); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Version int `json:"version"`
+	}
+	if err := json.Unmarshal(b, &doc); err != nil || doc.Version != 1 {
+		t.Fatalf("expected version 1 on new file: %v\n%s", err, b)
 	}
 }

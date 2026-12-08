@@ -201,3 +201,56 @@ func TestNormalizeCodex(t *testing.T) {
 		t.Fatalf("%+v", ev)
 	}
 }
+
+// Cursor payloads (docs.grok.com Agents Window hooks): conversation_id, camelCase
+// events, often no timestamp; shell/file hooks put command/file_path at the top level.
+func TestNormalizeCursor(t *testing.T) {
+	cat := func(n string) string {
+		return map[string]string{"Shell": "shell", "Write": "write", "MCP:search": "mcp"}[n]
+	}
+	base := map[string]any{
+		"conversation_id": "conv-1", "generation_id": "gen-1", "hook_event_name": "postToolUse",
+		"cursor_version": "3.32.25", "workspace_roots": []any{"/proj"}, "model": "m",
+	}
+	p := map[string]any{
+		"tool_name": "Shell", "tool_input": map[string]any{"command": "npm test", "working_directory": "/proj"},
+		"tool_output": `{"exitCode":0}`, "tool_use_id": "t1", "cwd": "/proj", "duration": 100,
+	}
+	for k, v := range base {
+		p[k] = v
+	}
+	ev := Normalize("cursor", "post_tool", p, cat)
+	if ev.SessionID != "conv-1" || ev.Tool != "shell" || ev.Command != "npm test" || ev.Cwd != "/proj" || ev.Outcome != "ok" || ev.TS != "" {
+		t.Fatalf("post_tool: %+v", ev)
+	}
+	q := map[string]any{"prompt": "fix the bug", "attachments": []any{}}
+	for k, v := range base {
+		q[k] = v
+	}
+	q["hook_event_name"] = "beforeSubmitPrompt"
+	if ev := Normalize("cursor", "prompt_submit", q, cat); ev.Prompt != "fix the bug" || ev.SessionID != "conv-1" || ev.Cwd != "/proj" {
+		t.Fatalf("prompt_submit: %+v", ev)
+	}
+	fail := map[string]any{
+		"tool_name": "Shell", "tool_input": map[string]any{"command": "false"},
+		"error_message": "Command timed out after 30s", "failure_type": "timeout", "cwd": "/proj",
+	}
+	for k, v := range base {
+		fail[k] = v
+	}
+	if ev := Normalize("cursor", "post_tool_failure", fail, cat); ev.Outcome != "error" || ev.Error != "Command timed out after 30s" || ev.Tool != "shell" {
+		t.Fatalf("post_tool_failure: %+v", ev)
+	}
+	// afterFileEdit-style: top-level file_path, cwd from workspace_roots.
+	edit := map[string]any{"file_path": "/proj/src/a.go", "edits": []any{}}
+	for k, v := range base {
+		edit[k] = v
+	}
+	delete(edit, "cwd")
+	if ev := Normalize("cursor", "post_tool", edit, cat); ev.Path != "src/a.go" || ev.Cwd != "/proj" || ev.SessionID != "conv-1" {
+		t.Fatalf("afterFileEdit shape: %+v", ev)
+	}
+	if ev := Normalize("cursor", "post_tool", map[string]any{"tool_name": "MCP:search", "conversation_id": "c"}, cat); ev.Tool != "mcp" || ev.ToolName != "MCP:search" {
+		t.Fatalf("mcp tool: %+v", ev)
+	}
+}

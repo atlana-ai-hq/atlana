@@ -21,7 +21,7 @@ func (cursor) Detect(env Env) Detection {
 }
 func (cursor) Supports(m manifest.Module) bool {
 	return m == manifest.ModuleSkills || m == manifest.ModuleRules || m == manifest.ModuleMCP ||
-		m == manifest.ModuleCommands || m == manifest.ModuleAgents
+		m == manifest.ModuleCommands || m == manifest.ModuleAgents || m == manifest.ModuleHooks
 }
 func (cursor) SkillsRoot(scope Scope, env Env) (string, error) {
 	return scopedDir(scope, env, ".cursor", "skills")

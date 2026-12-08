@@ -3,6 +3,7 @@ package installer
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -32,15 +33,22 @@ func HooksDir(scope adapter.Scope, env adapter.Env, agent string) (string, error
 }
 
 // dispatcherMatch recognizes, in a hooks.<event> array, the item that calls our dispatcher.
+// Claude/Codex/Antigravity nest the command under hooks[]; Cursor uses a flat {command}.
 func dispatcherMatch(agent, dir string) func(string, map[string]any) bool {
 	marker := fmt.Sprintf(" hook dispatch --agent %s ", agent)
 	suffix := "--dir " + adapter.ShellQuote(filepath.Clean(dir))
+	has := func(cmd string) bool {
+		return strings.Contains(cmd, marker) && strings.HasSuffix(cmd, suffix)
+	}
 	return func(_ string, item map[string]any) bool {
+		if cmd, ok := item["command"].(string); ok && has(cmd) {
+			return true
+		}
 		hooks, _ := item["hooks"].([]any)
 		for _, h := range hooks {
 			m, _ := h.(map[string]any)
 			cmd, _ := m["command"].(string)
-			if strings.Contains(cmd, marker) && strings.HasSuffix(cmd, suffix) {
+			if has(cmd) {
 				return true
 			}
 		}
@@ -232,11 +240,38 @@ func planHooks(plan *Plan, lock *lockfile.Lock, p *manifest.Pack, ad adapter.Ada
 		}
 	}
 	content := doc.Bytes()
+	if ad.ID() == "cursor" {
+		content = ensureCursorHooksVersion(content)
+	}
 	for i := range acts {
 		acts[i].Content = content
 	}
 	plan.Actions = append(plan.Actions, acts...)
 	return nil
+}
+
+// ensureCursorHooksVersion keeps Cursor's required top-level "version": 1.
+func ensureCursorHooksVersion(raw []byte) []byte {
+	var top map[string]any
+	if err := json.Unmarshal(raw, &top); err != nil {
+		return raw
+	}
+	switch v := top["version"].(type) {
+	case float64:
+		if v == 1 {
+			return raw
+		}
+	case json.Number:
+		if v.String() == "1" {
+			return raw
+		}
+	}
+	top["version"] = 1
+	out, err := json.MarshalIndent(top, "", "  ")
+	if err != nil {
+		return raw
+	}
+	return append(out, '\n')
 }
 
 // planHookPlugin generates the pack's plugin (a file of the pack itself in the
