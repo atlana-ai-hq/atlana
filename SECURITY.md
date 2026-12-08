@@ -4,7 +4,7 @@ Atlana writes into AI agents' configs and installs hooks that run commands on yo
 
 ## Reporting a vulnerability
 
-Please **don't open a public issue**. Report it privately through GitHub: [Report a vulnerability](https://github.com/atlana-ai-hq/atlana/security/advisories/new).
+Please **don't open a public issue**. Report it privately through GitHub: [Report a vulnerability](https://github.com/atlana-ai-hq/atlana-station/security/advisories/new).
 
 Include what you found, how to reproduce it, and the impact you expect. We'll reply as soon as we can, keep you updated while we work on a fix, and credit you in the advisory unless you'd rather stay anonymous.
 

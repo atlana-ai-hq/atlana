@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/atlana-ai-hq/station/internal/adapter"
-	"github.com/atlana-ai-hq/station/internal/lockfile"
-	"github.com/atlana-ai-hq/station/internal/manifest"
+	"github.com/atlana-ai-hq/atlana-station/internal/adapter"
+	"github.com/atlana-ai-hq/atlana-station/internal/lockfile"
+	"github.com/atlana-ai-hq/atlana-station/internal/manifest"
 )
 
 var now = time.Date(2026, 11, 24, 12, 0, 0, 0, time.UTC)

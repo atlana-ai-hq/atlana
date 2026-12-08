@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 
-	"github.com/atlana-ai-hq/station/internal/i18n"
+	"github.com/atlana-ai-hq/atlana-station/internal/i18n"
 )
 
 // stringListDoc edits whether strings are present in a top-level JSON list, like

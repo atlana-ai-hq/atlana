@@ -57,7 +57,7 @@ Without signing and notarization, Gatekeeper blocks the downloaded binary on mac
 ## Versions
 
 - A `vX.Y.Z` tag on `main`, in SemVer. Conventional Commits messages build the changelog.
-- `go install github.com/atlana-ai-hq/station/cmd/station@vX.Y.Z` keeps working without a release.
+- `go install github.com/atlana-ai-hq/atlana-station/cmd/station@vX.Y.Z` keeps working without a release.
 
 ## Translations
 

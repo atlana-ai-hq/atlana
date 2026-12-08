@@ -7,8 +7,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/atlana-ai-hq/station/internal/i18n"
-	"github.com/atlana-ai-hq/station/internal/source"
+	"github.com/atlana-ai-hq/atlana-station/internal/i18n"
+	"github.com/atlana-ai-hq/atlana-station/internal/source"
 )
 
 // repoPath checks `registry add --path` (US-4): it expands ~, makes the path

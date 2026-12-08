@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os/exec"
 
-	"github.com/atlana-ai-hq/station/internal/i18n"
+	"github.com/atlana-ai-hq/atlana-station/internal/i18n"
 )
 
 // moonsSite is where moons is installed from.

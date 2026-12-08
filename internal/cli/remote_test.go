@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/atlana-ai-hq/station/internal/lockfile"
-	"github.com/atlana-ai-hq/station/internal/source"
+	"github.com/atlana-ai-hq/atlana-station/internal/lockfile"
+	"github.com/atlana-ai-hq/atlana-station/internal/source"
 )
 
 // fakeGitHub creates a bare repo with packs/hello and points github:<owner>/<repo>
@@ -81,7 +81,7 @@ func TestRegistryCommands(t *testing.T) {
 	if run("registry", "add", "mine", "github:me/packs", "--private") != 0 {
 		t.Fatal(errb.String())
 	}
-	if run("registry", "add", "work", "github:me/private", "--private") != 0 || run("registry", "add", "atlana", "github:atlana-ai-hq/station") != 0 {
+	if run("registry", "add", "work", "github:me/private", "--private") != 0 || run("registry", "add", "atlana", "github:atlana-ai-hq/atlana-station") != 0 {
 		t.Fatal(errb.String())
 	}
 	if run("registry", "add", "bad", "github:me/x//path") != 2 {

@@ -23,7 +23,7 @@ builds:
     flags:
       - -trimpath
     ldflags:
-      - -s -w -X github.com/atlana-ai-hq/station/internal/cli.Version={{ .Version }}
+      - -s -w -X github.com/atlana-ai-hq/atlana-station/internal/cli.Version={{ .Version }}
   - id: atlana-alias
     main: ./cmd/atlana
     binary: atlana
@@ -34,7 +34,7 @@ builds:
     flags:
       - -trimpath
     ldflags:
-      - -s -w -X github.com/atlana-ai-hq/station/internal/cli.Version={{ .Version }}
+      - -s -w -X github.com/atlana-ai-hq/atlana-station/internal/cli.Version={{ .Version }}
 
 archives:
   - id: station
@@ -83,7 +83,7 @@ homebrew_casks:
       name: homebrew-tap
       token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
     skip_upload: '{{ if isEnvSet "HOMEBREW_TAP_GITHUB_TOKEN" }}false{{ else }}true{{ end }}'
-    homepage: https://github.com/atlana-ai-hq/station
+    homepage: https://github.com/atlana-ai-hq/atlana-station
     description: Atlana Station — one format, every agent. Installs skills, rules, MCP, subagents and hooks into AI coding agents.
     license: MIT
     binaries: [station, atlana]

@@ -10,7 +10,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 
-	"github.com/atlana-ai-hq/station/internal/i18n"
+	"github.com/atlana-ai-hq/atlana-station/internal/i18n"
 )
 
 // Format is the config file's format.

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/atlana-ai-hq/station/internal/source"
+	"github.com/atlana-ai-hq/atlana-station/internal/source"
 )
 
 func TestParse(t *testing.T) {

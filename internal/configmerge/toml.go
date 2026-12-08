@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/atlana-ai-hq/station/internal/i18n"
+	"github.com/atlana-ai-hq/atlana-station/internal/i18n"
 )
 
 // tomlDoc edits only [<section>.<name>] tables (and subtables) of a TOML file.

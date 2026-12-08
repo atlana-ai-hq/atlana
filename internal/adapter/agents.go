@@ -3,9 +3,9 @@ package adapter
 import (
 	"path/filepath"
 
-	"github.com/atlana-ai-hq/station/internal/i18n"
+	"github.com/atlana-ai-hq/atlana-station/internal/i18n"
 
-	"github.com/atlana-ai-hq/station/internal/manifest"
+	"github.com/atlana-ai-hq/atlana-station/internal/manifest"
 )
 
 // ErrUnsupported means the adapter can't install the requested module yet.

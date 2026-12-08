@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/atlana-ai-hq/station/internal/moon"
+	"github.com/atlana-ai-hq/atlana-station/internal/moon"
 )
 
 // The shared case with atlana-moons: `moons new` with these flags writes the

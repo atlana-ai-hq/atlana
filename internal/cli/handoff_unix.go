@@ -7,7 +7,7 @@ import (
 	"os"
 	"syscall"
 
-	"github.com/atlana-ai-hq/station/internal/i18n"
+	"github.com/atlana-ai-hq/atlana-station/internal/i18n"
 )
 
 // handOff replaces atlana with moons, so the terminal, signals and the exit

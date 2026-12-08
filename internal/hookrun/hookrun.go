@@ -23,8 +23,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/atlana-ai-hq/station/internal/i18n"
-	"github.com/atlana-ai-hq/station/internal/manifest"
+	"github.com/atlana-ai-hq/atlana-station/internal/i18n"
+	"github.com/atlana-ai-hq/atlana-station/internal/manifest"
 )
 
 // Event is the normalized payload scripts get on stdin.

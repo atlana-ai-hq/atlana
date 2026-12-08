@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/atlana-ai-hq/station/internal/adapter"
-	"github.com/atlana-ai-hq/station/internal/cli"
-	"github.com/atlana-ai-hq/station/internal/i18n"
+	"github.com/atlana-ai-hq/atlana-station/internal/adapter"
+	"github.com/atlana-ai-hq/atlana-station/internal/cli"
+	"github.com/atlana-ai-hq/atlana-station/internal/i18n"
 )
 
 func main() {

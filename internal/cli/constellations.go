@@ -8,9 +8,9 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/atlana-ai-hq/station/internal/constellations"
-	"github.com/atlana-ai-hq/station/internal/i18n"
-	"github.com/atlana-ai-hq/station/internal/source"
+	"github.com/atlana-ai-hq/atlana-station/internal/constellations"
+	"github.com/atlana-ai-hq/atlana-station/internal/i18n"
+	"github.com/atlana-ai-hq/atlana-station/internal/source"
 )
 
 // catalogueSources is ATLANA_CONSTELLATIONS (comma-separated), else the

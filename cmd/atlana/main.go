@@ -1,5 +1,5 @@
 // Command atlana is a deprecated alias for station (Atlana Station).
-// Prefer: go install github.com/atlana-ai-hq/station/cmd/station@latest
+// Prefer: go install github.com/atlana-ai-hq/atlana-station/cmd/station@latest
 package main
 
 import (
@@ -7,9 +7,9 @@ import (
 	"os"
 	"time"
 
-	"github.com/atlana-ai-hq/station/internal/adapter"
-	"github.com/atlana-ai-hq/station/internal/cli"
-	"github.com/atlana-ai-hq/station/internal/i18n"
+	"github.com/atlana-ai-hq/atlana-station/internal/adapter"
+	"github.com/atlana-ai-hq/atlana-station/internal/cli"
+	"github.com/atlana-ai-hq/atlana-station/internal/i18n"
 )
 
 func main() {

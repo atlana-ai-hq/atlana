@@ -18,9 +18,9 @@ import (
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"
 
-	"github.com/atlana-ai-hq/station/internal/i18n"
-	"github.com/atlana-ai-hq/station/internal/source"
-	"github.com/atlana-ai-hq/station/spec"
+	"github.com/atlana-ai-hq/atlana-station/internal/i18n"
+	"github.com/atlana-ai-hq/atlana-station/internal/source"
+	"github.com/atlana-ai-hq/atlana-station/spec"
 )
 
 // Default is the public catalogue.
