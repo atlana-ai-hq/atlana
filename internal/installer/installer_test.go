@@ -1007,3 +1007,119 @@ func TestUninstallRemovedAgent(t *testing.T) {
 		t.Fatal("the config must not be edited without an adapter")
 	}
 }
+
+func TestRawSessionHooksInClaudeOnly(t *testing.T) {
+	f := setupAgentsHooks(t)
+	for _, h := range []struct{ name, event string }{{"rec-end", "session_end"}, {"rec-fail", "post_tool_failure"}} {
+		write(t, filepath.Join(f.pack.Dir, "hooks", h.name, "hook.yaml"), "name: "+h.name+"\nevent: "+h.event+"\ninput: raw\nrun: ./run.sh\n")
+		write(t, filepath.Join(f.pack.Dir, "hooks", h.name, "run.sh"), "#!/bin/sh\n")
+		os.Chmod(filepath.Join(f.pack.Dir, "hooks", h.name, "run.sh"), 0o755)
+	}
+	f.pack.Modules.Hooks = []string{"rec-end", "rec-fail"}
+	only := []manifest.Module{manifest.ModuleHooks}
+	p := f.planScope(t, adapter.ScopeProject, only, "claude", "antigravity")
+	if len(p.Conflicts) != 0 {
+		t.Fatal(p.Conflicts)
+	}
+	notes := strings.Join(p.Notes, "\n")
+	for _, want := range []string{"session_end · raw payload → SessionEnd", "post_tool_failure · raw payload → PostToolUseFailure",
+		"antigravity: the session_end event of the hook rec-end doesn't exist in this agent (skipped)"} {
+		if !strings.Contains(notes, want) {
+			t.Errorf("missing note %q:\n%s", want, notes)
+		}
+	}
+	if err := Apply(p, now); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(filepath.Join(f.env.WorkDir, ".claude", "settings.json"))
+	for _, want := range []string{`"SessionEnd"`, `"PostToolUseFailure"`, "--event session_end", "--event post_tool_failure", `"matcher": "*"`} {
+		if !strings.Contains(string(b), want) {
+			t.Errorf("settings.json without %s:\n%s", want, b)
+		}
+	}
+	up, err := PlanUninstall("demo", []string{"claude"}, adapter.ScopeProject, f.env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Apply(up, now); err != nil {
+		t.Fatal(err)
+	}
+	b, _ = os.ReadFile(filepath.Join(f.env.WorkDir, ".claude", "settings.json"))
+	if strings.Contains(string(b), "SessionEnd") || strings.Contains(string(b), "PostToolUseFailure") {
+		t.Fatalf("uninstall left hooks:\n%s", b)
+	}
+}
+
+func TestUninstallRemovesConfigAtlanaCreated(t *testing.T) {
+	f := setupAgentsHooks(t)
+	mods := []manifest.Module{manifest.ModuleMCP, manifest.ModuleHooks}
+	settings := filepath.Join(f.env.Home, ".claude", "settings.json")
+	if _, err := os.Stat(settings); err == nil {
+		t.Fatal("fixture should start without settings.json")
+	}
+	p := f.planScope(t, adapter.ScopeUser, mods, "claude")
+	if err := Apply(p, now); err != nil {
+		t.Fatal(err)
+	}
+	var created []string
+	for _, a := range p.Actions {
+		if a.Key != "" && a.Base == "" {
+			created = append(created, a.Path)
+		}
+	}
+	if len(created) == 0 {
+		t.Fatal("no config was created")
+	}
+	up, err := PlanUninstall("demo", []string{"claude"}, adapter.ScopeUser, f.env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Apply(up, now); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range created {
+		if b, err := os.ReadFile(path); err == nil {
+			t.Errorf("%s left behind:\n%s", path, b)
+		}
+	}
+	lock, _ := lockfile.Load(up.LockPath)
+	if len(lock.Created) != 0 {
+		t.Errorf("lock still lists created configs: %v", lock.Created)
+	}
+}
+
+func TestUninstallKeepsCreatedConfigTheUserEdited(t *testing.T) {
+	f := setupAgentsHooks(t)
+	mods := []manifest.Module{manifest.ModuleHooks}
+	if err := Apply(f.planScope(t, adapter.ScopeUser, mods, "claude"), now); err != nil {
+		t.Fatal(err)
+	}
+	settings := filepath.Join(f.env.Home, ".claude", "settings.json")
+	b, _ := os.ReadFile(settings)
+	// The user adds a setting of their own to the file atlana created.
+	write(t, settings, strings.Replace(string(b), "{", `{"theme": "dark",`, 1))
+	up, err := PlanUninstall("demo", []string{"claude"}, adapter.ScopeUser, f.env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Apply(up, now); err != nil {
+		t.Fatal(err)
+	}
+	if b, err := os.ReadFile(settings); err != nil || !strings.Contains(string(b), `"theme": "dark"`) {
+		t.Fatalf("user content lost: %v\n%s", err, b)
+	}
+}
+
+func TestEmptyConfig(t *testing.T) {
+	for in, want := range map[string]bool{
+		`{}`: true, `{"hooks": {}}`: true, `{"mcpServers": {}, "hooks": {"Stop": []}}`: true,
+		`{"theme": "dark"}`: false, `{"hooks": {"Stop": [{"x": 1}]}}`: false, `not json`: false,
+	} {
+		if got := emptyConfig("c.json", []byte(in)); got != want {
+			t.Errorf("%s: %v", in, got)
+		}
+	}
+	if !emptyConfig("c.toml", []byte("# hi\n[mcp_servers]\n\n")) || emptyConfig("c.toml", []byte("[a]\nx = 1\n")) {
+		t.Error("toml")
+	}
+}

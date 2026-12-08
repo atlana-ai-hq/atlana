@@ -35,7 +35,7 @@ The full spec is in [`spec/README.md`](../spec/README.md).
 
 **Subagents** (`agents/<name>.md`): use the abstract tools (`read`, `search`, `edit`, `write`, `shell`, `shell:readonly`, `web`, `mcp`) and `model: inherit | fast | smart`. A tool with no safe equivalent in the agent is left out, with a warning.
 
-**Hooks** (`hooks/<name>/hook.yaml` + a script): the script gets normalized JSON on stdin, and `exit 2` denies the action. Set a `fallback` for agents without hooks (`rule` uses the `rule.md` next to it). Hooks are installed only with `--only hooks`. Remind the people who use the pack that hooks run commands on their machine.
+**Hooks** (`hooks/<name>/hook.yaml` + a script): the script gets normalized JSON on stdin, and `exit 2` denies the action. With `input: raw` it gets the agent's own payload instead. Set a `fallback` for agents without hooks (`rule` uses the `rule.md` next to it). Hooks are installed only with `--only hooks`. Remind the people who use the pack that hooks run commands on their machine.
 
 **Commands** (`commands/<name>.md`): slash commands. Frontmatter with `description` (and `argument-hint`, if you want); the body is the prompt, with `$ARGUMENTS` in place of the text typed after the command. Avoid `$1`…`$9`, which only some agents understand.
 

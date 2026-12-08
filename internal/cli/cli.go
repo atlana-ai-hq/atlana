@@ -564,12 +564,14 @@ func (a *App) hook(args []string) int {
 		return 0
 	}
 	payload := map[string]any{}
-	if raw, err := io.ReadAll(a.Stdin); err == nil && len(bytes.TrimSpace(raw)) > 0 {
+	raw, err := io.ReadAll(a.Stdin)
+	if err == nil && len(bytes.TrimSpace(raw)) > 0 {
 		if err := json.Unmarshal(raw, &payload); err != nil {
 			fmt.Fprintln(a.Stderr, "atlana hook:", i18n.Sprintf("invalid payload: %v", err))
 		}
 	}
 	ev := hookrun.Normalize(*agent, *event, payload, ha.ToolCategory)
+	ev.Raw = raw
 	var packs []string
 	if *pack != "" {
 		packs = []string{*pack}

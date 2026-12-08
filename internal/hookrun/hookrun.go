@@ -4,6 +4,7 @@
 // ({"event","agent","tool","path","command","prompt","cwd"}), picks the installed
 // hooks that match and runs each script. Exit 2 from a script denies the action
 // and is passed on to the agent (Claude Code treats exit 2 as a block).
+// A hook with input: raw gets the agent's payload unchanged instead (ADR 0021).
 package hookrun
 
 import (
@@ -34,6 +35,9 @@ type Event struct {
 	Command string `json:"command,omitempty"`
 	Prompt  string `json:"prompt,omitempty"`
 	Cwd     string `json:"cwd,omitempty"`
+
+	// Raw is the agent's own payload, given as is to hooks with input: raw.
+	Raw []byte `json:"-"`
 }
 
 // Normalize converts the native payload. toolCategory comes from the agent's adapter.
@@ -171,8 +175,12 @@ func Dispatch(dir string, ev Event, stderr io.Writer, packs ...string) int {
 		}
 		hooks = kept
 	}
-	input, _ := json.Marshal(ev)
+	normalized, _ := json.Marshal(ev)
 	for _, h := range hooks {
+		input := normalized
+		if h.Raw() && len(ev.Raw) > 0 {
+			input = ev.Raw
+		}
 		if !Matches(h, ev) {
 			continue
 		}

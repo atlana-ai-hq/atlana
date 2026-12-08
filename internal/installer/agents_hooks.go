@@ -157,6 +157,9 @@ func planHooks(plan *Plan, lock *lockfile.Lock, p *manifest.Pack, ad adapter.Ada
 		if len(h.Match.Path) > 0 {
 			desc += " · " + strings.Join(h.Match.Path, ",")
 		}
+		if h.Raw() {
+			desc += " · raw payload"
+		}
 		plan.Notes = append(plan.Notes, i18n.Sprintf("%s: the hook %s will run hooks/%s/%s on your machine (%s → %s)", ad.ID(), h.Name, h.Name, filepath.Clean(h.Run), desc, native))
 		if err := copyTree(fp, h.Dir, filepath.Join(dir, p.Name, h.Name)); err != nil {
 			return err

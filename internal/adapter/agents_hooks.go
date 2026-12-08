@@ -126,6 +126,7 @@ func toolEntry(nativeEvent, command string, toolEvents ...string) map[string]any
 var claudeEvents = map[string]string{
 	"pre_tool": "PreToolUse", "post_tool": "PostToolUse", "prompt_submit": "UserPromptSubmit",
 	"session_start": "SessionStart", "stop": "Stop",
+	"post_tool_failure": "PostToolUseFailure", "session_end": "SessionEnd",
 }
 
 // claude: hooks in ~/.claude/settings.json or <project>/.claude/settings.json.
@@ -150,7 +151,7 @@ func (claude) ToolCategory(native string) string {
 	return ""
 }
 func (claude) HookEntry(nativeEvent, command string) map[string]any {
-	return toolEntry(nativeEvent, command, "PreToolUse", "PostToolUse")
+	return toolEntry(nativeEvent, command, "PreToolUse", "PostToolUse", "PostToolUseFailure")
 }
 
 // ShellQuote quotes an argument for the shell agents use in hooks.
