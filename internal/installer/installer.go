@@ -19,11 +19,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/atlana-ai-hq/station/internal/adapter"
-	"github.com/atlana-ai-hq/station/internal/configmerge"
-	"github.com/atlana-ai-hq/station/internal/i18n"
-	"github.com/atlana-ai-hq/station/internal/lockfile"
-	"github.com/atlana-ai-hq/station/internal/manifest"
+	"github.com/atlana-ai-hq/atlana-station/internal/adapter"
+	"github.com/atlana-ai-hq/atlana-station/internal/configmerge"
+	"github.com/atlana-ai-hq/atlana-station/internal/i18n"
+	"github.com/atlana-ai-hq/atlana-station/internal/lockfile"
+	"github.com/atlana-ai-hq/atlana-station/internal/manifest"
 )
 
 // Op is the kind of action on a file.

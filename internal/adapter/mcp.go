@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/atlana-ai-hq/station/internal/i18n"
+	"github.com/atlana-ai-hq/atlana-station/internal/i18n"
 )
 
 // Config file formats (the same values as configmerge.Format).

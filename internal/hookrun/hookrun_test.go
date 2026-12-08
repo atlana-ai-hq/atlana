@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/atlana-ai-hq/station/internal/manifest"
+	"github.com/atlana-ai-hq/atlana-station/internal/manifest"
 )
 
 func TestGlob(t *testing.T) {

@@ -17,7 +17,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/atlana-ai-hq/station/internal/manifest"
+	"github.com/atlana-ai-hq/atlana-station/internal/manifest"
 )
 
 // NamesFile is the local file with one name per line (# starts a comment).

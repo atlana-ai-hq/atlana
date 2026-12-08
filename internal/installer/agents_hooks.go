@@ -11,11 +11,11 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/atlana-ai-hq/station/internal/i18n"
+	"github.com/atlana-ai-hq/atlana-station/internal/i18n"
 
-	"github.com/atlana-ai-hq/station/internal/adapter"
-	"github.com/atlana-ai-hq/station/internal/lockfile"
-	"github.com/atlana-ai-hq/station/internal/manifest"
+	"github.com/atlana-ai-hq/atlana-station/internal/adapter"
+	"github.com/atlana-ai-hq/atlana-station/internal/lockfile"
+	"github.com/atlana-ai-hq/atlana-station/internal/manifest"
 )
 
 // HooksDir is where an agent's installed hooks live: the dispatcher only reads

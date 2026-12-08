@@ -3,7 +3,7 @@ package adapter
 import (
 	"path/filepath"
 
-	"github.com/atlana-ai-hq/station/internal/manifest"
+	"github.com/atlana-ai-hq/atlana-station/internal/manifest"
 )
 
 // Exporter is implemented by adapters for agents without a local skills folder.

@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"strings"
 
-	"github.com/atlana-ai-hq/station/internal/i18n"
-	"github.com/atlana-ai-hq/station/internal/mcpserver"
+	"github.com/atlana-ai-hq/atlana-station/internal/i18n"
+	"github.com/atlana-ai-hq/atlana-station/internal/mcpserver"
 )
 
 // mcp serves the read-only tools over stdin/stdout until the client closes stdin.

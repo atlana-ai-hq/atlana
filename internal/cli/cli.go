@@ -17,17 +17,17 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/atlana-ai-hq/station/internal/adapter"
-	"github.com/atlana-ai-hq/station/internal/build"
-	"github.com/atlana-ai-hq/station/internal/hookrun"
-	"github.com/atlana-ai-hq/station/internal/i18n"
-	"github.com/atlana-ai-hq/station/internal/installer"
-	"github.com/atlana-ai-hq/station/internal/manifest"
-	"github.com/atlana-ai-hq/station/internal/moon"
-	"github.com/atlana-ai-hq/station/internal/registry"
-	"github.com/atlana-ai-hq/station/internal/scan"
-	"github.com/atlana-ai-hq/station/internal/source"
-	"github.com/atlana-ai-hq/station/spec"
+	"github.com/atlana-ai-hq/atlana-station/internal/adapter"
+	"github.com/atlana-ai-hq/atlana-station/internal/build"
+	"github.com/atlana-ai-hq/atlana-station/internal/hookrun"
+	"github.com/atlana-ai-hq/atlana-station/internal/i18n"
+	"github.com/atlana-ai-hq/atlana-station/internal/installer"
+	"github.com/atlana-ai-hq/atlana-station/internal/manifest"
+	"github.com/atlana-ai-hq/atlana-station/internal/moon"
+	"github.com/atlana-ai-hq/atlana-station/internal/registry"
+	"github.com/atlana-ai-hq/atlana-station/internal/scan"
+	"github.com/atlana-ai-hq/atlana-station/internal/source"
+	"github.com/atlana-ai-hq/atlana-station/spec"
 )
 
 // Version is set by the release build via -ldflags "-X .../internal/cli.Version=x.y.z".

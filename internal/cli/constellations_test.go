@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/atlana-ai-hq/station/internal/source"
+	"github.com/atlana-ai-hq/atlana-station/internal/source"
 )
 
 const moonYAML = "apiVersion: moons/v1\nname: moon-a\nprovider: claude\ncontext:\n  max_tokens: 60000\ngoals:\n  purpose: Reviews Go.\n  tasks: [review]\n"

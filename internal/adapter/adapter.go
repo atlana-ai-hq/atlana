@@ -10,9 +10,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/atlana-ai-hq/station/internal/i18n"
+	"github.com/atlana-ai-hq/atlana-station/internal/i18n"
 
-	"github.com/atlana-ai-hq/station/internal/manifest"
+	"github.com/atlana-ai-hq/atlana-station/internal/manifest"
 )
 
 // Scope defines where to install: for the user (~) or in the current project.

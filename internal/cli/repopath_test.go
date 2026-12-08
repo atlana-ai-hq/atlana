@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/atlana-ai-hq/station/internal/registry"
+	"github.com/atlana-ai-hq/atlana-station/internal/registry"
 )
 
 // gitRepo makes a git repo with an origin remote inside dir.

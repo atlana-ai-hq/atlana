@@ -6,7 +6,7 @@ import (
 	"errors"
 	"io"
 
-	"github.com/atlana-ai-hq/station/internal/i18n"
+	"github.com/atlana-ai-hq/atlana-station/internal/i18n"
 )
 
 // object is a JSON object that remembers key order and keeps the raw values.

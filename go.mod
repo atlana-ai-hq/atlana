@@ -1,4 +1,4 @@
-module github.com/atlana-ai-hq/station
+module github.com/atlana-ai-hq/atlana-station
 
 go 1.24
 
