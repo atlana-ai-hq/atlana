@@ -92,7 +92,9 @@ func checkSubagent(p *Pack, name string, rep *Report) {
 
 // Canonical hook events, tools and fallbacks.
 var (
-	HookEvents    = []string{"pre_tool", "post_tool", "prompt_submit", "session_start", "stop"}
+	HookEvents = []string{"pre_tool", "post_tool", "post_tool_failure", "prompt_submit", "session_start", "stop", "session_end"}
+	// HookInputs: normalized (default) is the portable JSON; raw is the agent's own payload (ADR 0021).
+	HookInputs    = []string{"normalized", "raw"}
 	HookTools     = []string{"shell", "edit", "write", "read", "mcp"}
 	HookFallbacks = []string{"rule", "skip", "fail"}
 )
@@ -108,6 +110,8 @@ type Hook struct {
 	Run      string `yaml:"run"`
 	Timeout  int    `yaml:"timeout"`
 	Fallback string `yaml:"fallback"`
+	// Input is what the script gets on stdin: normalized (default) or raw.
+	Input string `yaml:"input"`
 
 	// Dir is the hook's directory (not from the YAML).
 	Dir string `yaml:"-"`
@@ -137,9 +141,20 @@ func ParseHook(dir string) (Hook, error) {
 	if h.Fallback == "" {
 		h.Fallback = "skip"
 	}
+	if h.Input == "" {
+		h.Input = "normalized"
+	}
 	h.Dir = dir
 	return h, nil
 }
+
+// IsToolEvent says whether the event fires around a tool call (match applies).
+func IsToolEvent(e string) bool {
+	return e == "pre_tool" || e == "post_tool" || e == "post_tool_failure"
+}
+
+// Raw says whether the script gets the agent's own payload instead of the normalized JSON.
+func (h Hook) Raw() bool { return h.Input == "raw" }
 
 // RulePath is the text installed as a rule when the agent has no hooks (fallback: rule).
 func (h Hook) RulePath() string { return filepath.Join(h.Dir, "rule.md") }
@@ -167,8 +182,11 @@ func checkHook(p *Pack, name string, rep *Report) {
 			rep.errorf(file, "invalid match.tool %q (valid: %s)", t, strings.Join(HookTools, ", "))
 		}
 	}
-	if (len(h.Match.Tool) > 0 || len(h.Match.Path) > 0) && h.Event != "pre_tool" && h.Event != "post_tool" {
-		rep.errorf(file, "match only applies to pre_tool and post_tool")
+	if (len(h.Match.Tool) > 0 || len(h.Match.Path) > 0) && !IsToolEvent(h.Event) {
+		rep.errorf(file, "match only applies to pre_tool, post_tool and post_tool_failure")
+	}
+	if !contains(HookInputs, h.Input) {
+		rep.errorf(file, "invalid input %q (use normalized or raw)", h.Input)
 	}
 	if h.Run == "" || !safeRel(h.Run) {
 		rep.errorf(file, "run %q must be a relative path inside the hook (e.g. ./run.sh)", h.Run)

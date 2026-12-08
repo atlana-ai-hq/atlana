@@ -232,9 +232,9 @@ func TestHookValidation(t *testing.T) {
 	writeFile(t, filepath.Join(dir, "hooks", "guard", "run.sh"), "#!/bin/sh\nexit 0\n")
 	os.Chmod(filepath.Join(dir, "hooks", "guard", "run.sh"), 0o755)
 	writeFile(t, filepath.Join(dir, "hooks", "guard", "rule.md"), "Don't edit .plan/.\n")
-	writeFile(t, filepath.Join(dir, "hooks", "bad", "hook.yaml"), "name: bad\nevent: stop\nmatch:\n  tool: [fly]\nrun: ../escape.sh\ntimeout: 99\nfallback: rule\n")
+	writeFile(t, filepath.Join(dir, "hooks", "bad", "hook.yaml"), "name: bad\nevent: stop\nmatch:\n  tool: [fly]\nrun: ../escape.sh\ntimeout: 99\nfallback: rule\ninput: verbatim\n")
 	_, rep, _ := Load(dir)
-	for _, want := range []string{`invalid match.tool "fly"`, "match only applies to pre_tool", `run "../escape.sh"`, "timeout must", "fallback: rule needs hooks/bad/rule.md"} {
+	for _, want := range []string{`invalid match.tool "fly"`, "match only applies to pre_tool", `run "../escape.sh"`, "timeout must", "fallback: rule needs hooks/bad/rule.md", `invalid input "verbatim"`} {
 		if !hasIssue(rep, want) {
 			t.Errorf("missing %q: %+v", want, rep.Issues)
 		}
@@ -243,6 +243,15 @@ func TestHookValidation(t *testing.T) {
 		if strings.Contains(is.File, "guard") {
 			t.Errorf("guard is valid: %v", is)
 		}
+	}
+
+	writeFile(t, filepath.Join(dir, "hooks", "guard", "hook.yaml"), "name: guard\nevent: post_tool_failure\nmatch:\n  tool: [shell]\nrun: ./run.sh\ninput: raw\nfallback: rule\n")
+	if _, rep, _ := Load(dir); hasIssueIn(rep, "guard") {
+		t.Errorf("raw post_tool_failure hook is valid: %+v", rep.Issues)
+	}
+	writeFile(t, filepath.Join(dir, "hooks", "guard", "hook.yaml"), "name: guard\nevent: session_end\nrun: ./run.sh\ninput: raw\nfallback: rule\n")
+	if _, rep, _ := Load(dir); hasIssueIn(rep, "guard") {
+		t.Errorf("session_end hook is valid: %+v", rep.Issues)
 	}
 
 	writeFile(t, filepath.Join(dir, "hooks", "guard", "run.sh"), "#!/bin/sh\n")
@@ -317,4 +326,13 @@ func TestCommandValidation(t *testing.T) {
 	if err != nil || c.Description != "Ok." || c.ArgumentHint != "[x]" || c.Body != "Do $ARGUMENTS.\n" {
 		t.Fatalf("%+v %v", c, err)
 	}
+}
+
+func hasIssueIn(rep *Report, file string) bool {
+	for _, is := range rep.Issues {
+		if strings.Contains(is.File, file) {
+			return true
+		}
+	}
+	return false
 }

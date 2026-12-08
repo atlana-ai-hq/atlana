@@ -118,3 +118,33 @@ func TestNormalizeAntigravity(t *testing.T) {
 		t.Fatalf("%+v", ev)
 	}
 }
+
+func TestDispatchRawInput(t *testing.T) {
+	dir := t.TempDir()
+	rawOut := filepath.Join(t.TempDir(), "raw.json")
+	normOut := filepath.Join(t.TempDir(), "norm.json")
+	installHook(t, dir, "p", "rec", "name: rec\nevent: post_tool_failure\ninput: raw\nrun: ./run.sh\n", "#!/bin/sh\ncat > "+rawOut+"\n")
+	installHook(t, dir, "p", "norm", "name: norm\nevent: post_tool_failure\nrun: ./run.sh\n", "#!/bin/sh\ncat > "+normOut+"\n")
+	raw := []byte(`{"session_id":"s1","tool_use_id":"t1","tool_name":"Bash","error":"Exit code 1"}`)
+	ev := Event{Event: "post_tool_failure", Agent: "claude", Tool: "shell", Raw: raw}
+	var errb bytes.Buffer
+	if code := Dispatch(dir, ev, &errb); code != 0 {
+		t.Fatalf("code %d: %s", code, errb.String())
+	}
+	if b, _ := os.ReadFile(rawOut); string(b) != string(raw) {
+		t.Fatalf("raw hook got %s", b)
+	}
+	if b, _ := os.ReadFile(normOut); strings.Contains(string(b), "session_id") || !strings.Contains(string(b), `"event":"post_tool_failure"`) {
+		t.Fatalf("normalized hook got %s", b)
+	}
+}
+
+func TestRawWithoutPayloadFallsBackToNormalized(t *testing.T) {
+	dir := t.TempDir()
+	out := filepath.Join(t.TempDir(), "in.json")
+	installHook(t, dir, "p", "rec", "name: rec\nevent: session_end\ninput: raw\nrun: ./run.sh\n", "#!/bin/sh\ncat > "+out+"\n")
+	Dispatch(dir, Event{Event: "session_end", Agent: "claude"}, &bytes.Buffer{})
+	if b, _ := os.ReadFile(out); !strings.Contains(string(b), `"event":"session_end"`) {
+		t.Fatalf("got %s", b)
+	}
+}

@@ -53,6 +53,9 @@ func (e Entry) Key() string { return e.Pack + "|" + e.Agent + "|" + e.Module }
 type Lock struct {
 	Version int     `json:"version"`
 	Entries []Entry `json:"entries"`
+	// Created lists agent config files that didn't exist until atlana merged
+	// an item into them; uninstall deletes such a file once it is empty again.
+	Created []string `json:"created,omitempty"`
 }
 
 // Path returns the user lockfile: $XDG_CONFIG_HOME/atlana/atlana.lock or ~/.config/atlana/atlana.lock.
@@ -105,6 +108,37 @@ func (l *Lock) Put(e Entry) {
 		}
 	}
 	l.Entries = append(l.Entries, e)
+}
+
+// MarkCreated records that atlana created the config file at path.
+func (l *Lock) MarkCreated(path string) {
+	if !l.WasCreated(path) {
+		l.Created = append(l.Created, path)
+	}
+}
+
+// WasCreated says whether atlana created the config file at path.
+func (l *Lock) WasCreated(path string) bool {
+	for _, p := range l.Created {
+		if p == path {
+			return true
+		}
+	}
+	return false
+}
+
+// ForgetCreated drops path from Created.
+func (l *Lock) ForgetCreated(path string) {
+	out := l.Created[:0]
+	for _, p := range l.Created {
+		if p != path {
+			out = append(out, p)
+		}
+	}
+	l.Created = out
+	if len(l.Created) == 0 {
+		l.Created = nil
+	}
 }
 
 // Delete removes the entry.

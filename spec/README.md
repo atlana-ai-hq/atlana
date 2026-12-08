@@ -81,16 +81,19 @@ They follow the Agent Skills spec with no extensions:
 
 ```yaml
 name: protect-plan-files     # equal to the hooks/<name>/ directory
-event: pre_tool              # pre_tool | post_tool | prompt_submit | session_start | stop
-match:                       # only in pre_tool and post_tool; empty = everything
+event: pre_tool              # pre_tool | post_tool | post_tool_failure | prompt_submit | session_start | stop | session_end
+match:                       # only in pre_tool, post_tool and post_tool_failure; empty = everything
   tool: [edit, write]        # shell | edit | write | read | mcp
   path: [".plan/**"]         # globs relative to the project (*, ?, **)
 run: ./run.sh                # relative to the hook, executable; gets the normalized JSON on stdin
 timeout: 10                  # 1 to 60 seconds (default 30)
 fallback: rule               # agent without hooks: rule (uses the rule.md next to it) | skip (default) | fail
+input: normalized            # normalized (default) | raw: the agent's own payload, unchanged
 ```
 
 The script gets `{"event","agent","tool","path","command","prompt","cwd"}` on stdin. **Exit 2 denies the action**, and stderr becomes the reason shown to the agent; any other error or a timeout only produces a warning. Stdout is discarded.
+
+With `input: raw` the script gets the agent's own payload instead, byte for byte (for Claude Code, its hook JSON with `session_id`, `tool_response` and so on). Use it for tools that need fields the normalized JSON drops, such as session recorders; the script then depends on that agent's format. `match` still works, on the normalized fields. `post_tool_failure` and `session_end` exist only in Claude Code (`PostToolUseFailure`, `SessionEnd`); other agents skip them with a note in the plan (ADR 0021).
 
 **Hooks are never installed silently.** An `install` without `--only` skips the hooks with a warning; you need `--only hooks`, and the plan says what will run.
 
@@ -116,7 +119,7 @@ Every implementation of the CLI must honor:
 1. **Plan before applying.** `install` and `uninstall` show every file they'll create, update or remove. `--dry-run` stops there; without a terminal, they apply only with `--yes`.
 2. **Never overwrite what isn't Atlana's.** An existing file is only updated if `atlana.lock` says it's ours **and** the hash matches (nobody edited it). Otherwise it's a conflict and nothing is written.
 3. **Lockfile.** `~/.config/atlana/atlana.lock` (`user` scope, honors `XDG_CONFIG_HOME`) or `./atlana.lock` (`project` scope), with pack, version, source, agent, module and the `sha256` of each file. Items kept inside files that aren't Atlana's (MCP servers) go in `keys`: path, name and the `sha256` of the normalized value.
-4. **Exact uninstall.** It removes only files from the lock whose hash still matches. Edited files are kept, with a warning.
+4. **Exact uninstall.** It removes only files from the lock whose hash still matches. Edited files are kept, with a warning. An agent config that didn't exist before atlana merged an item into it is listed in the lock's `created`, and uninstall deletes it once nothing but empty containers is left (a file the user added their own settings to stays).
 5. **Secrets are never written.** Manifests list variable names, and in `mcp.json` the values of `env` and `headers` can only be `${NAME}` (headers also accept `Bearer ${NAME}`). A literal value is an error in `validate`.
 6. **Non-destructive merge.** Agent configs are edited one server at a time; the other keys and servers stay as they were. If the file changed between the plan and the apply, nothing is written to it.
 
@@ -168,7 +171,7 @@ In Codex, if `config.toml` declares `mcp_servers` some other way (an `[mcp_serve
 
 | Agent | Subagents | Hooks |
 |---|---|---|
-| Claude Code (`claude`) | `.claude/agents/<name>.md` (tools `Read, Grep…`; model `inherit/haiku/opus`) | `.claude/settings.json` → `hooks` (`PreToolUse`, `PostToolUse`, `UserPromptSubmit`, `SessionStart`, `Stop`) |
+| Claude Code (`claude`) | `.claude/agents/<name>.md` (tools `Read, Grep…`; model `inherit/haiku/opus`) | `.claude/settings.json` → `hooks` (`PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `UserPromptSubmit`, `SessionStart`, `Stop`, `SessionEnd`) |
 | Antigravity (`antigravity`) | `~/.gemini/config/agents/<name>/agent.md` or `.agents/agents/<name>/agent.md` (`subagent: true`, `mainAgent: false`; tools `read_file`, `edit_file`, `write_file`, `run_command`, `search_web`; no `tools` in the pack = the full list; `model` stays the session's, with a warning) | `hooks.json` in the same root, in a hook named `atlana` (`PreToolUse`, `PostToolUse`, `SessionStart`, `Stop`; no `prompt_submit`). The `PreToolUse`/`PostToolUse` `matcher` is the union of the tools the installed hooks filter on (e.g. `run_command` for `tool: [shell]`), or `*` if some hook doesn't filter; the other tools don't even call the dispatcher. The dispatcher answers with JSON on stdout: `{"decision":"deny"}` when a hook denies in `pre_tool`, `{"decision":"ask"}` when none does (Antigravity treats no decision as a denial; `ask` hands the call back to the normal permission flow) and `{}` in the other events; never `allow` |
 | OpenCode (`opencode`) | `$XDG_CONFIG_HOME/opencode/agents/<name>.md` or `.opencode/agents/<name>.md` (`mode: subagent`; `permission` with `edit`, `bash`, `webfetch`; `shell:readonly` becomes `bash: ask`; read and search always allowed; `fast`/`smart` use the session's model) | one generated plugin per pack in `$XDG_CONFIG_HOME/opencode/plugins/atlana-<pack>.js` (or `.opencode/plugins/`), which calls `atlana hook dispatch --pack <pack>`: `tool.execute.before` (denies with exit 2), `tool.execute.after`, `session.created`, `session.idle`; no `prompt_submit` |
 | Cursor (`cursor`) | `.cursor/agents/<name>.md` (`model: inherit`; no tool list: `readonly: true` when the pack asks for no `edit`, `write` or `shell`, otherwise every tool of the session, with a warning). Cursor also reads `.claude/agents`: if the pack goes to Claude Code in the same scope, nothing is written to `.cursor/agents` | no hooks (`fallback`) |

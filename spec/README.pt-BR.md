@@ -83,16 +83,19 @@ Seguem a spec Agent Skills sem extensões:
 
 ```yaml
 name: protect-plan-files     # igual ao diretório hooks/<nome>/
-event: pre_tool              # pre_tool | post_tool | prompt_submit | session_start | stop
-match:                       # só em pre_tool e post_tool; vazio = tudo
+event: pre_tool              # pre_tool | post_tool | post_tool_failure | prompt_submit | session_start | stop | session_end
+match:                       # só em pre_tool, post_tool e post_tool_failure; vazio = tudo
   tool: [edit, write]        # shell | edit | write | read | mcp
   path: [".plan/**"]         # globs relativos ao projeto (*, ?, **)
 run: ./run.sh                # relativo ao hook, executável; recebe o JSON normalizado no stdin
 timeout: 10                  # 1 a 60 segundos (padrão 30)
 fallback: rule               # agente sem hooks: rule (usa rule.md ao lado) | skip (padrão) | fail
+input: normalized            # normalized (padrão) | raw: o payload do próprio agente, sem mudança
 ```
 
 O script recebe no stdin `{"event","agent","tool","path","command","prompt","cwd"}`. **Exit 2 nega a ação**, e o stderr vira o motivo mostrado ao agente; qualquer outro erro ou estouro de tempo só gera aviso. O stdout é descartado.
+
+Com `input: raw` o script recebe o payload do próprio agente, byte a byte (no Claude Code, o JSON do hook com `session_id`, `tool_response` etc.). Use para ferramentas que precisam de campos que o JSON normalizado descarta, como gravadores de sessão; o script passa a depender do formato daquele agente. O `match` continua valendo, sobre os campos normalizados. `post_tool_failure` e `session_end` só existem no Claude Code (`PostToolUseFailure`, `SessionEnd`); os outros agentes pulam esses eventos com uma nota no plano (ADR 0021).
 
 **Hooks nunca entram em silêncio.** Um `install` sem `--only` pula os hooks com um aviso; é preciso `--only hooks`, e o plano diz o que vai rodar.
 
@@ -118,7 +121,7 @@ Toda implementação da CLI precisa respeitar:
 1. **Plano antes de aplicar.** `install` e `uninstall` mostram cada arquivo que vão criar, atualizar ou remover. `--dry-run` para aí; sem terminal, só aplica com `--yes`.
 2. **Nunca sobrescrever o que não é do Atlana.** Um arquivo que já existe só é atualizado se o `atlana.lock` diz que é nosso **e** o hash bate (ninguém editou). Senão é conflito e nada é escrito.
 3. **Lockfile.** `~/.config/atlana/atlana.lock` (escopo `user`, respeita `XDG_CONFIG_HOME`) ou `./atlana.lock` (escopo `project`), com pack, versão, origem, agente, módulo e `sha256` de cada arquivo. Itens mantidos dentro de arquivos que não são do Atlana (servidores MCP) ficam em `keys`: caminho, nome e `sha256` do valor normalizado.
-4. **Uninstall exato.** Remove só arquivos do lock cujo hash ainda bate. Arquivos editados são mantidos e avisados.
+4. **Uninstall exato.** Remove só arquivos do lock cujo hash ainda bate. Arquivos editados são mantidos e avisados. Uma config de agente que não existia antes de o atlana mesclar um item nela fica listada em `created` no lock, e o uninstall a apaga quando só sobram contêineres vazios (um arquivo em que a pessoa pôs configurações próprias fica).
 5. **Segredos nunca são gravados.** Manifestos listam nomes de variáveis, e em `mcp.json` os valores de `env` e `headers` só podem ser `${NOME}` (headers aceitam também `Bearer ${NOME}`). Valor literal é erro no `validate`.
 6. **Merge não destrutivo.** Configs de agentes são editadas servidor a servidor; as outras chaves e servidores ficam como estavam. Se o arquivo mudou entre o plano e o apply, nada é gravado nele.
 
@@ -170,7 +173,7 @@ No Codex, se o `config.toml` declara `mcp_servers` de outro jeito (tabela `[mcp_
 
 | Agente | Subagents | Hooks |
 |---|---|---|
-| Claude Code (`claude`) | `.claude/agents/<nome>.md` (tools `Read, Grep…`; model `inherit/haiku/opus`) | `.claude/settings.json` → `hooks` (`PreToolUse`, `PostToolUse`, `UserPromptSubmit`, `SessionStart`, `Stop`) |
+| Claude Code (`claude`) | `.claude/agents/<nome>.md` (tools `Read, Grep…`; model `inherit/haiku/opus`) | `.claude/settings.json` → `hooks` (`PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `UserPromptSubmit`, `SessionStart`, `Stop`, `SessionEnd`) |
 | Antigravity (`antigravity`) | `~/.gemini/config/agents/<nome>/agent.md` ou `.agents/agents/<nome>/agent.md` (`subagent: true`, `mainAgent: false`; tools `read_file`, `edit_file`, `write_file`, `run_command`, `search_web`; sem `tools` no pack = lista completa; `model` fica o da sessão, com aviso) | `hooks.json` da mesma raiz, hook nomeado `atlana` (`PreToolUse`, `PostToolUse`, `SessionStart`, `Stop`; sem `prompt_submit`). O `matcher` de `PreToolUse`/`PostToolUse` é a união das ferramentas que os hooks instalados filtram (ex.: `run_command` para `tool: [shell]`), ou `*` se algum hook não filtra; as outras ferramentas nem chamam o dispatcher. O dispatcher responde em JSON no stdout: `{"decision":"deny"}` quando um hook nega em `pre_tool`, `{"decision":"ask"}` quando nenhum nega (o Antigravity trata a falta de decisão como negação; `ask` devolve ao fluxo normal de permissões) e `{}` nos outros eventos; nunca `allow` |
 | OpenCode (`opencode`) | `$XDG_CONFIG_HOME/opencode/agents/<nome>.md` ou `.opencode/agents/<nome>.md` (`mode: subagent`; `permission` com `edit`, `bash`, `webfetch`; `shell:readonly` vira `bash: ask`; leitura e busca sempre liberadas; `fast`/`smart` usam o modelo da sessão) | plugin gerado por pack em `$XDG_CONFIG_HOME/opencode/plugins/atlana-<pack>.js` (ou `.opencode/plugins/`), que chama `atlana hook dispatch --pack <pack>`: `tool.execute.before` (nega com exit 2), `tool.execute.after`, `session.created`, `session.idle`; sem `prompt_submit` |
 | Cursor (`cursor`) | `.cursor/agents/<nome>.md` (`model: inherit`; sem lista de ferramentas: `readonly: true` quando o pack não pede `edit`, `write` nem `shell`, senão todas as da sessão, com aviso). O Cursor também lê `.claude/agents`: se o pack vai para o Claude Code no mesmo escopo, nada é gravado em `.cursor/agents` | sem hooks (`fallback`) |

@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -715,6 +716,23 @@ func Apply(plan *Plan, now time.Time) error {
 		}
 	}
 	for path, content := range final {
+		created := false
+		for _, a := range plan.Actions {
+			if a.Path == path && a.Key != "" && a.Base == "" && a.Op != OpRemove && a.Op != OpUnchanged {
+				created = true
+			}
+		}
+		if created {
+			lock.MarkCreated(path)
+		}
+		// A config atlana created and that is empty again goes away with the last item.
+		if plan.Kind == KindUninstall && lock.WasCreated(path) && emptyConfig(path, content) {
+			if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+				return err
+			}
+			lock.ForgetCreated(path)
+			continue
+		}
 		if err := writeConfig(path, content); err != nil {
 			return err
 		}
@@ -895,6 +913,46 @@ func writeConfig(dst string, content []byte) error {
 		mode = st.Mode().Perm()
 	}
 	return writeAtomic(dst, bytes.NewReader(content), mode)
+}
+
+// emptyConfig says whether a merged config holds nothing but empty
+// containers ({"hooks": {}}, an empty TOML table…), i.e. only what atlana's
+// own merges left behind.
+func emptyConfig(path string, content []byte) bool {
+	if strings.HasSuffix(path, ".toml") {
+		for _, line := range strings.Split(string(content), "\n") {
+			line = strings.TrimSpace(line)
+			if line != "" && !strings.HasPrefix(line, "#") && !(strings.HasPrefix(line, "[") && strings.HasSuffix(line, "]")) {
+				return false
+			}
+		}
+		return true
+	}
+	var v any
+	if err := json.Unmarshal(content, &v); err != nil {
+		return false
+	}
+	var empty func(any) bool
+	empty = func(v any) bool {
+		switch x := v.(type) {
+		case map[string]any:
+			for _, c := range x {
+				if !empty(c) {
+					return false
+				}
+			}
+			return true
+		case []any:
+			for _, c := range x {
+				if !empty(c) {
+					return false
+				}
+			}
+			return true
+		}
+		return false
+	}
+	return empty(v)
 }
 
 // writeFile writes generated content atomically.
