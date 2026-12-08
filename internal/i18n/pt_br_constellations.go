@@ -28,6 +28,7 @@ func init() {
 		"can't read catalogue %s: %w":                                                                                 "não foi possível ler o catálogo %s: %w",
 		"check the format and in-repo entries only; download nothing":                                                 "verifica só o formato e os itens do próprio repo; não baixa nada",
 		"duplicate script name %q":                                                                                    "nome de script repetido %q",
+		"the namespace shared is reserved; use mode: shared to write to it":                                           "o namespace shared é reservado; use mode: shared para gravar nele",
 		"give either command or pack, not both":                                                                       "informe command ou pack, não os dois",
 		"moon.yaml's name is %q; the entry must use the same name":                                                    "o name do moon.yaml é %q; o item precisa usar o mesmo nome",
 		"no %s in %s":                         "não há %s em %s",

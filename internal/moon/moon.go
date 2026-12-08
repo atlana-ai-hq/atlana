@@ -53,6 +53,10 @@ type Moon struct {
 			Command string `yaml:"command"`
 		} `yaml:"mcp"`
 	} `yaml:"tools"`
+	Memory *struct {
+		Mode      string `yaml:"mode"`
+		Namespace string `yaml:"namespace"`
+	} `yaml:"memory"`
 }
 
 // Issue is one problem, with the field it is about ("" for the file).
@@ -194,6 +198,10 @@ func Check(dir string) (Moon, []Issue) {
 		if def, ok := mj.MCPServers[srv.Server]; !ok || def.Command == "" {
 			add(field, i18n.Sprintf("pack %q has no MCP server %q", srv.Pack, srv.Server))
 		}
+	}
+	// The schema rejects these too; this says why in plain words.
+	if m.Memory != nil && m.Memory.Namespace == "shared" {
+		add("memory.namespace", i18n.T("the namespace shared is reserved; use mode: shared to write to it"))
 	}
 	names := map[string]bool{}
 	for i, s := range m.Scripts {
