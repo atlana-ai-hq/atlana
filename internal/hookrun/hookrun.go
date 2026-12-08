@@ -19,6 +19,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -36,9 +37,23 @@ type Event struct {
 	Prompt  string `json:"prompt,omitempty"`
 	Cwd     string `json:"cwd,omitempty"`
 
+	// Session context, so a hook can group events without the native payload
+	// (ADR 0022). Empty when the agent doesn't send it; never guessed.
+	SessionID string `json:"session_id,omitempty"`
+	TS        string `json:"ts,omitempty"`        // the agent's timestamp, as sent
+	ToolName  string `json:"tool_name,omitempty"` // the agent's own tool name
+	Outcome   string `json:"outcome,omitempty"`   // post_tool: "ok"; post_tool_failure: "error"
+	ExitCode  *int   `json:"exit_code,omitempty"` // when the agent or the error text gives it
+	Error     string `json:"error,omitempty"`     // error text, capped at MaxError bytes
+
 	// Raw is the agent's own payload, given as is to hooks with input: raw.
 	Raw []byte `json:"-"`
 }
+
+// MaxError caps Event.Error.
+const MaxError = 2048
+
+var exitCodeRE = regexp.MustCompile(`(?i)exit (?:code|status) (-?\d+)`)
 
 // Normalize converts the native payload. toolCategory comes from the agent's adapter.
 func Normalize(agent, event string, payload map[string]any, toolCategory func(string) string) Event {
@@ -53,8 +68,11 @@ func Normalize(agent, event string, payload map[string]any, toolCategory func(st
 	}
 	ev.Cwd = str(payload, "cwd")
 	ev.Prompt = str(payload, "prompt")
+	ev.SessionID = str(payload, "session_id", "sessionId", "conversation_id", "conversationId", "trajectoryId")
+	ev.TS = str(payload, "timestamp", "ts")
 	if name := str(payload, "tool_name"); name != "" {
 		ev.Tool = toolCategory(name)
+		ev.ToolName = name
 	}
 	if in, ok := payload["tool_input"].(map[string]any); ok {
 		ev.Path = str(in, "file_path", "filePath", "path", "absolute_path", "notebook_path")
@@ -64,6 +82,7 @@ func Normalize(agent, event string, payload map[string]any, toolCategory func(st
 	if tc, ok := payload["toolCall"].(map[string]any); ok {
 		if name := str(tc, "name"); name != "" {
 			ev.Tool = toolCategory(name)
+			ev.ToolName = name
 		}
 		if args, ok := tc["args"].(map[string]any); ok {
 			ev.Path = str(args, "TargetFile", "AbsolutePath", "Path")
@@ -72,6 +91,24 @@ func Normalize(agent, event string, payload map[string]any, toolCategory func(st
 	}
 	if ev.Prompt == "" {
 		ev.Prompt = str(payload, "lastUserInput")
+	}
+	switch event {
+	case "post_tool":
+		ev.Outcome = "ok"
+	case "post_tool_failure":
+		ev.Outcome = "error"
+		ev.Error = str(payload, "error", "error_message")
+		if len(ev.Error) > MaxError {
+			ev.Error = ev.Error[:MaxError]
+		}
+	}
+	if n, ok := payload["exit_code"].(float64); ok {
+		c := int(n)
+		ev.ExitCode = &c
+	} else if m := exitCodeRE.FindStringSubmatch(ev.Error); m != nil {
+		if c, err := strconv.Atoi(m[1]); err == nil {
+			ev.ExitCode = &c
+		}
 	}
 	if ev.Path != "" && ev.Cwd != "" && filepath.IsAbs(ev.Path) {
 		if rel, err := filepath.Rel(ev.Cwd, ev.Path); err == nil && !strings.HasPrefix(rel, "..") {

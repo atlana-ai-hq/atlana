@@ -134,7 +134,7 @@ func TestDispatchRawInput(t *testing.T) {
 	if b, _ := os.ReadFile(rawOut); string(b) != string(raw) {
 		t.Fatalf("raw hook got %s", b)
 	}
-	if b, _ := os.ReadFile(normOut); strings.Contains(string(b), "session_id") || !strings.Contains(string(b), `"event":"post_tool_failure"`) {
+	if b, _ := os.ReadFile(normOut); strings.Contains(string(b), "tool_use_id") || !strings.Contains(string(b), `"event":"post_tool_failure"`) {
 		t.Fatalf("normalized hook got %s", b)
 	}
 }
@@ -146,5 +146,30 @@ func TestRawWithoutPayloadFallsBackToNormalized(t *testing.T) {
 	Dispatch(dir, Event{Event: "session_end", Agent: "claude"}, &bytes.Buffer{})
 	if b, _ := os.ReadFile(out); !strings.Contains(string(b), `"event":"session_end"`) {
 		t.Fatalf("got %s", b)
+	}
+}
+
+func TestNormalizeSessionFields(t *testing.T) {
+	cat := func(n string) string { return map[string]string{"Bash": "shell"}[n] }
+	ev := Normalize("claude", "post_tool_failure", map[string]any{
+		"session_id": "s1", "cwd": "/p", "tool_name": "Bash", "error": "Exit code 2\nboom",
+	}, cat)
+	if ev.SessionID != "s1" || ev.ToolName != "Bash" || ev.Tool != "shell" || ev.Outcome != "error" || ev.ExitCode == nil || *ev.ExitCode != 2 || ev.Error != "Exit code 2\nboom" {
+		t.Fatalf("%+v", ev)
+	}
+	ev = Normalize("claude", "post_tool", map[string]any{"session_id": "s1", "tool_name": "Bash"}, cat)
+	if ev.Outcome != "ok" || ev.ExitCode != nil || ev.Error != "" {
+		t.Fatalf("%+v", ev)
+	}
+	ev = Normalize("antigravity", "post_tool", map[string]any{"conversationId": "c9", "timestamp": "2026-12-08T10:00:00Z", "toolCall": map[string]any{"name": "run_command"}}, cat)
+	if ev.SessionID != "c9" || ev.TS != "2026-12-08T10:00:00Z" || ev.ToolName != "run_command" {
+		t.Fatalf("%+v", ev)
+	}
+	long := strings.Repeat("x", MaxError+10)
+	if ev := Normalize("claude", "post_tool_failure", map[string]any{"error": long}, cat); len(ev.Error) != MaxError {
+		t.Fatalf("not capped: %d", len(ev.Error))
+	}
+	if ev := Normalize("claude", "prompt_submit", map[string]any{"prompt": "hi"}, cat); ev.SessionID != "" || ev.TS != "" || ev.Outcome != "" {
+		t.Fatalf("must not guess: %+v", ev)
 	}
 }
