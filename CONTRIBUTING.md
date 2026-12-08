@@ -16,8 +16,8 @@ You need Go 1.24+.
 gofmt -l .                       # must print nothing
 go vet ./...
 go test -race ./...
-go run ./cmd/atlana validate packs
-go run ./cmd/atlana validate templates
+go run ./cmd/station validate packs
+go run ./cmd/station validate templates
 ```
 
 [`AGENTS.md`](AGENTS.md) has the map of the code and the rules every change follows. The most important ones:

@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/atlana-ai-hq/atlana/internal/i18n"
+	"github.com/atlana-ai-hq/station/internal/i18n"
 )
 
 // RuleFile is one of the pack's rule files (e.g. AGENTS.md), already read.

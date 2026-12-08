@@ -8,9 +8,9 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/atlana-ai-hq/atlana/internal/constellations"
-	"github.com/atlana-ai-hq/atlana/internal/i18n"
-	"github.com/atlana-ai-hq/atlana/internal/source"
+	"github.com/atlana-ai-hq/station/internal/constellations"
+	"github.com/atlana-ai-hq/station/internal/i18n"
+	"github.com/atlana-ai-hq/station/internal/source"
 )
 
 // catalogueSources is ATLANA_CONSTELLATIONS (comma-separated), else the
@@ -95,7 +95,7 @@ func (a *App) constellationsSearch(args []string) error {
 		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", f.Name, f.Kind, f.Description, strings.TrimPrefix(f.Catalogue, "github:"))
 	}
 	tw.Flush()
-	fmt.Fprintln(a.Stdout, i18n.T("Packs: `atlana install <name>`. Moons: `moons add <name>`. A name in several catalogues: owner/repo/name."))
+	fmt.Fprintln(a.Stdout, i18n.T("Packs: `station install <name>`. Moons: `moons add <name>`. A name in several catalogues: owner/repo/name."))
 	return nil
 }
 

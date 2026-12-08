@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os/exec"
 
-	"github.com/atlana-ai-hq/atlana/internal/i18n"
+	"github.com/atlana-ai-hq/station/internal/i18n"
 )
 
 // moonsSite is where moons is installed from.
@@ -22,9 +22,9 @@ func (a *App) moons(args []string) int {
 	path, err := exec.LookPath("moons")
 	if err != nil {
 		if errors.Is(err, exec.ErrDot) {
-			fmt.Fprintln(a.Stderr, i18n.T("atlana: refusing to run a moons from the current folder; install moons on your PATH"))
+			fmt.Fprintln(a.Stderr, i18n.T("station: refusing to run a moons from the current folder; install moons on your PATH"))
 		}
-		fmt.Fprintln(a.Stderr, i18n.T("moons isn't installed. It runs your moons; atlana only creates and checks them."))
+		fmt.Fprintln(a.Stderr, i18n.T("moons isn't installed. It runs your moons; station only creates and checks them."))
 		fmt.Fprintln(a.Stderr, i18n.Sprintf("Install it: %s", moonsSite))
 		return 127
 	}

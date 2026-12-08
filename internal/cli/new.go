@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/atlana-ai-hq/atlana/internal/i18n"
-	"github.com/atlana-ai-hq/atlana/internal/moon"
+	"github.com/atlana-ai-hq/station/internal/i18n"
+	"github.com/atlana-ai-hq/station/internal/moon"
 )
 
 // strList is a repeatable string flag (--task, --channel).

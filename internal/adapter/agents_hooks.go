@@ -5,11 +5,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/atlana-ai-hq/atlana/internal/i18n"
+	"github.com/atlana-ai-hq/station/internal/i18n"
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/atlana-ai-hq/atlana/internal/manifest"
+	"github.com/atlana-ai-hq/station/internal/manifest"
 )
 
 // AgentsAdapter is implemented by adapters that install subagents.

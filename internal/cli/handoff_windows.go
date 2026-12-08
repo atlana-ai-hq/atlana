@@ -9,7 +9,7 @@ import (
 	"os/exec"
 	"os/signal"
 
-	"github.com/atlana-ai-hq/atlana/internal/i18n"
+	"github.com/atlana-ai-hq/station/internal/i18n"
 )
 
 // handOff runs moons with atlana's streams and returns its exit code.
@@ -26,7 +26,7 @@ func (a *App) handOff(path string, args []string) int {
 		return exit.ExitCode()
 	}
 	if err != nil {
-		fmt.Fprintln(a.Stderr, i18n.Sprintf("atlana: can't run moons: %v", err))
+		fmt.Fprintln(a.Stderr, i18n.Sprintf("station: can't run moons: %v", err))
 		return 1
 	}
 	return 0

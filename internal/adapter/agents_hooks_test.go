@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/atlana-ai-hq/atlana/internal/manifest"
+	"github.com/atlana-ai-hq/station/internal/manifest"
 )
 
 func sub(tools []string, model string) manifest.Subagent {

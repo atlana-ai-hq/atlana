@@ -4,11 +4,11 @@ Instructions for coding agents (and people) who edit this repository.
 
 ## What it is
 
-A Go CLI (`cmd/atlana`) that validates packs in the Atlana format and installs them into AI agents. The spec lives in `spec/`; the schema `spec/schemas/atlana.schema.json` is embedded in the CLI through `spec/spec.go`.
+A Go CLI (`cmd/station`) that validates packs in the Atlana format and installs them into AI agents. The spec lives in `spec/`; the schema `spec/schemas/atlana.schema.json` is embedded in the CLI through `spec/spec.go`.
 
 ## Map
 
-- `cmd/atlana/`: `main`; it only builds the `cli.App` with the real environment and picks the language.
+- `cmd/station/`: `main`; it only builds the `cli.App` with the real environment and picks the language.
 - `internal/cli/`: the commands (standard library `flag`, no framework).
 - `internal/i18n/`: message translation. English is the source text and the catalog key; `pt_br_*.go` holds the Brazilian Portuguese catalog.
 - `internal/manifest/`: loads `atlana.yaml`, validates it against the schema and validates `SKILL.md`.
@@ -33,9 +33,9 @@ A Go CLI (`cmd/atlana`) that validates packs in the Atlana format and installs t
 gofmt -l .                       # must print nothing
 go vet ./...
 go test -race ./...
-go run ./cmd/atlana validate packs
-go run ./cmd/atlana validate templates
-go run ./cmd/atlana scan .         # private names from ~/.config/atlana/private-names.txt
+go run ./cmd/station validate packs
+go run ./cmd/station validate templates
+go run ./cmd/station scan .         # private names from ~/.config/atlana/private-names.txt
 ```
 
 ## Rules

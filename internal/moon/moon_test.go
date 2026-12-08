@@ -28,7 +28,7 @@ func TestValidMoon(t *testing.T) {
 		"moon.yaml":              base + "skills: [skills/review]\nscripts:\n  - name: lint\n    run: scripts/lint.sh\n  - name: inline\n    run: sh -c 'go vet ./...'\ntools:\n  mcp:\n    - server: atlana\n      pack: tools\n      allow: [validate]\n",
 		"skills/review/SKILL.md": "---\nname: review\ndescription: Reviews Go code for bugs.\n---\n# Review\n",
 		"scripts/lint.sh":        "#!/bin/sh\n",
-		"packs/tools/mcp.json":   `{"mcpServers":{"atlana":{"command":"atlana","args":["mcp"]}}}`,
+		"packs/tools/mcp.json":   `{"mcpServers":{"atlana":{"command":"station","args":["mcp"]}}}`,
 	})
 	m, issues := Check(dir)
 	if len(issues) > 0 || m.Name != "moon-a" {

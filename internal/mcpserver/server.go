@@ -118,7 +118,7 @@ func (s *Server) initialize(params json.RawMessage) map[string]any {
 	return map[string]any{
 		"protocolVersion": version,
 		"capabilities":    map[string]any{"tools": map[string]any{}},
-		"serverInfo":      map[string]any{"name": "atlana", "version": s.Version},
+		"serverInfo":      map[string]any{"name": "station", "version": s.Version},
 		"instructions": "Read-only access to the atlana CLI: detect agents, validate packs, " +
 			"show what is installed and preview install plans. Nothing here writes to the agents' " +
 			"folders; to install, show the plan to the user and let them run `atlana install` themselves.",

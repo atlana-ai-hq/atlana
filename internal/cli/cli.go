@@ -1,4 +1,4 @@
-// Package cli implements the atlana commands with the standard library (flag).
+// Package cli implements the station (Atlana Station) commands with the standard library (flag).
 package cli
 
 import (
@@ -17,17 +17,17 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/atlana-ai-hq/atlana/internal/adapter"
-	"github.com/atlana-ai-hq/atlana/internal/build"
-	"github.com/atlana-ai-hq/atlana/internal/hookrun"
-	"github.com/atlana-ai-hq/atlana/internal/i18n"
-	"github.com/atlana-ai-hq/atlana/internal/installer"
-	"github.com/atlana-ai-hq/atlana/internal/manifest"
-	"github.com/atlana-ai-hq/atlana/internal/moon"
-	"github.com/atlana-ai-hq/atlana/internal/registry"
-	"github.com/atlana-ai-hq/atlana/internal/scan"
-	"github.com/atlana-ai-hq/atlana/internal/source"
-	"github.com/atlana-ai-hq/atlana/spec"
+	"github.com/atlana-ai-hq/station/internal/adapter"
+	"github.com/atlana-ai-hq/station/internal/build"
+	"github.com/atlana-ai-hq/station/internal/hookrun"
+	"github.com/atlana-ai-hq/station/internal/i18n"
+	"github.com/atlana-ai-hq/station/internal/installer"
+	"github.com/atlana-ai-hq/station/internal/manifest"
+	"github.com/atlana-ai-hq/station/internal/moon"
+	"github.com/atlana-ai-hq/station/internal/registry"
+	"github.com/atlana-ai-hq/station/internal/scan"
+	"github.com/atlana-ai-hq/station/internal/source"
+	"github.com/atlana-ai-hq/station/spec"
 )
 
 // Version is set by the release build via -ldflags "-X .../internal/cli.Version=x.y.z".
@@ -69,10 +69,10 @@ type App struct {
 // ErrUsage marks a usage error (exit 2).
 var ErrUsage = i18n.Sentinel("invalid usage")
 
-const usage = `atlana: one format, every agent.
+const usage = `station: one format, every agent.
 
 Usage:
-  atlana <command> [arguments]
+  station <command> [arguments]
 
 Commands:
   version                       show the version
@@ -159,7 +159,7 @@ func (a *App) Run(args []string) int {
 	if err == nil {
 		return 0
 	}
-	fmt.Fprintln(a.Stderr, "atlana:", err)
+	fmt.Fprintln(a.Stderr, "station:", err)
 	if errors.Is(err, ErrUsage) {
 		return 2
 	}
@@ -175,7 +175,7 @@ func (a *App) version() error {
 			}
 		}
 	}
-	fmt.Fprintf(a.Stdout, "atlana %s%s · spec %s\n", currentVersion(), commit, spec.APIVersion)
+	fmt.Fprintf(a.Stdout, "station %s%s · spec %s\n", currentVersion(), commit, spec.APIVersion)
 	return nil
 }
 
@@ -504,7 +504,7 @@ func (a *App) status() error {
 		return err
 	}
 	if len(entries) == 0 {
-		fmt.Fprintln(a.Stdout, i18n.T("Nothing installed by atlana."))
+		fmt.Fprintln(a.Stdout, i18n.T("Nothing installed by station."))
 		return nil
 	}
 	tw := tabwriter.NewWriter(a.Stdout, 0, 2, 2, ' ', 0)
@@ -540,7 +540,7 @@ func IsTerminal(f *os.File) bool {
 // It returns the exit code directly (2 = deny), skipping the usual error handling.
 func (a *App) hook(args []string) int {
 	if len(args) == 0 || args[0] != "dispatch" {
-		fmt.Fprintln(a.Stderr, i18n.T("usage: atlana hook dispatch --agent <id> --event <event> --dir <directory>"))
+		fmt.Fprintln(a.Stderr, i18n.T("usage: station hook dispatch --agent <id> --event <event> --dir <directory>"))
 		return 2
 	}
 	fs := flag.NewFlagSet("hook dispatch", flag.ContinueOnError)
@@ -550,24 +550,24 @@ func (a *App) hook(args []string) int {
 	dir := fs.String("dir", "", "directory of the installed hooks")
 	pack := fs.String("pack", "", "only this pack's hooks (agents with one plugin per pack)")
 	if err := fs.Parse(args[1:]); err != nil || *agent == "" || *event == "" || *dir == "" {
-		fmt.Fprintln(a.Stderr, i18n.T("usage: atlana hook dispatch --agent <id> --event <event> --dir <directory>"))
+		fmt.Fprintln(a.Stderr, i18n.T("usage: station hook dispatch --agent <id> --event <event> --dir <directory>"))
 		return 2
 	}
 	ad, err := adapter.Get(*agent)
 	if err != nil {
-		fmt.Fprintln(a.Stderr, "atlana hook:", err)
+		fmt.Fprintln(a.Stderr, "station hook:", err)
 		return 0 // never block the agent because of our own error
 	}
 	ha, ok := ad.(interface{ ToolCategory(string) string })
 	if !ok || !ad.Supports(manifest.ModuleHooks) {
-		fmt.Fprintln(a.Stderr, "atlana hook:", i18n.Sprintf("the agent has no hooks: %s", *agent))
+		fmt.Fprintln(a.Stderr, "station hook:", i18n.Sprintf("the agent has no hooks: %s", *agent))
 		return 0
 	}
 	payload := map[string]any{}
 	raw, err := io.ReadAll(a.Stdin)
 	if err == nil && len(bytes.TrimSpace(raw)) > 0 {
 		if err := json.Unmarshal(raw, &payload); err != nil {
-			fmt.Fprintln(a.Stderr, "atlana hook:", i18n.Sprintf("invalid payload: %v", err))
+			fmt.Fprintln(a.Stderr, "station hook:", i18n.Sprintf("invalid payload: %v", err))
 		}
 	}
 	ev := hookrun.Normalize(*agent, *event, payload, ha.ToolCategory)
@@ -710,7 +710,7 @@ func (a *App) registry(args []string) error {
 			return enc.Encode(rows)
 		}
 		if len(reg.Projects) == 0 {
-			fmt.Fprintln(a.Stdout, i18n.Sprintf("Empty registry (%s). Add one with `atlana registry add <name> github:owner/repo`.", path))
+			fmt.Fprintln(a.Stdout, i18n.Sprintf("Empty registry (%s). Add one with `station registry add <name> github:owner/repo`.", path))
 			return nil
 		}
 		tw := tabwriter.NewWriter(a.Stdout, 0, 2, 2, ' ', 0)

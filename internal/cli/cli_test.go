@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/atlana-ai-hq/atlana/internal/adapter"
-	"github.com/atlana-ai-hq/atlana/internal/i18n"
+	"github.com/atlana-ai-hq/station/internal/adapter"
+	"github.com/atlana-ai-hq/station/internal/i18n"
 )
 
 var helloPack, _ = filepath.Abs(filepath.Join("..", "..", "packs", "hello"))

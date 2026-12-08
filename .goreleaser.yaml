@@ -1,18 +1,30 @@
-# atlana release with GoReleaser v2 (https://goreleaser.com).
+# Atlana Station (station) release with GoReleaser v2 (https://goreleaser.com).
 # Local test, without publishing: goreleaser release --snapshot --clean
+# The atlana binary is a deprecated alias of station for one release cycle.
 version: 2
 
-project_name: atlana
+project_name: station
 
 before:
   hooks:
     - go mod tidy
     - go test ./...
-    - go run ./cmd/atlana validate packs
-    - go run ./cmd/atlana validate templates
+    - go run ./cmd/station validate packs
+    - go run ./cmd/station validate templates
 
 builds:
-  - id: atlana
+  - id: station
+    main: ./cmd/station
+    binary: station
+    env:
+      - CGO_ENABLED=0
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X github.com/atlana-ai-hq/station/internal/cli.Version={{ .Version }}
+  - id: atlana-alias
     main: ./cmd/atlana
     binary: atlana
     env:
@@ -22,10 +34,10 @@ builds:
     flags:
       - -trimpath
     ldflags:
-      - -s -w -X github.com/atlana-ai-hq/atlana/internal/cli.Version={{ .Version }}
+      - -s -w -X github.com/atlana-ai-hq/station/internal/cli.Version={{ .Version }}
 
 archives:
-  - id: atlana
+  - id: station
     formats: [tar.gz]
     format_overrides:
       - goos: windows
@@ -62,16 +74,16 @@ notarize:
         key: "{{ .Env.MACOS_NOTARY_KEY }}"
         wait: true
 
-# Cask in the atlana-ai-hq/homebrew-tap tap. It's published only when the token
+# Casks in the atlana-ai-hq/homebrew-tap tap. Published only when the token
 # exists (HOMEBREW_TAP_GITHUB_TOKEN in CI); the token is never in this file.
 homebrew_casks:
-  - name: atlana
+  - name: station
     repository:
       owner: atlana-ai-hq
       name: homebrew-tap
       token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
     skip_upload: '{{ if isEnvSet "HOMEBREW_TAP_GITHUB_TOKEN" }}false{{ else }}true{{ end }}'
-    homepage: https://github.com/atlana-ai-hq/atlana
-    description: One format, every agent. Installs skills, rules, MCP, subagents and hooks into AI coding agents.
+    homepage: https://github.com/atlana-ai-hq/station
+    description: Atlana Station — one format, every agent. Installs skills, rules, MCP, subagents and hooks into AI coding agents.
     license: MIT
-    binaries: [atlana]
+    binaries: [station, atlana]

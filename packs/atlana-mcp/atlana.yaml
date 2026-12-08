@@ -1,10 +1,10 @@
-# The atlana CLI as a read-only MCP server (`atlana mcp`) for every agent that takes MCP.
-# Needs `atlana` on the PATH the agent sees (e.g. `go install` puts it in $(go env GOPATH)/bin).
+# The atlana CLI as a read-only MCP server (`station mcp`) for every agent that takes MCP.
+# Needs `station` on the PATH the agent sees (e.g. `go install` puts it in $(go env GOPATH)/bin).
 apiVersion: atlana/v1
 kind: Pack
 name: atlana-mcp
 version: 0.1.0
-description: Registers the atlana CLI as a read-only MCP server, so agents can detect agents, validate packs and preview install plans.
+description: Registers the Station CLI (Atlana Station) as a read-only MCP server, so agents can detect agents, validate packs and preview install plans.
 license: MIT
 visibility: public
 authors: [atlana-ai-hq]

@@ -9,11 +9,11 @@ import (
 )
 
 func TestParse(t *testing.T) {
-	o, err := Parse("github:atlana-ai-hq/atlana//packs/hello@v0.1.0")
-	if err != nil || o.Owner != "atlana-ai-hq" || o.Repo != "atlana" || o.Path != "packs/hello" || o.Ref != "v0.1.0" {
+	o, err := Parse("github:atlana-ai-hq/station//packs/hello@v0.1.0")
+	if err != nil || o.Owner != "atlana-ai-hq" || o.Repo != "station" || o.Path != "packs/hello" || o.Ref != "v0.1.0" {
 		t.Fatalf("%+v %v", o, err)
 	}
-	if o.String() != "github:atlana-ai-hq/atlana//packs/hello@v0.1.0" || o.RepoID() != "github:atlana-ai-hq/atlana" {
+	if o.String() != "github:atlana-ai-hq/station//packs/hello@v0.1.0" || o.RepoID() != "github:atlana-ai-hq/station" {
 		t.Fatal(o.String())
 	}
 	if o, _ := Parse("github:a/b.git"); o.Repo != "b" || o.Path != "" || o.Ref != "" {
