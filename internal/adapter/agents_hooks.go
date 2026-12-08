@@ -161,3 +161,43 @@ func ShellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''
 func DispatchCommand(exe, agent, event, dir string) string {
 	return fmt.Sprintf("%s hook dispatch --agent %s --event %s --dir %s", ShellQuote(exe), agent, event, ShellQuote(filepath.Clean(dir)))
 }
+
+// codex: hooks in hooks.json in $CODEX_HOME (or ~/.codex) or <project>/.codex,
+// with Claude Code's event names and payload (checked with codex-cli 0.174.0).
+// Codex has no failure event: a failed command arrives as PostToolUse with no
+// exit code, so its outcome is "unknown" (hookrun). Codex runs a hook only
+// after the user trusts it once in Codex.
+var codexEvents = map[string]string{
+	"pre_tool": "PreToolUse", "post_tool": "PostToolUse", "prompt_submit": "UserPromptSubmit",
+	"session_start": "SessionStart", "stop": "Stop",
+}
+
+func (codex) HooksConfig(scope Scope, env Env) (ConfigFile, error) {
+	var path string
+	var err error
+	if scope == ScopeUser && env.Getenv != nil && env.Getenv("CODEX_HOME") != "" {
+		path = filepath.Join(env.Getenv("CODEX_HOME"), "hooks.json")
+	} else {
+		path, err = scopedDir(scope, env, ".codex", "hooks.json")
+	}
+	return ConfigFile{Path: path, Format: FormatJSON, Section: "hooks"}, err
+}
+func (codex) HookEvent(e string) (string, bool) { n, ok := codexEvents[e]; return n, ok }
+func (codex) ToolCategory(native string) string {
+	switch {
+	case native == "Bash" || native == "shell" || native == "exec_command":
+		return "shell"
+	case native == "apply_patch" || native == "Edit":
+		return "edit"
+	case native == "Write":
+		return "write"
+	case strings.HasPrefix(native, "mcp__"):
+		return "mcp"
+	}
+	return ""
+}
+
+// HookEntry: a matcher group without a matcher, as Codex documents it.
+func (codex) HookEntry(nativeEvent, command string) map[string]any {
+	return map[string]any{"hooks": []any{map[string]any{"type": "command", "command": command}}}
+}

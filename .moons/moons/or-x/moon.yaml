@@ -1,0 +1,11 @@
+apiVersion: moons/v1
+name: or-x
+provider: local
+endpoint: http://localhost:11434
+model: qwen3:8b
+context:
+  max_tokens: 100000
+goals:
+  purpose: Test.
+  tasks:
+    - Answer

@@ -42,7 +42,7 @@ type Event struct {
 	SessionID string `json:"session_id,omitempty"`
 	TS        string `json:"ts,omitempty"`        // the agent's timestamp, as sent
 	ToolName  string `json:"tool_name,omitempty"` // the agent's own tool name
-	Outcome   string `json:"outcome,omitempty"`   // post_tool: "ok"; post_tool_failure: "error"
+	Outcome   string `json:"outcome,omitempty"`   // post_tool: "ok" ("unknown" for codex); post_tool_failure: "error"
 	ExitCode  *int   `json:"exit_code,omitempty"` // when the agent or the error text gives it
 	Error     string `json:"error,omitempty"`     // error text, capped at MaxError bytes
 
@@ -95,6 +95,11 @@ func Normalize(agent, event string, payload map[string]any, toolCategory func(st
 	switch event {
 	case "post_tool":
 		ev.Outcome = "ok"
+		if agent == "codex" {
+			// Codex reports failed commands as PostToolUse too, without an
+			// exit code: the outcome isn't known (ADR 0022).
+			ev.Outcome = "unknown"
+		}
 	case "post_tool_failure":
 		ev.Outcome = "error"
 		ev.Error = str(payload, "error", "error_message")
