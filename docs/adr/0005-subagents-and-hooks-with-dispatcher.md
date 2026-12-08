@@ -30,4 +30,4 @@ The PRD's F7 (subagents) and F8 (hooks) need formats of their own, because there
 - The binary's path is written into the agent's config. If it changes, reinstalling updates the item. `go run` builds a temporary binary, and the plan warns.
 - `fast` and `smart` have no stable alias in Gemini yet, so they use the session's model (with a warning). In Claude they become `haiku` and `opus`.
 - With hooks and subagents implemented in two agents, ADR 0001's condition for `apiVersion: atlana/v1` is met. The promotion is a format change and is left to a separate decision.
-- Cursor and Codex get native hooks and subagents in future slices. Until then they use the fallback.
+- Cursor and Codex now have native hooks (Cursor: `.cursor/hooks.json` with `version: 1`; Codex: `.codex/hooks.json`, trust once). Subagents for both landed earlier (ADR 0016).

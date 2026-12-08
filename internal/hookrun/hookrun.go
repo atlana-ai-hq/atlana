@@ -77,6 +77,9 @@ func Normalize(agent, event string, payload map[string]any, toolCategory func(st
 	if in, ok := payload["tool_input"].(map[string]any); ok {
 		ev.Path = str(in, "file_path", "filePath", "path", "absolute_path", "notebook_path")
 		ev.Command = str(in, "command")
+		if ev.Cwd == "" {
+			ev.Cwd = str(in, "working_directory", "workingDirectory")
+		}
 	}
 	// Antigravity: {"toolCall": {"name", "args"}, "lastUserInput"}.
 	if tc, ok := payload["toolCall"].(map[string]any); ok {
@@ -87,6 +90,20 @@ func Normalize(agent, event string, payload map[string]any, toolCategory func(st
 		if args, ok := tc["args"].(map[string]any); ok {
 			ev.Path = str(args, "TargetFile", "AbsolutePath", "Path")
 			ev.Command = str(args, "CommandLine")
+		}
+	}
+	// Cursor: afterShellExecution / afterFileEdit put command and file_path at the top level.
+	if ev.Command == "" {
+		ev.Command = str(payload, "command")
+	}
+	if ev.Path == "" {
+		ev.Path = str(payload, "file_path", "filePath", "path")
+	}
+	if ev.Cwd == "" {
+		if roots, ok := payload["workspace_roots"].([]any); ok && len(roots) > 0 {
+			if s, ok := roots[0].(string); ok {
+				ev.Cwd = s
+			}
 		}
 	}
 	if ev.Prompt == "" {

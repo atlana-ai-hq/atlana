@@ -47,8 +47,20 @@ func TestHookEventsAndTools(t *testing.T) {
 	if (claude{}).ToolCategory("MultiEdit") != "edit" || (claude{}).ToolCategory("mcp__x__y") != "mcp" || (antigravity{}).ToolCategory("run_command") != "shell" {
 		t.Error("categorias")
 	}
-	if _, ok := Adapter(cursor{}).(HooksAdapter); ok {
-		t.Error("cursor doesn't wire hooks yet")
+	if _, ok := Adapter(cursor{}).(HooksAdapter); !ok {
+		t.Error("cursor should wire hooks")
+	}
+	if got, ok := (cursor{}).HookEvent("prompt_submit"); !ok || got != "beforeSubmitPrompt" {
+		t.Errorf("cursor prompt_submit = %s", got)
+	}
+	if got, ok := (cursor{}).HookEvent("post_tool"); !ok || got != "postToolUse" {
+		t.Errorf("cursor post_tool = %s", got)
+	}
+	if entry := (cursor{}).HookEntry("postToolUse", "cmd"); entry["command"] != "cmd" || entry["hooks"] != nil {
+		t.Errorf("cursor HookEntry should be flat: %v", entry)
+	}
+	if (cursor{}).ToolCategory("Shell") != "shell" || (cursor{}).ToolCategory("MCP:search") != "mcp" {
+		t.Error("cursor ToolCategory")
 	}
 	tool := (claude{}).HookEntry("PreToolUse", "cmd")
 	stop := (claude{}).HookEntry("Stop", "cmd")

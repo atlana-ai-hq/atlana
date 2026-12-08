@@ -201,3 +201,39 @@ func (codex) ToolCategory(native string) string {
 func (codex) HookEntry(nativeEvent, command string) map[string]any {
 	return map[string]any{"hooks": []any{map[string]any{"type": "command", "command": command}}}
 }
+
+// cursor: hooks in ~/.cursor/hooks.json or <project>/.cursor/hooks.json
+// (version: 1, flat {command} items; camelCase events).
+var cursorEvents = map[string]string{
+	"pre_tool": "preToolUse", "post_tool": "postToolUse", "prompt_submit": "beforeSubmitPrompt",
+	"session_start": "sessionStart", "stop": "stop",
+	"post_tool_failure": "postToolUseFailure", "session_end": "sessionEnd",
+}
+
+func (cursor) HooksConfig(scope Scope, env Env) (ConfigFile, error) {
+	path, err := scopedDir(scope, env, ".cursor", "hooks.json")
+	return ConfigFile{Path: path, Format: FormatJSON, Section: "hooks"}, err
+}
+func (cursor) HookEvent(e string) (string, bool) { n, ok := cursorEvents[e]; return n, ok }
+func (cursor) ToolCategory(native string) string {
+	switch {
+	case native == "Shell":
+		return "shell"
+	case native == "Write":
+		return "write"
+	case native == "Read" || native == "Grep" || native == "Glob" || native == "LS":
+		return "read"
+	case native == "Edit" || native == "StrReplace" || native == "ApplyPatch":
+		return "edit"
+	case native == "Delete":
+		return "write"
+	case strings.HasPrefix(native, "MCP:") || strings.HasPrefix(native, "mcp__"):
+		return "mcp"
+	}
+	return ""
+}
+
+// HookEntry: Cursor uses a flat {command} item (not Claude's nested hooks array).
+func (cursor) HookEntry(nativeEvent, command string) map[string]any {
+	return map[string]any{"command": command}
+}

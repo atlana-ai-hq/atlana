@@ -136,9 +136,9 @@ Rode `station validate packs/hello` antes de abrir um PR. O schema completo est�
 
 | Agente | Detecção | Skills | Rules | Subagents | Hooks | MCP | Commands |
 |---|---|---|---|---|---|---|---|
-| Cursor | ✅ | ✅ | ✅ (project) | ✅ | fallback | ✅ | ✅ |
+| Cursor | ✅ | ✅ | ✅ (project) | ✅ | ✅ | ✅ | ✅ |
 | Claude Code | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Codex CLI | ✅ | ✅ | ✅ (manual) | ✅ (TOML) | fallback | ✅ | ➖ (use skills) |
+| Codex CLI | ✅ | ✅ | ✅ (manual) | ✅ (TOML) | ✅ (confiar uma vez) | ✅ | ➖ (use skills) |
 | Antigravity (`agy`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (user) | ✅ (vira skill) |
 | Grok Bot | ✅ | ✅ (exporta) | ➖ | ➖ | ➖ | ➖ | ➖ |
 | Crush | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ |
@@ -156,7 +156,7 @@ Packs remotos: `station install github:owner/repo//caminho@ref` busca com o seu 
 
 Quem não quer a CLI pode receber plugins nativos: `station build my-pack --target claude-plugin,cursor-plugin,agent-plugin` gera cada um em `dist/` ([ADR 0007](docs/adr/0007-native-plugin-build.md)).
 
-Hooks só entram com `--only hooks`. Os scripts vão para uma pasta do Atlana, e a config do agente ganha um item por evento que chama `station hook dispatch`. O dispatcher normaliza o payload, aplica `match` e repassa `exit 2` (negar). Instale a CLI com `go install`, porque o caminho do binário fica gravado na config. Agentes sem hooks seguem o `fallback` do hook (`rule`, `skip` ou `fail`) ([ADR 0005](docs/adr/0005-subagents-and-hooks-with-dispatcher.md)).
+Hooks só entram com `--only hooks`. Os scripts vão para uma pasta do Atlana, e a config do agente ganha um item por evento que chama `station hook dispatch`. O dispatcher normaliza o payload, aplica `match` e repassa `exit 2` (negar). Instale a CLI com `go install`, porque o caminho do binário fica gravado na config. No Cursor os itens vão em `.cursor/hooks.json` (ou `~/.cursor/hooks.json`) com `"version": 1` e `{command}` flat. No Codex vão em `.codex/hooks.json`, e o Codex só roda o hook depois de você confiar uma vez. Agentes sem hooks seguem o `fallback` do hook (`rule`, `skip` ou `fail`) ([ADR 0005](docs/adr/0005-subagents-and-hooks-with-dispatcher.md)).
 
 ## Desenvolvimento
 
