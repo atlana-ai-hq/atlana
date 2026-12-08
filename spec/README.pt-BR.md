@@ -201,7 +201,7 @@ apiVersion: atlana/v1
 kind: HubRegistry
 projects:
   - name: atlana                 # nome de pack (minúsculas e hífens), único
-    origin: github:atlana-ai-hq/atlana   # só o repo, sem //caminho nem @ref
+    origin: github:atlana-ai-hq/atlana-station   # só o repo, sem //caminho nem @ref
     visibility: public           # public | private
 ```
 
