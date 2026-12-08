@@ -60,7 +60,7 @@ func (codex) Detect(env Env) Detection {
 }
 func (codex) Supports(m manifest.Module) bool {
 	return m == manifest.ModuleSkills || m == manifest.ModuleRules || m == manifest.ModuleMCP ||
-		m == manifest.ModuleAgents
+		m == manifest.ModuleAgents || m == manifest.ModuleHooks
 }
 func (codex) SkillsRoot(scope Scope, env Env) (string, error) {
 	return scopedDir(scope, env, ".agents", "skills")

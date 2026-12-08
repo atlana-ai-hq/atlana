@@ -755,7 +755,7 @@ func TestHookFallbacks(t *testing.T) {
 	}
 
 	write(t, filepath.Join(f.pack.Dir, "hooks", "bye", "hook.yaml"), "name: bye\nevent: stop\nrun: ./run.sh\nfallback: fail\n")
-	if p := f.planScope(t, adapter.ScopeProject, only, "codex"); len(p.Conflicts) != 1 {
+	if p := f.planScope(t, adapter.ScopeProject, only, "grok"); len(p.Conflicts) != 1 {
 		t.Fatalf("fallback fail should block: %v", p.Conflicts)
 	}
 }
@@ -1121,5 +1121,41 @@ func TestEmptyConfig(t *testing.T) {
 	}
 	if !emptyConfig("c.toml", []byte("# hi\n[mcp_servers]\n\n")) || emptyConfig("c.toml", []byte("[a]\nx = 1\n")) {
 		t.Error("toml")
+	}
+}
+
+func TestCodexHooks(t *testing.T) {
+	f := setupAgentsHooks(t) // guard: pre_tool, tool [edit, write]; bye: stop
+	cfg := filepath.Join(f.env.WorkDir, ".codex", "hooks.json")
+	write(t, cfg, `{"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "mine.sh"}]}]}}`)
+	p := f.planScope(t, adapter.ScopeProject, []manifest.Module{manifest.ModuleHooks}, "codex")
+	if len(p.Conflicts) != 0 {
+		t.Fatal(p.Conflicts)
+	}
+	if err := Apply(p, now); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Hooks map[string][]struct {
+			Matcher string
+			Hooks   []struct{ Type, Command string }
+		}
+	}
+	if err := json.Unmarshal(b, &doc); err != nil {
+		t.Fatal(err)
+	}
+	if got := doc.Hooks["SessionStart"]; len(got) != 1 || got[0].Hooks[0].Command != "mine.sh" {
+		t.Errorf("the user's hook must stay: %s", b)
+	}
+	pre := doc.Hooks["PreToolUse"]
+	if len(pre) != 1 || pre[0].Matcher != "" || !strings.Contains(pre[0].Hooks[0].Command, "--agent codex --event pre_tool") {
+		t.Fatalf("PreToolUse: %s", b)
+	}
+	if st := doc.Hooks["Stop"]; len(st) != 1 || !strings.Contains(st[0].Hooks[0].Command, "--event stop") {
+		t.Fatalf("Stop: %s", b)
 	}
 }

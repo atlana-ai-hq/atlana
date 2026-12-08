@@ -16,7 +16,7 @@ The normalized JSON gains optional fields, filled by `Normalize` from the native
 - `session_id` (`session_id`, `sessionId`, `conversation_id`, `conversationId`, `trajectoryId`)
 - `ts`: the agent's timestamp, as sent
 - `tool_name`: the agent's own tool name, next to the `tool` category
-- `outcome`: `ok` on `post_tool`, `error` on `post_tool_failure`
+- `outcome`: `ok` on `post_tool`, `error` on `post_tool_failure`. Codex is the exception: it has no failure event and sends no exit code, so its `post_tool` is `unknown` (added 08/12, checked with codex-cli 0.174.0)
 - `exit_code`: from the payload, or from "exit code N" in the error text
 - `error`: the error text on `post_tool_failure`, capped at 2 KB
 

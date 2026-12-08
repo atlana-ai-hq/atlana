@@ -173,3 +173,31 @@ func TestNormalizeSessionFields(t *testing.T) {
 		t.Fatalf("must not guess: %+v", ev)
 	}
 }
+
+// Codex sends Claude Code's payload (recorded with codex-cli 0.174.0; values
+// replaced): a failed command is PostToolUse with no exit code.
+func TestNormalizeCodex(t *testing.T) {
+	cat := func(n string) string { return map[string]string{"Bash": "shell"}[n] }
+	base := map[string]any{"session_id": "01a2-sess", "turn_id": "01a2-turn", "cwd": "/proj",
+		"hook_event_name": "PostToolUse", "model": "m", "permission_mode": "default"}
+	p := map[string]any{"tool_name": "Bash", "tool_input": map[string]any{"command": "ls /nope"},
+		"tool_response": "ls: /nope: No such file or directory\n", "tool_use_id": "exec-1"}
+	for k, v := range base {
+		p[k] = v
+	}
+	ev := Normalize("codex", "post_tool", p, cat)
+	if ev.SessionID != "01a2-sess" || ev.Tool != "shell" || ev.Command != "ls /nope" || ev.Outcome != "unknown" || ev.ExitCode != nil || ev.Error != "" {
+		t.Fatalf("%+v", ev)
+	}
+	q := map[string]any{"prompt": "run the tests"}
+	for k, v := range base {
+		q[k] = v
+	}
+	if ev := Normalize("codex", "prompt_submit", q, cat); ev.Prompt != "run the tests" || ev.SessionID != "01a2-sess" || ev.Cwd != "/proj" {
+		t.Fatalf("%+v", ev)
+	}
+	// Claude keeps "ok".
+	if ev := Normalize("claude", "post_tool", p, cat); ev.Outcome != "ok" {
+		t.Fatalf("%+v", ev)
+	}
+}

@@ -138,7 +138,7 @@ Run `station validate packs/hello` before opening a PR. The full schema is in [`
 |---|---|---|---|---|---|---|---|
 | Cursor | ✅ | ✅ | ✅ (project) | ✅ | fallback | ✅ | ✅ |
 | Claude Code | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Codex CLI | ✅ | ✅ | ✅ (manual) | ✅ (TOML) | fallback | ✅ | ➖ (use skills) |
+| Codex CLI | ✅ | ✅ | ✅ (manual) | ✅ (TOML) | ✅ (trust once) | ✅ | ➖ (use skills) |
 | Antigravity (`agy`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (user) | ✅ (as a skill) |
 | OpenCode | ✅ | ✅ | ✅ (`instructions`) | ✅ | ✅ (plugin) | ✅ | ✅ |
 | Crush | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ |
@@ -149,7 +149,7 @@ Run `station validate packs/hello` before opening a PR. The full schema is in [`
 - **Grok Bot:** `install --agent grok` exports the `SKILL.md` folders to `~/.config/atlana/exports/grok/skills/` (or `.atlana/exports/grok/skills/` with `--scope project`), and you upload each folder in Grok. Lock, `status` and `uninstall` work the same ([ADR 0002](docs/adr/0002-grok-exports-skills.md)).
 - **Rules** never touch your `CLAUDE.md` or `AGENTS.md`: Atlana writes only its own files. Claude Code, Cursor, Antigravity and OpenCode load them automatically; for Codex you reference the file from your `AGENTS.md` ([ADR 0003](docs/adr/0003-rules-in-own-files.md)).
 - **MCP servers** are merged into the agent's config (`~/.claude.json`/`.mcp.json`, `.cursor/mcp.json`, `.codex/config.toml`, `opencode.json`, `~/.gemini/config/mcp_config.json`): the rest of the file stays as it was, and the lock stores a hash per server, not per file. In `env` and `headers` a pack can only use `${VAR}` (or `Bearer ${VAR}`); literal values fail `validate`, so secrets never end up in a pack ([ADR 0004](docs/adr/0004-mcp-merge-with-ownership-in-lock.md)).
-- **Hooks** are installed only with `--only hooks`. The scripts go to an Atlana folder, and the agent's config gets one entry per event that calls `station hook dispatch`. The dispatcher normalizes each agent's payload, applies `match` and passes `exit 2` (deny) through. Install the CLI with `go install`, because the binary's path is recorded in the config. Agents without hooks follow the hook's `fallback` (`rule`, `skip` or `fail`) ([ADR 0005](docs/adr/0005-subagents-and-hooks-with-dispatcher.md)).
+- **Hooks** are installed only with `--only hooks`. The scripts go to an Atlana folder, and the agent's config gets one entry per event that calls `station hook dispatch`. The dispatcher normalizes each agent's payload, applies `match` and passes `exit 2` (deny) through. Install the CLI with `go install`, because the binary's path is recorded in the config. For Codex the entries go to `.codex/hooks.json`, and Codex runs a hook only after you trust it once inside Codex. Codex has no failure event, so a failed command is a `post_tool` with `outcome: unknown`. Agents without hooks follow the hook's `fallback` (`rule`, `skip` or `fail`) ([ADR 0005](docs/adr/0005-subagents-and-hooks-with-dispatcher.md)).
 
 ## Remote packs and native plugins
 
