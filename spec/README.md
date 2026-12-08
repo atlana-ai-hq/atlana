@@ -199,7 +199,7 @@ apiVersion: atlana/v1
 kind: HubRegistry
 projects:
   - name: atlana                 # pack name (lowercase and hyphens), unique
-    origin: github:atlana-ai-hq/atlana   # just the repo, no //path or @ref
+    origin: github:atlana-ai-hq/atlana-station   # just the repo, no //path or @ref
     visibility: public           # public | private
 ```
 

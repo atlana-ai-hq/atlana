@@ -22,13 +22,13 @@ CI also runs **gitleaks** for secrets.
 
 The report shows only `file:line` and the name's number in the list, because the CI log of a public repo is public too. Use `--show` only locally.
 
-CI (`.github/workflows/ci.yml`) and the release run `atlana scan .` with that secret.
+CI (`.github/workflows/ci.yml`) and the release run `station scan .` with that secret.
 
 ## Binaries and Homebrew
 
 The configuration is in [`.goreleaser.yaml`](../.goreleaser.yaml):
 
-- **Builds:** macOS, Linux and Windows (amd64 and arm64), without CGO. The version goes into `atlana version` through `-ldflags`.
+- **Builds:** macOS, Linux and Windows (amd64 and arm64), without CGO. The version goes into `station version` through `-ldflags`.
 - **Archives:** `.tar.gz` (`.zip` on Windows), with `checksums.txt`.
 - **Homebrew:** a cask in the `atlana-ai-hq/homebrew-tap` tap.
 
@@ -52,7 +52,7 @@ Without signing and notarization, Gatekeeper blocks the downloaded binary on mac
 2. Create the `atlana-ai-hq/homebrew-tap` repository and the `HOMEBREW_TAP_GITHUB_TOKEN` secret.
 3. Set up the Apple secrets (needs an Apple Developer Program account).
 4. `git tag -a v0.1.0 -m "v0.1.0" && git push origin v0.1.0`.
-5. Check the release on GitHub and, with the tap, `brew install --cask atlana-ai-hq/tap/atlana`.
+5. Check the release on GitHub and, with the tap, `brew install --cask atlana-ai-hq/tap/station`.
 
 ## Versions
 
