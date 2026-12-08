@@ -37,15 +37,15 @@ jobs:
         run: GOOS=windows go vet ./...
 
       - name: atlana validate packs
-        run: go run ./cmd/atlana validate packs
+        run: go run ./cmd/station validate packs
 
       - name: atlana validate templates
-        run: go run ./cmd/atlana validate templates
+        run: go run ./cmd/station validate templates
 
       - name: atlana scan
         env:
           ATLANA_PRIVATE_NAMES: ${{ secrets.ATLANA_PRIVATE_NAMES }}
-        run: go run ./cmd/atlana scan .
+        run: go run ./cmd/station scan .
 
       - name: goreleaser check
         uses: goreleaser/goreleaser-action@v6

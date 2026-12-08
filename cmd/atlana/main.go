@@ -1,4 +1,5 @@
-// Command atlana installs Atlana packs (skills, subagents, hooks, MCP) into any agent.
+// Command atlana is a deprecated alias for station (Atlana Station).
+// Prefer: go install github.com/atlana-ai-hq/station/cmd/station@latest
 package main
 
 import (
@@ -6,16 +7,17 @@ import (
 	"os"
 	"time"
 
-	"github.com/atlana-ai-hq/atlana/internal/adapter"
-	"github.com/atlana-ai-hq/atlana/internal/cli"
-	"github.com/atlana-ai-hq/atlana/internal/i18n"
+	"github.com/atlana-ai-hq/station/internal/adapter"
+	"github.com/atlana-ai-hq/station/internal/cli"
+	"github.com/atlana-ai-hq/station/internal/i18n"
 )
 
 func main() {
 	i18n.Set(i18n.Detect(os.Getenv))
+	fmt.Fprintln(os.Stderr, i18n.T("atlana: renamed to station; this name is deprecated and will be removed. Use: station"))
 	env, err := adapter.SystemEnv()
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "atlana:", err)
+		fmt.Fprintln(os.Stderr, "station:", err)
 		os.Exit(1)
 	}
 	app := &cli.App{

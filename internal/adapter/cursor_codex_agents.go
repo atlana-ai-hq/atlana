@@ -5,9 +5,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/atlana-ai-hq/atlana/internal/i18n"
+	"github.com/atlana-ai-hq/station/internal/i18n"
 
-	"github.com/atlana-ai-hq/atlana/internal/manifest"
+	"github.com/atlana-ai-hq/station/internal/manifest"
 )
 
 // writes says whether the abstract list asks for any tool that changes files.

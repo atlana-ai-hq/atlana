@@ -16,7 +16,7 @@ func TestAddSaveLoadResolve(t *testing.T) {
 	if err := r.Add(Project{Name: "packs-private", Origin: "github:me/atlana-packs-private", Visibility: "private"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := r.Add(Project{Name: "atlana", Origin: "github:atlana-ai-hq/atlana"}); err != nil {
+	if err := r.Add(Project{Name: "atlana", Origin: "github:atlana-ai-hq/station"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := r.Save(path); err != nil {

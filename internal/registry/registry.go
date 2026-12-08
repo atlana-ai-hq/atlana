@@ -11,13 +11,13 @@ import (
 	"path/filepath"
 	"sort"
 
-	"github.com/atlana-ai-hq/atlana/internal/i18n"
+	"github.com/atlana-ai-hq/station/internal/i18n"
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/atlana-ai-hq/atlana/internal/manifest"
-	"github.com/atlana-ai-hq/atlana/internal/source"
-	"github.com/atlana-ai-hq/atlana/spec"
+	"github.com/atlana-ai-hq/station/internal/manifest"
+	"github.com/atlana-ai-hq/station/internal/source"
+	"github.com/atlana-ai-hq/station/spec"
 )
 
 // FileName is the registry's file name.

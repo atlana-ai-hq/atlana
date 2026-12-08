@@ -6,9 +6,9 @@
 gofmt -l .                      # must print nothing
 go vet ./...
 go test -race ./...
-go run ./cmd/atlana validate packs
-go run ./cmd/atlana validate templates
-go run ./cmd/atlana scan .      # private names and private packs
+go run ./cmd/station validate packs
+go run ./cmd/station validate templates
+go run ./cmd/station scan .      # private names and private packs
 ```
 
 CI also runs **gitleaks** for secrets.
@@ -57,7 +57,7 @@ Without signing and notarization, Gatekeeper blocks the downloaded binary on mac
 ## Versions
 
 - A `vX.Y.Z` tag on `main`, in SemVer. Conventional Commits messages build the changelog.
-- `go install github.com/atlana-ai-hq/atlana/cmd/atlana@vX.Y.Z` keeps working without a release.
+- `go install github.com/atlana-ai-hq/station/cmd/station@vX.Y.Z` keeps working without a release.
 
 ## Translations
 

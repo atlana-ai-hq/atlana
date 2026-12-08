@@ -23,8 +23,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/atlana-ai-hq/atlana/internal/i18n"
-	"github.com/atlana-ai-hq/atlana/internal/manifest"
+	"github.com/atlana-ai-hq/station/internal/i18n"
+	"github.com/atlana-ai-hq/station/internal/manifest"
 )
 
 // Event is the normalized payload scripts get on stdin.
@@ -196,7 +196,7 @@ func Hooks(dir string) ([]manifest.Hook, error) {
 func Dispatch(dir string, ev Event, stderr io.Writer, packs ...string) int {
 	hooks, err := Hooks(dir)
 	if err != nil {
-		fmt.Fprintln(stderr, "atlana hook:", err)
+		fmt.Fprintln(stderr, "station hook:", err)
 		return 0
 	}
 	if len(packs) > 0 {
@@ -238,7 +238,7 @@ func Dispatch(dir string, ev Event, stderr io.Writer, packs ...string) int {
 		switch {
 		case err == nil:
 		case timedOut:
-			fmt.Fprintln(stderr, i18n.Sprintf("atlana hook %s: took over %ds; ignored", h.Name, h.Timeout))
+			fmt.Fprintln(stderr, i18n.Sprintf("station hook %s: took over %ds; ignored", h.Name, h.Timeout))
 		case errors.As(err, &exit) && exit.ExitCode() == 2:
 			msg := strings.TrimSpace(errb.String())
 			if msg == "" {
@@ -247,7 +247,7 @@ func Dispatch(dir string, ev Event, stderr io.Writer, packs ...string) int {
 			fmt.Fprintln(stderr, msg)
 			return 2
 		default:
-			fmt.Fprintf(stderr, "atlana hook %s: %v %s\n", h.Name, err, strings.TrimSpace(errb.String()))
+			fmt.Fprintf(stderr, "station hook %s: %v %s\n", h.Name, err, strings.TrimSpace(errb.String()))
 		}
 	}
 	return 0

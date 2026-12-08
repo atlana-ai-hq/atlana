@@ -5,10 +5,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/atlana-ai-hq/atlana/internal/i18n"
-	"github.com/atlana-ai-hq/atlana/internal/manifest"
-	"github.com/atlana-ai-hq/atlana/internal/moon"
-	"github.com/atlana-ai-hq/atlana/internal/source"
+	"github.com/atlana-ai-hq/station/internal/i18n"
+	"github.com/atlana-ai-hq/station/internal/manifest"
+	"github.com/atlana-ai-hq/station/internal/moon"
+	"github.com/atlana-ai-hq/station/internal/source"
 )
 
 func readFile(dir, name string) ([]byte, error) { return os.ReadFile(filepath.Join(dir, name)) }
