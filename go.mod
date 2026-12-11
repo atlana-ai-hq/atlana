@@ -1,6 +1,6 @@
 module github.com/atlana-ai-hq/atlana-station
 
-go 1.24
+go 1.27.5
 
 require (
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3

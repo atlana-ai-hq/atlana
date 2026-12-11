@@ -26,7 +26,7 @@ O Atlana resolve isso com três peças:
 | macOS | `go install` (abaixo). O binário do release ainda não é assinado pela Apple, e o Gatekeeper bloqueia a execução. Não remova a quarentena para contornar. |
 | Linux e Windows | `go install` ou o binário do [release](https://github.com/atlana-ai-hq/atlana-station/releases/latest) (confira com `checksums.txt`) |
 
-Com Go 1.24+:
+Com Go 1.27.5+:
 
 ```bash
 go install github.com/atlana-ai-hq/atlana-station/cmd/station@latest

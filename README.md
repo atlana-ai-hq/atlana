@@ -26,7 +26,7 @@ Atlana fixes that with three pieces:
 | macOS | `go install` (below). The release binary isn't signed by Apple yet, so Gatekeeper blocks it. Don't remove the quarantine flag to work around it. |
 | Linux and Windows | `go install`, or the binary from the [latest release](https://github.com/atlana-ai-hq/atlana-station/releases/latest) (check it against `checksums.txt`) |
 
-With Go 1.24+:
+With Go 1.27.5+:
 
 ```bash
 go install github.com/atlana-ai-hq/atlana-station/cmd/station@latest
