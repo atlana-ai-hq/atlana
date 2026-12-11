@@ -10,7 +10,7 @@ Thanks for helping. Issues and pull requests are welcome in English or Portugues
 
 ## Development
 
-You need Go 1.24+.
+You need Go 1.27.5+.
 
 ```bash
 gofmt -l .                       # must print nothing
