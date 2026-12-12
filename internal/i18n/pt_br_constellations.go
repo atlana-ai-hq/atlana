@@ -46,5 +46,7 @@ func init() {
 		"script %q not found":                                                         "script %q não encontrado",
 		"skill %q not found":                                                          "skill %q não encontrada",
 		"source %q must stay inside the catalogue repo":                               "a origem %q precisa ficar dentro do repo do catálogo",
+		"the entry says role %s, but moon.yaml sets no role":                          "a entrada diz papel %s, mas o moon.yaml não define papel",
+		"the entry says role %s, but moon.yaml sets role %s":                          "a entrada diz papel %s, mas o moon.yaml define papel %s",
 	})
 }

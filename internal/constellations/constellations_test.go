@@ -98,3 +98,48 @@ func TestCheck(t *testing.T) {
 		t.Errorf("offline check: %v", got)
 	}
 }
+
+// US-32: a moon entry may say its role; check holds it to the moon's file.
+func TestEntryRole(t *testing.T) {
+	ok := `{"v":1,"entries":[{"name":"ab","kind":"moon","source":"./m/ab","description":"x","role":"watcher"}]}`
+	if c, p := Parse([]byte(ok)); len(p) > 0 || c.Entries[0].Role != "watcher" {
+		t.Fatalf("%v %v", c, p)
+	}
+	for name, bad := range map[string]string{
+		"unknown role": `{"v":1,"entries":[{"name":"ab","kind":"moon","source":"./m/ab","description":"x","role":"boss"}]}`,
+		"pack role":    `{"v":1,"entries":[{"name":"ab","kind":"pack","source":"./p/ab","description":"x","role":"worker"}]}`,
+	} {
+		if _, p := Parse([]byte(bad)); len(p) == 0 {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	repo := t.TempDir()
+	write := func(p, c string) {
+		os.MkdirAll(filepath.Dir(filepath.Join(repo, p)), 0o755)
+		os.WriteFile(filepath.Join(repo, p), []byte(c), 0o644)
+	}
+	moonFile := func(name, role string) string {
+		return "apiVersion: moons/v1\nname: " + name + "\nprovider: claude\n" + role + "context:\n  max_tokens: 60000\ngoals:\n  purpose: p\n  tasks: [t]\n"
+	}
+	write("m/same/moon.yaml", moonFile("same", "role: worker\n"))
+	write("m/other/moon.yaml", moonFile("other", "role: watcher\n"))
+	write("m/none/moon.yaml", moonFile("none", ""))
+	write("m/quiet/moon.yaml", moonFile("quiet", "role: watcher\n"))
+	cat := `{"v":1,"entries":[
+	 {"name":"same","kind":"moon","source":"./m/same","description":"x","role":"worker"},
+	 {"name":"other","kind":"moon","source":"./m/other","description":"x","role":"worker"},
+	 {"name":"none","kind":"moon","source":"./m/none","description":"x","role":"worker"},
+	 {"name":"quiet","kind":"moon","source":"./m/quiet","description":"no role in the entry is fine"}]}`
+	text := ""
+	for _, p := range Check([]byte(cat), repo, nil) {
+		text += p.String() + "\n"
+	}
+	for _, want := range []string{"other: the entry says role worker, but moon.yaml sets role watcher", "none: the entry says role worker, but moon.yaml sets no role"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("want %q in:\n%s", want, text)
+		}
+	}
+	if strings.Contains(text, "same:") || strings.Contains(text, "quiet:") {
+		t.Errorf("same and quiet should pass:\n%s", text)
+	}
+}

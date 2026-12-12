@@ -59,6 +59,9 @@ func CheckDir(e Entry, dir string) []Problem {
 		if len(issues) == 0 && m.Name != e.Name {
 			add(i18n.Sprintf("moon.yaml's name is %q; the entry must use the same name", m.Name))
 		}
+		if len(issues) == 0 && e.Role != "" && m.Role != e.Role {
+			add(roleMismatch(e.Role, m.Role))
+		}
 	}
 	return out
 }
@@ -108,4 +111,13 @@ func Check(b []byte, repoDir string, fetch Fetch) []Problem {
 		out = append(out, CheckDir(e, res.Dir)...)
 	}
 	return out
+}
+
+// roleMismatch says that an entry's role isn't the one its moon.yaml sets, so
+// a catalogue can't promise a role the moon doesn't have.
+func roleMismatch(entry, file string) string {
+	if file == "" {
+		return i18n.Sprintf("the entry says role %s, but moon.yaml sets no role", entry)
+	}
+	return i18n.Sprintf("the entry says role %s, but moon.yaml sets role %s", entry, file)
 }
