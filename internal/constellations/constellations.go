@@ -43,6 +43,7 @@ type Entry struct {
 	Description string   `json:"description"`
 	Tags        []string `json:"tags,omitempty"`
 	Author      string   `json:"author,omitempty"`
+	Role        string   `json:"role,omitempty"` // moons only: the role its moon.yaml sets
 }
 
 // InRepo says whether the entry lives inside the catalogue repo (./path).
