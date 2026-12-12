@@ -26,6 +26,8 @@ func init() {
 		"%s already exists; add --force to replace it":                                      "%s já existe; use --force para substituí-lo",
 		"the moon isn't valid, nothing was written: %s":                                     "o moon não é válido, nada foi escrito: %s",
 		"wrote %s": "escrito %s",
-		"Next: `moons login %s`, then `moons` to talk to it.": "Próximo passo: `moons login %s`, depois `moons` para conversar com ele.",
+		"Next: `moons login %s`, then `moons` to talk to it.":     "Próximo passo: `moons login %s`, depois `moons` para conversar com ele.",
+		"worker, orchestrator or watcher; empty sets no role":     "worker, orchestrator ou watcher; vazio não define papel",
+		"invalid_role: --role is worker, orchestrator or watcher": "invalid_role: --role é worker, orchestrator ou watcher",
 	})
 }
