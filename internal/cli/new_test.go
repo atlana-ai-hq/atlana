@@ -109,3 +109,31 @@ func TestNewMoonDefaultDirIsProject(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// The second shared case with atlana-moons: --role goes after model, as
+// `moons new` writes it (testdata/new-moon/hello-worker.yaml in both repos).
+func TestNewMoonRoleGolden(t *testing.T) {
+	a, _, errb := newApp(t)
+	dir := t.TempDir()
+	args := append([]string{"new", "moon", "--dir", dir}, goldenNewMoon...)
+	args = append(args, "--role", "worker")
+	args[4] = "hello-worker"
+	if code := a.Run(args); code != 0 {
+		t.Fatalf("exit %d: %s", code, errb)
+	}
+	got, _ := os.ReadFile(filepath.Join(dir, "hello-worker", "moon.yaml"))
+	want, _ := os.ReadFile(filepath.Join("testdata", "new-moon", "hello-worker.yaml"))
+	if string(got) != string(want) {
+		t.Fatalf("differs from the golden file:\n%s\nwant:\n%s", got, want)
+	}
+	if _, issues := moon.Check(filepath.Join(dir, "hello-worker")); len(issues) > 0 {
+		t.Fatalf("Check: %v", issues)
+	}
+	a, _, errb = newApp(t)
+	if code := a.Run([]string{"new", "moon", "--dir", dir, "m2", "--provider", "claude", "--purpose", "p", "--task", "t", "--role", "boss"}); code == 0 || !strings.Contains(errb.String(), "invalid_role") {
+		t.Fatalf("bad role: %d %s", code, errb)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "m2")); err == nil {
+		t.Fatal("a bad role wrote a moon")
+	}
+}

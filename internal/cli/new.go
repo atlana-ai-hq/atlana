@@ -36,6 +36,7 @@ func (a *App) newMoon(args []string) error {
 	fs.StringVar(&s.Endpoint, "endpoint", "", i18n.T("the server URL, only for --provider local"))
 	fs.StringVar(&s.Model, "model", "", i18n.T("the model; empty uses the provider's default"))
 	fs.StringVar(&s.Purpose, "purpose", "", i18n.T("one line: what this moon is for"))
+	fs.StringVar(&s.Role, "role", "", i18n.T("worker, orchestrator or watcher; empty sets no role"))
 	fs.Var(&tasks, "task", i18n.T("a task; repeat for more"))
 	fs.Var(&channels, "channel", i18n.T("a channel from moons.yaml; repeat for more"))
 	fs.IntVar(&s.Budget, "budget", 0, i18n.T("max tokens per session; 0 means no limit"))

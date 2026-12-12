@@ -87,7 +87,7 @@ station install packs/atlana-mcp --only mcp
 station new moon hello --provider claude --purpose "Um primeiro moon para testar." --task "Dizer oi"
 ```
 
-`--provider`, `--purpose` e pelo menos uma `--task` são obrigatórios. Opcionais: `--auth api_key`, `--endpoint` (só para `--provider local`), `--model`, `--channel`, `--budget`, `--max-tokens`, `--dir` e `--force`. O `moons new <nome>` aceita as mesmas flags e escreve o mesmo arquivo; ele também aceita `--fallback` para modelos reserva.
+`--provider`, `--purpose` e pelo menos uma `--task` são obrigatórios. Opcionais: `--auth api_key`, `--endpoint` (só para `--provider local`), `--model`, `--role` (`worker`, `orchestrator` ou `watcher`; sem ela, o moon fica sem papel), `--channel`, `--budget`, `--max-tokens`, `--dir` e `--force`. O `moons new <nome>` aceita as mesmas flags e escreve o mesmo arquivo; ele também aceita `--fallback` para modelos reserva.
 
 O `station validate` confere todo o formato moons/v1, incluindo `provider: openrouter` (só com chave de API) e `fallback:`, uma lista de até 5 modelos reserva com as mesmas regras de `provider`, `auth`, `model` e `endpoint` do modelo principal.
 

@@ -19,6 +19,7 @@ import (
 // repos keep testdata/new-moon/hello.yaml to hold them together.
 type Spec struct {
 	Name, Provider, Auth, Endpoint, Model, Purpose string
+	Role                                           string // "" for no role
 	Tasks, Channels                                []string
 	Budget, MaxTokens                              int // 0: no budget; DefaultMaxTokens
 }
@@ -56,6 +57,11 @@ func (s Spec) Problems() []string {
 	if s.Auth != "" && s.Auth != "subscription" && s.Auth != "api_key" {
 		p = append(p, i18n.T("--auth is subscription or api_key"))
 	}
+	switch s.Role {
+	case "", "worker", "orchestrator", "watcher":
+	default:
+		p = append(p, i18n.T("invalid_role: --role is worker, orchestrator or watcher"))
+	}
 	if s.Budget < 0 || s.MaxTokens < 0 {
 		p = append(p, i18n.T("token counts can't be negative"))
 	}
@@ -80,6 +86,7 @@ type moonYAML struct {
 	Auth       string   `yaml:"auth,omitempty"`
 	Endpoint   string   `yaml:"endpoint,omitempty"`
 	Model      string   `yaml:"model,omitempty"`
+	Role       string   `yaml:"role,omitempty"`
 	Context    ctxYAML  `yaml:"context"`
 	Goals      goals    `yaml:"goals"`
 	Channels   []string `yaml:"channels,omitempty"`
@@ -101,7 +108,7 @@ type budget struct {
 
 // Render is the moon.yaml for the spec.
 func Render(s Spec) ([]byte, error) {
-	y := moonYAML{APIVersion: "moons/v1", Name: s.Name, Provider: s.Provider, Model: s.Model,
+	y := moonYAML{APIVersion: "moons/v1", Name: s.Name, Provider: s.Provider, Model: s.Model, Role: s.Role,
 		Context: ctxYAML{MaxTokens: DefaultMaxTokens}, Goals: goals{Purpose: s.Purpose, Tasks: s.tasks()},
 		Channels: s.Channels}
 	if s.MaxTokens > 0 {

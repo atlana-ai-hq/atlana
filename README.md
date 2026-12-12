@@ -87,7 +87,7 @@ station install packs/atlana-mcp --only mcp
 station new moon hello --provider claude --purpose "A first moon to try." --task "Say hello"
 ```
 
-`--provider`, `--purpose` and at least one `--task` are required. Optional: `--auth api_key`, `--endpoint` (only for `--provider local`), `--model`, `--channel`, `--budget`, `--max-tokens`, `--dir` and `--force`. `moons new <name>` takes the same flags and writes the same file; it also takes `--fallback` for backup models.
+`--provider`, `--purpose` and at least one `--task` are required. Optional: `--auth api_key`, `--endpoint` (only for `--provider local`), `--model`, `--role` (`worker`, `orchestrator` or `watcher`; left out, the moon has no role), `--channel`, `--budget`, `--max-tokens`, `--dir` and `--force`. `moons new <name>` takes the same flags and writes the same file; it also takes `--fallback` for backup models.
 
 ### Create from your agent
 
