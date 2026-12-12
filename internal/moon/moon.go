@@ -36,6 +36,7 @@ type Moon struct {
 	Provider   string `yaml:"provider"`
 	Auth       string `yaml:"auth"`
 	Endpoint   string `yaml:"endpoint"`
+	Role       string `yaml:"role"`
 	Fallback   []struct {
 		Provider string `yaml:"provider"`
 		Auth     string `yaml:"auth"`
